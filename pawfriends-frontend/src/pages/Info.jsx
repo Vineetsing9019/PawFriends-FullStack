@@ -1,0 +1,124 @@
+import { NavLink } from 'react-router-dom'
+import PageTitle from '../components/PageTitle'
+
+// The simple text pages, all in one file
+
+export function About() {
+  return (
+    <div className="container">
+      <PageTitle title="About Paw Friends" />
+      <div className="row g-4">
+        <div className="col-md-7">
+          <div className="pf-box">
+            <p>Paw Friends is a <b>free animal adoption website</b>. We rescue abandoned and injured animals, nurse them back to health, and find them loving homes.</p>
+            <p>We never charge for an adoption. We only ask that you give the animal a safe home, food, love and regular vet visits.</p>
+            <h5 className="mt-4">What we do</h5>
+            <ul>
+              <li>Rescue dogs, cats, birds, rabbits and farm animals.</li>
+              <li>Vaccinate, treat and neuter every animal before adoption.</li>
+              <li>Check every adoption request so each pet goes to the right family.</li>
+              <li>Help families who can no longer keep their pet to rehome it safely.</li>
+            </ul>
+          </div>
+        </div>
+        <div className="col-md-5">
+          <div className="pf-box text-center mb-3"><div style={{ fontSize: 48 }}>🐾</div><h5>Adopt, don't shop</h5><p className="text-muted small mb-0">Every adoption makes space for one more rescue.</p></div>
+          <NavLink to="/pets" className="btn btn-warning w-100 fw-semibold">See the pets</NavLink>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function HowItWorks() {
+  const steps = [
+    ['Create an account', 'Register with your email. We send a 6-digit code to make sure the email is really yours.'],
+    ['Find a pet', 'Browse by type, city and gender. Tap the heart to save your favourites and share pets with friends on WhatsApp.'],
+    ['Send a request', 'Tell us about your home, your experience and why you chose this pet. You can have up to 3 pending requests.'],
+    ['We check', 'Our team reads every request. If several people asked for the same pet, we pick the best home. You get an email either way.'],
+    ['Meet and take home', 'After approval we call you to arrange the pick-up at the shelter. Adoption is free.'],
+    ['Share your story', 'Once settled, write a happy story so others are inspired to adopt.'],
+  ];
+  return (
+    <div className="container">
+      <PageTitle title="How adoption works" text="Six simple steps." />
+      <div className="row g-3">
+        {steps.map(([t, d], i) =>
+          <div key={i} className="col-md-6 col-lg-4"><div className="pf-step h-100"><b>{i + 1}. {t}</b><p>{d}</p></div></div>)}
+      </div>
+      <div className="text-center mt-4"><NavLink to="/pets" className="btn btn-warning fw-semibold">Start now</NavLink></div>
+    </div>
+  )
+}
+
+export function CareTips() {
+  const tips = [
+    ['🐶 Dogs', ['Two walks a day, more for big breeds.', 'Vaccines: first at 6–8 weeks, booster every year.', 'Never leave a dog in a parked car.', 'Deworm every 3 months.']],
+    ['🐱 Cats', ['Keep the litter tray clean every day.', 'Cats need scratching posts, or they use your sofa.', 'Indoor cats live longer: fit nets on the windows.', 'Fresh water in a wide bowl.']],
+    ['🦜 Birds', ['The cage should let the bird stretch both wings.', 'Fresh fruit and vegetables daily, never avocado or chocolate.', 'Cover the cage at night so the bird sleeps.', 'Let them fly in a closed room every day.']],
+    ['🐰 Rabbits', ['Hay is 80% of the diet.', 'Rabbits chew wires: cover them.', 'Keep them cool, above 28°C is dangerous.', 'They need a friend: adopt in pairs if you can.']],
+    ['🐄 Cows', ['Shade, clean water and space to walk.', 'Green fodder plus dry fodder every day.', 'Deworm and vaccinate with your local vet.', 'Clean the shed daily to avoid foot problems.']],
+  ];
+  return (
+    <div className="container">
+      <PageTitle title="Pet care tips" text="The basics for a happy, healthy pet." />
+      <div className="row g-3">
+        {tips.map(([t, list]) => <div key={t} className="col-md-6 col-lg-4"><div className="pf-box h-100"><h5>{t}</h5><ul className="small mb-0">{list.map(l => <li key={l}>{l}</li>)}</ul></div></div>)}
+      </div>
+    </div>
+  )
+}
+
+export function Faq() {
+  const faqs = [
+    ['Is adoption really free?', 'Yes. We never charge any fee. We only check that the pet goes to a good home.'],
+    ['Why do I need to verify my email?', 'So we can reach you about your request, and so nobody can register with your email.'],
+    ['What does "already requested" mean on a pet?', 'Someone else has already sent a request for that pet. You can still request it: the shelter chooses the best home.'],
+    ['How long does approval take?', 'Usually 2 to 5 days. You get an email and a notification in the app.'],
+    ['Can I cancel a request?', 'Yes, from My Requests, as long as it is still pending.'],
+    ['Can I list my own pet?', 'Yes, use "Rehome a pet". Our team reviews it before it shows on the site.'],
+    ['What if I forget my password?', 'Click "Forgot password" on the login page. We email you a reset code.'],
+    ['Can I visit the pet before adopting?', 'Yes. After approval we call you to arrange a visit and the pick-up.'],
+  ];
+  return (
+    <div className="container">
+      <PageTitle title="Frequently asked questions" />
+      <div className="accordion" id="faq">
+        {faqs.map(([q, a], i) =>
+          <div key={i} className="accordion-item">
+            <h2 className="accordion-header"><button className={'accordion-button ' + (i ? 'collapsed' : '')} data-bs-toggle="collapse" data-bs-target={'#f' + i}>{q}</button></h2>
+            <div id={'f' + i} className={'accordion-collapse collapse ' + (i ? '' : 'show')} data-bs-parent="#faq"><div className="accordion-body">{a}</div></div>
+          </div>)}
+      </div>
+    </div>
+  )
+}
+
+export function Privacy() {
+  return (
+    <div className="container">
+      <PageTitle title="Privacy policy" />
+      <div className="pf-box">
+        <p>We keep only what we need to arrange adoptions: your name, email, mobile, city and the requests you send.</p>
+        <ul>
+          <li>Your email is used for the verification code, password reset and updates on your requests.</li>
+          <li>Your mobile is shared only with our shelter team to arrange the pick-up.</li>
+          <li>Passwords are stored encrypted. We cannot see them.</li>
+          <li>We never sell or share your details with anyone else.</li>
+          <li>Write to us from the Contact page to delete your account.</li>
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+export function NotFound() {
+  return (
+    <div className="container text-center py-5">
+      <div style={{ fontSize: 64 }}>🐾</div>
+      <h2>Page not found</h2>
+      <p className="text-muted">This page ran away. Let's go home.</p>
+      <NavLink to="/" className="btn btn-primary">Home</NavLink>
+    </div>
+  )
+}

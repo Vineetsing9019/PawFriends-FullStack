@@ -1,0 +1,8 @@
+node_modules/
+dist/
+target/
+uploads/
+secret.properties
+.settings/
+.classpath
+.project

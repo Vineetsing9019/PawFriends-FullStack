@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { NavLink } from 'react-router-dom'
+import { api, niceDate } from '../api'
+import { useAuth } from '../auth'
+import { useToast } from '../toast'
+import PageTitle from '../components/PageTitle'
+
+export default function Profile() {
+  const { user, updateUser, isAdmin } = useAuth();
+  const toast = useToast();
+  const [edit, setEdit] = useState(false);
+  const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: { name: user.name, phone: user.phone, city: user.city || '', address: user.address || '' } });
+
+  async function save(form) {
+    try {
+      updateUser(await api('/me', { method: 'PUT', body: form }));
+      toast.show('Profile saved');
+      setEdit(false);
+    } catch (e) { toast.show(e.message, 'danger'); }
+  }
+
+  return (
+    <div className="container">
+      <PageTitle title="My profile">
+        <NavLink to="/change-password" className="btn btn-outline-secondary btn-sm">Change password</NavLink>
+      </PageTitle>
+      <div className="row g-4">
+        <div className="col-md-4">
+          <div className="pf-box text-center">
+            <div className="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style={{ width: 80, height: 80, fontSize: 32 }}>{user.name[0]}</div>
+            <h4 className="mt-3 mb-0">{user.name}</h4>
+            <p className="text-muted small">{isAdmin ? 'Administrator' : 'Member'} since {niceDate(user.createdAt)}</p>
+            <span className={'badge ' + (user.verified ? 'text-bg-success' : 'text-bg-warning')}>{user.verified ? 'Email verified' : 'Email not verified'}</span>
+          </div>
+        </div>
+        <div className="col-md-8">
+          <div className="pf-box">
+            {!edit ? <>
+              <table className="table mb-3">
+                <tbody>
+                  <tr><td className="text-muted">Email</td><td>{user.email}</td></tr>
+                  <tr><td className="text-muted">Mobile</td><td>{user.phone || '-'}</td></tr>
+                  <tr><td className="text-muted">City</td><td>{user.city || '-'}</td></tr>
+                  <tr><td className="text-muted">Address</td><td>{user.address || '-'}</td></tr>
+                </tbody>
+              </table>
+              <button className="btn btn-primary" onClick={() => setEdit(true)}>Edit profile</button>
+            </> :
+              <form onSubmit={handleSubmit(save)}>
+                <div className="mb-3"><label className="form-label">Name</label><input className="form-control" {...register('name', { required: 'Please enter your name' })} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
+                <div className="mb-3"><label className="form-label">Mobile</label><input className="form-control" maxLength={10} {...register('phone', { required: 'Please enter your mobile', pattern: { value: /^[6-9][0-9]{9}$/, message: '10-digit mobile number' } })} />{errors.phone && <small className="text-danger">{errors.phone.message}</small>}</div>
+                <div className="mb-3"><label className="form-label">City</label><input className="form-control" {...register('city')} /></div>
+                <div className="mb-3"><label className="form-label">Address</label><input className="form-control" {...register('address')} /></div>
+                <button className="btn btn-primary me-2">Save</button>
+                <button type="button" className="btn btn-outline-secondary" onClick={() => setEdit(false)}>Cancel</button>
+              </form>}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
