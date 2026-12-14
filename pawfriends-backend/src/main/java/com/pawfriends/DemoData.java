@@ -24,6 +24,9 @@ import com.pawfriends.repositories.UserRepository;
 @Component
 public class DemoData implements CommandLineRunner {
 
+    // false while the sample data is being added; WebConfig answers 503 "please wait" until it is true
+    public static volatile boolean ready = false;
+
     @Autowired private UserRepository userRepository;
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private PetRepository petRepository;
@@ -34,6 +37,7 @@ public class DemoData implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (userRepository.count() > 0) {
+            ready = true;
             return;         // data is already there
         }
         System.out.println("Paw Friends: empty database, adding the sample data...");
@@ -55,13 +59,13 @@ public class DemoData implements CommandLineRunner {
         Category cat = category("Cat", "🐱", "Friendly and playful pets");
         Category bird = category("Bird", "🦜", "Colourful and cheerful friends");
         Category rabbit = category("Rabbit", "🐰", "Cute and gentle pets");
-        Category cow = category("Cow", "🐄", "Gentle animals that need a farm home");
+        Category cow = category("Cattle", "🐄", "Cows and bulls that need a farm or gaushala home");
 
         // ---- pets waiting for a home ----
         Pet bella = pet("Bella", "Indian Dog (Indie)", "2 years", "Female", "Medium", "Brown", dog, "Mumbai", "bella.jpg", true, true,
                 "Friendly rescued dog, vaccinated and ready for a loving family. Loves belly rubs and morning walks.");
-        Pet tyson = pet("Tyson", "Beagle", "5 years", "Male", "Medium", "Tri-colour", dog, "Pune", "tyson.jpg", true, false,
-                "Healthy and curious, loves to sniff around on long walks. Good with kids.");
+        Pet tyson = pet("Tyson", "Beagle", "8 months", "Male", "Medium", "Tri-colour", dog, "Pune", "tyson.jpg", true, false,
+                "Healthy and curious beagle puppy, loves to sniff around on walks. Good with kids.");
         pet("Misty", "Persian Cat", "3 years", "Female", "Small", "White", cat, "Mumbai", "misty.jpg", true, true,
                 "Calm indoor cat with a soft long coat. Loves a warm lap and quiet evenings.");
         Pet mithu = pet("Mithu", "Indian Parrot", "5 months", "Male", "Small", "Green", bird, "Thane", "mithu.jpg", false, false,
@@ -72,7 +76,7 @@ public class DemoData implements CommandLineRunner {
                 "Very gentle and great with children. Knows sit, shake and fetch.");
         pet("Dora", "Siberian Husky", "3 years", "Female", "Large", "Black and white", dog, "Nashik", "dora.jpg", true, false,
                 "Energetic and playful, needs daily exercise and a cool home.");
-        pet("Bunny", "Rabbit", "1 year", "Female", "Small", "White", rabbit, "Mumbai", "bunny.jpg", false, true,
+        pet("Bunny", "Netherland Dwarf Rabbit", "1 year", "Female", "Small", "White", rabbit, "Mumbai", "bunny.jpg", false, true,
                 "Soft and friendly, loves carrots and green leaves. Litter trained.");
         pet("Rocky", "Labrador", "2 years", "Male", "Large", "Yellow", dog, "Thane", "rocky.jpg", true, true,
                 "Happy Labrador who loves to play fetch and swim.");
@@ -80,7 +84,7 @@ public class DemoData implements CommandLineRunner {
                 "Loyal Indian breed, a great guard dog for a house with a yard.");
         pet("Pillu", "Chippiparai", "1 year", "Male", "Medium", "Fawn", dog, "Nagpur", "pillu.jpg", true, false,
                 "Fast and slim Indian breed, very active. Best for a family that runs.");
-        Pet rani = pet("Rani", "Mudhol Hound", "2 years", "Female", "Medium", "Cream", dog, "Pune", "rani.jpg", true, true,
+        Pet rani = pet("Rani", "Mudhol Hound", "2 years", "Female", "Medium", "Fawn", dog, "Pune", "rani.jpg", true, true,
                 "Graceful Indian hound, calm at home and quick outside.");
         pet("Tommy", "Kombai", "3 years", "Male", "Medium", "Red-brown", dog, "Mumbai", "tommy.jpg", true, false,
                 "Brave and protective, good for a house with a yard.");
@@ -92,9 +96,9 @@ public class DemoData implements CommandLineRunner {
                 "Sweet and calm, loves people and car rides.");
         pet("Lakshmi", "Gir Cow", "4 years", "Female", "Large", "Red and white", cow, "Nashik", "lakshmi.jpg", true, false,
                 "Healthy and gentle Gir cow, needs a farm with space.");
-        pet("Dhenu", "Sahiwal Cow", "10 years", "Female", "Large", "Brown", cow, "Kolhapur", "dhenu.jpg", true, false,
+        pet("Nandi", "Sahiwal Bull", "10 years", "Male", "Large", "Brown", cow, "Kolhapur", "nandi.jpg", true, false,
                 "Old and peaceful, looking for a calm gaushala or farm to retire.");
-        pet("Gauri", "Tharparkar Cow", "7 years", "Female", "Large", "White", cow, "Nagpur", "gauri.jpg", true, false,
+        pet("Shankar", "Tharparkar Bull", "7 years", "Male", "Large", "White and grey", cow, "Nagpur", "shankar.jpg", true, false,
                 "Strong and friendly, used to village life.");
         pet("Zara", "Turkish Angora", "2 years", "Female", "Small", "White", cat, "Pune", "zara.jpg", true, false,
                 "Sweet, calm white cat who loves sitting by the window and being brushed.");
@@ -128,8 +132,9 @@ public class DemoData implements CommandLineRunner {
         // ---- happy stories ----
         story(priya, henry, "Henry settled in within two days. He sleeps next to my son's bed and walks him to the school bus every morning. Adopting him was the best decision we made this year.");
         story(amit, coco, "Coco is the heart of our home now. The kids fight over who gets to feed her. Thank you Paw Friends for making it so simple and free.");
-        story(rohit, leo, "Leo is a tiny orange tornado. He broke two cups in the first week and we love him anyway.");
+        story(rohit, leo, "Leo is a tiny striped tornado. He broke two cups in the first week and we love him anyway.");
 
+        ready = true;
         System.out.println("Paw Friends: sample data ready. Admin login: vineet@gmail.com / Vineet@123");
     }
 
@@ -143,6 +148,7 @@ public class DemoData implements CommandLineRunner {
         u.setRole(role);
         u.setVerified(true);
         u.setDemoAccount(true);     // no real emails go to these made-up addresses
+        u.setCreatedAt(LocalDateTime.of(2026, 8, 1, 10, 0));   // joined before their sample requests
         return userRepository.save(u);
     }
 

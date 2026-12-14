@@ -83,3 +83,13 @@ a { color: var(--pf-main); }
 .pf-footer a:hover { color: #fff; }
 .pf-hero-small { background: var(--pf-main); color: #fff; padding: 36px 0; border-radius: 0 0 24px 24px; }
 .table-sm td, .table-sm th { vertical-align: middle; }
+
+/* admin tables scroll inside their box on a phone, not the whole page */
+.pf-box.p-0 { overflow-x: auto; }
+
+/* bigger tap targets on phones */
+@media (max-width: 576px) {
+  .btn { min-height: 40px; }
+  .btn-sm { min-height: 36px; }
+  .btn-link, a.small { display: inline-block; padding: 8px 0; }
+}

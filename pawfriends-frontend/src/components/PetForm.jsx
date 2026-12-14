@@ -10,11 +10,16 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm({
     defaultValues: pet ? { ...pet, categoryId: pet.category?.id } : { gender: '', size: '', categoryId: '' }
   });
 
   useEffect(() => { api('/categories').then(setCategories).catch(() => {}); }, []);
+
+  // the type list arrives after the form is drawn: once its options exist, choose the pet's type
+  useEffect(() => {
+    if (categories.length && pet?.category?.id) setValue('categoryId', String(pet.category.id));
+  }, [categories, pet, setValue]);
 
   async function upload(e) {
     const file = e.target.files[0];

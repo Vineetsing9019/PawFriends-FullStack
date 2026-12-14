@@ -13,7 +13,7 @@ export default function Dashboard() {
   const [mine, setMine] = useState([]);
 
   useEffect(() => {
-    api('/requests/my').then(setRequests).catch(() => {});
+    api('/requests/my').then(list => setRequests([...list].sort((a, b) => new Date(b.requestDate) - new Date(a.requestDate)))).catch(() => {});
     api('/favorites').then(setFavs).catch(() => {});
     api('/pets/mine').then(setMine).catch(() => {});
   }, []);

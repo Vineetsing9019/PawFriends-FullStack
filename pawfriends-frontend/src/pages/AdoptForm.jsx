@@ -17,7 +17,7 @@ export default function AdoptForm() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm({
-    defaultValues: { phone: user?.phone || '', address: user?.address || user?.city || '' }
+    defaultValues: { phone: user?.phone || '', address: user?.address || '' }
   });
 
   useEffect(() => { api('/pets/' + id).then(setPet).catch(e => setError(e.message)); }, [id]);

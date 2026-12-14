@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { api } from '../api'
+import { useToast } from '../toast'
 
 // Navbar + page + footer. Every page shows inside <Outlet />.
 export default function Layout() {
@@ -9,6 +10,20 @@ export default function Layout() {
   const navigate = useNavigate();
   const { user, isAdmin, logout } = useAuth();
   const [unseen, setUnseen] = useState(0);
+  const [waking, setWaking] = useState(false);
+  const toast = useToast();
+
+  // "waking up" bar while the free online server starts (see api.js)
+  useEffect(() => {
+    const onWake = e => setWaking(e.detail);
+    window.addEventListener('pf-waking', onWake);
+    return () => window.removeEventListener('pf-waking', onWake);
+  }, []);
+
+  // a message passed by a redirect, e.g. "That page is for admins only."
+  useEffect(() => {
+    if (location.state?.notice) toast.show(location.state.notice, 'warning');
+  }, [location.state]);
 
   // close the phone menu and scroll up when the page changes
   useEffect(() => {
@@ -87,6 +102,11 @@ export default function Layout() {
           </div>
         </div>
       </nav>
+
+      {waking &&
+        <div className="alert alert-warning text-center rounded-0 mb-0 py-2 small" role="status">
+          ⏳ Waking up the free server... the first visit can take about a minute. Please wait, the page will fill in by itself.
+        </div>}
 
       <main className="flex-grow-1">
         <Outlet />

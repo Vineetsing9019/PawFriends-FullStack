@@ -64,8 +64,8 @@ public class AdoptionService {
                 "<p>Hi " + user.getName() + ", thank you for wanting to adopt <b>" + pet.getName() + "</b>.</p>"
                 + "<p>The shelter will look at your request and reply soon. You can follow it on the My Requests page.</p>"
                 + "<p><a href='" + emailService.link("/my-requests") + "'>Open My Requests</a></p>");
-        notificationService.notify(user, "Your request for " + pet.getName() + " was sent. We will reply soon.", "/my-requests");
-        notificationService.notifyAdmins(user.getName() + " wants to adopt " + pet.getName(), "/admin/requests");
+        notificationService.notify(user, "Your request for " + pet.getName() + " was sent. We will reply soon.", "/my-requests/" + r.getId());
+        notificationService.notifyAdmins(user.getName() + " wants to adopt " + pet.getName(), "/admin/requests/" + r.getId());
         return r;
     }
 
@@ -88,6 +88,7 @@ public class AdoptionService {
         }
         r.setStatus("CANCELLED");
         r.setDecisionDate(LocalDateTime.now());
+        notificationService.notify(user, "You cancelled your request for " + r.getPet().getName() + ".", "/my-requests/" + r.getId());
         return requestRepository.save(r);
     }
 

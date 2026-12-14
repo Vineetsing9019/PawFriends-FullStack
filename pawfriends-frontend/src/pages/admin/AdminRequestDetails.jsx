@@ -41,7 +41,7 @@ export default function AdminRequestDetails() {
             <img src={imageUrl(r.pet.imageUrl)} className="pf-detail-img rounded" style={{ maxHeight: 220 }} alt="" />
             <h5 className="mt-2 mb-0">{r.pet.name}</h5>
             <p className="text-muted small">{r.pet.breed} · <StatusBadge status={r.pet.status} /></p>
-            {others.length > 0 && <div className="alert alert-warning small py-2 mb-0">{others.length} other pending request(s) for {r.pet.name}: {others.map(o => o.user.name).join(', ')}. Approving this one rejects them automatically.</div>}
+            {r.status === 'PENDING' && others.length > 0 && <div className="alert alert-warning small py-2 mb-0">{others.length} other pending request(s) for {r.pet.name}: {others.map(o => o.user.name).join(', ')}. Approving this one rejects them automatically.</div>}
           </div>
         </div>
         <div className="col-md-7">

@@ -27,7 +27,7 @@ export default function Contact() {
         <div className="col-md-5">
           <div className="pf-box mb-3">
             <h5>Paw Friends Shelter</h5>
-            <p className="mb-1">📍 Shelter Road, Badlapur, Mumbai 421503</p>
+            <p className="mb-1">📍 Shelter Road, Badlapur, Thane, Maharashtra 421503</p>
             <p className="mb-1">📞 +91 98765 43200</p>
             <p className="mb-1">✉️ hello@pawfriends.in</p>
             <p className="mb-0">🕘 Mon–Sat, 9 am to 6 pm</p>

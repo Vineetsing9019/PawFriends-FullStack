@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
 // Every error goes back to React as { "message": "..." }, so React can show it to the user
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -33,6 +37,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleNotVerified(NotVerifiedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Map.of("message", e.getMessage(), "code", "NOT_VERIFIED", "email", e.getEmail()));
+    }
+
+    // /api/pets/abc: "abc" is not a number, so there is no such pet
+    @ExceptionHandler({ MethodArgumentTypeMismatchException.class, NoResourceFoundException.class })
+    public ResponseEntity<Map<String, String>> handleNotFound(Exception e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Not found"));
+    }
+
+    // the body is not valid JSON
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleBadJson(HttpMessageNotReadableException e) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Please check the form"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

@@ -50,7 +50,7 @@ public class PetService {
     }
 
     public List<Pet> allPetsForAdmin() {
-        return withRequestCounts(petRepository.findAll());
+        return withRequestCounts(petRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id")));   // newest first
     }
 
     public List<Pet> petsListedBy(User user) {
@@ -122,7 +122,7 @@ public class PetService {
     // numbers for the home page and the admin dashboard
     public Map<String, Object> stats() {
         Map<String, Object> m = new HashMap<>();
-        m.put("pets", petRepository.count());
+        m.put("pets", petRepository.countByStatus("AVAILABLE") + petRepository.countByStatus("ADOPTED"));   // only pets the public can see
         m.put("available", petRepository.countByStatus("AVAILABLE"));
         m.put("adopted", petRepository.countByStatus("ADOPTED"));
         m.put("review", petRepository.countByStatus("REVIEW"));
@@ -131,7 +131,8 @@ public class PetService {
         m.put("stories", storyRepository.count());
         Map<String, Long> perCategory = new HashMap<>();
         for (Category c : categoryRepository.findAll()) {
-            perCategory.put(c.getName(), petRepository.countByCategory(c));
+            long n = petRepository.countByCategory(c);
+            if (n > 0) perCategory.put(c.getName(), n);   // hide types with no pets yet
         }
         m.put("perCategory", perCategory);
         return m;

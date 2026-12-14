@@ -96,10 +96,10 @@ public class AuthService {
     public Map<String, Object> login(LoginForm form) {
         String email = form.email().trim().toLowerCase();
         User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No account with this email. Please register."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong email or password."));
 
         if (!passwordEncoder.matches(form.password(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong password. Please try again.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong email or password.");
         }
         if (!user.isActive()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is blocked. Please contact us.");

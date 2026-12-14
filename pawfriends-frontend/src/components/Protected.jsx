@@ -10,7 +10,7 @@ export default function Protected({ children, adminOnly = false }) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   if (adminOnly && !isAdmin) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/" state={{ notice: 'That page is for admins only.' }} replace />;
   }
   return children;
 }

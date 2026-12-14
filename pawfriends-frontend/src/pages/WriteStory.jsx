@@ -15,8 +15,10 @@ export default function WriteStory() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    api('/requests/my').then(list => {
-      const mine = list.filter(r => r.status === 'APPROVED').map(r => r.pet);
+    Promise.all([api('/requests/my'), api('/stories')]).then(([list, stories]) => {
+      // only pets that do not have a story yet
+      const done = new Set(stories.map(s => s.pet?.id));
+      const mine = list.filter(r => r.status === 'APPROVED' && !done.has(r.pet.id)).map(r => r.pet);
       setAdopted(mine);
       if (mine[0]) setPetId(mine[0].id);
     }).catch(() => {});
@@ -39,7 +41,7 @@ export default function WriteStory() {
   return (
     <div className="container">
       <PageTitle title="Write your happy story" text="Tell others how adoption changed your life." />
-      {adopted.length === 0 ? <Empty title="You can write a story once you adopt a pet" linkTo="/pets" linkText="Find a pet" /> :
+      {adopted.length === 0 ? <Empty title="No pet is waiting for a story" text="You can write one story for each pet you adopt." linkTo="/pets" linkText="Find a pet" /> :
         <form onSubmit={save} className="pf-box" style={{ maxWidth: 640 }}>
           {error && <div className="alert alert-danger py-2 small">{error}</div>}
           <div className="mb-3"><label className="form-label">Which pet?</label>

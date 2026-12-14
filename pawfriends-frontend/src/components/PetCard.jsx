@@ -15,7 +15,7 @@ export default function PetCard({ pet, saved, onToggleFavorite }) {
             <span className="pf-requested-tag">Already requested by {pet.pendingRequests}</span>
           }
           {onToggleFavorite &&
-            <button className={'pf-heart ' + (saved ? 'on' : '')} title={saved ? 'Remove from favourites' : 'Save to favourites'}
+            <button className={'pf-heart ' + (saved ? 'on' : '')} title={saved ? 'Remove from favourites' : 'Add to favourites'} aria-label={saved ? 'Remove from favourites' : 'Add to favourites'}
               onClick={() => onToggleFavorite(pet)}>{saved ? '♥' : '♡'}</button>
           }
         </div>

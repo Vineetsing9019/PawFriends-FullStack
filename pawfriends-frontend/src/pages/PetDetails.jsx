@@ -60,7 +60,7 @@ export default function PetDetails() {
             </div>
             <div className="d-flex gap-2 align-items-center">
               <StatusBadge status={pet.status} />
-              {user && !isAdmin && <button className={'pf-heart position-static ' + (saved ? 'on' : '')} onClick={toggleFavorite}>{saved ? '♥' : '♡'}</button>}
+              {user && !isAdmin && <button className={'pf-heart position-static ' + (saved ? 'on' : '')} onClick={toggleFavorite} aria-label={saved ? 'Remove from favourites' : 'Add to favourites'} title={saved ? 'Remove from favourites' : 'Add to favourites'}>{saved ? '♥' : '♡'}</button>}
             </div>
           </div>
 
@@ -82,7 +82,7 @@ export default function PetDetails() {
             <div className="alert alert-primary">🏡 {pet.name} was adopted by <b>{pet.adoptedByName}</b>{pet.adoptedByCity ? ' from ' + pet.adoptedByCity : ''} on {niceDate(pet.adoptedDate)}.</div>}
 
           {available && <>
-            {requested &&
+            {requested && !myRequest &&
               <div className="alert alert-warning small py-2">
                 Someone already requested {pet.name}. You can still send your request: the shelter picks the best home.
               </div>}
