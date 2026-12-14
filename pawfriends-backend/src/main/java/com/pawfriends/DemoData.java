@@ -86,7 +86,7 @@ public class DemoData implements CommandLineRunner {
                 "Brave and protective, good for a house with a yard.");
         pet("Golu", "Budgie", "1 year", "Male", "Small", "Blue", bird, "Mumbai", "golu.jpg", false, false,
                 "Colourful little bird that sings every morning.");
-        pet("Boxer", "Indian Cat (Tabby)", "2 years", "Male", "Small", "Striped grey", cat, "Thane", "boxer.jpg", true, true,
+        pet("Tiger", "Indian Cat (Tabby)", "2 years", "Male", "Small", "Striped grey", cat, "Thane", "tiger.jpg", true, true,
                 "Playful striped cat, litter trained and loves window seats.");
         pet("Sweety", "Black Labrador", "3 years", "Female", "Large", "Black", dog, "Nashik", "sweety.jpg", true, true,
                 "Sweet and calm, loves people and car rides.");
