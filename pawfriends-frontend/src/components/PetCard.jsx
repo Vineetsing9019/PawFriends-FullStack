@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { imageUrl } from '../api'
+import PetPhoto from './PetPhoto'
 import StatusBadge from './StatusBadge'
 
 // One pet card in a grid
@@ -10,7 +10,7 @@ export default function PetCard({ pet, saved, onToggleFavorite }) {
     <div className="col-12 col-sm-6 col-lg-4 col-xl-3 mb-4">
       <div className="card h-100 pf-card">
         <div className="position-relative">
-          <img src={imageUrl(pet.imageUrl)} className="card-img-top pf-card-img" alt={pet.name} />
+          <PetPhoto image={pet.imageUrl} alt={pet.name} className="pf-photo-card" />
           {requested &&
             <span className="pf-requested-tag">Already requested by {pet.pendingRequests}</span>
           }

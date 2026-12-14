@@ -16,6 +16,47 @@ export function imageUrl(image) {
 // api('/requests', { method: 'POST', body: {...} })
 // Adds the login token, sends JSON, and throws an Error with the server's message when it fails.
 export async function api(path, options = {}) {
+  if (!options.method && isPublicRead(path)) return readFast(path, options);
+  return callApi(path, options);
+}
+
+// Public pages (pet lists, a pet's details, types, stats, stories) must not wait a minute while the free
+// server wakes up. Every answer is saved in the browser; when the server is slow, the saved copy is shown
+// at once (or, on a first visit, the copy that was saved when the site was built: snapshot.json), and the
+// fresh answer replaces the saved one for the next page. Logins, forms and admin pages always wait for the server.
+const PUBLIC_READ = /^\/(pets(\/\d+|\/adopted)?|categories|stats|stories)$/;
+function isPublicRead(path) { return PUBLIC_READ.test(path); }
+
+let snapshot = null;
+function loadSnapshot() {
+  if (!snapshot) snapshot = fetch(BASE + 'snapshot.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  return snapshot;
+}
+
+async function savedCopy(path) {
+  try {
+    const saved = localStorage.getItem('pf-cache:' + path);
+    if (saved) return JSON.parse(saved);
+  } catch { /* nothing saved */ }
+  const snap = await loadSnapshot();
+  return snap[path];
+}
+
+function readFast(path, options) {
+  const fresh = callApi(path, options).then(data => {
+    try { localStorage.setItem('pf-cache:' + path, JSON.stringify(data)); } catch { /* storage full */ }
+    return data;
+  });
+  const slow = new Promise(res => setTimeout(res, 2500)).then(() => savedCopy(path));
+  return new Promise((resolve, reject) => {
+    let done = false;
+    fresh.then(d => { if (!done) { done = true; resolve(d); } })
+      .catch(e => savedCopy(path).then(c => { if (!done) { done = true; c !== undefined ? resolve(c) : reject(e); } }));
+    slow.then(c => { if (!done && c !== undefined) { done = true; resolve(c); } });
+  });
+}
+
+async function callApi(path, options = {}) {
   const token = localStorage.getItem('token');
   const headers = { ...(options.headers || {}) };
   let body = options.body;

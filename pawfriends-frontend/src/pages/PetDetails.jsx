@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { api, imageUrl, niceDate } from '../api'
+import { api, niceDate } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import StatusBadge from '../components/StatusBadge'
 import ShareButtons from '../components/ShareButtons'
 import Loading from '../components/Loading'
+import PetPhoto from '../components/PetPhoto'
 
 export default function PetDetails() {
   const { id } = useParams();
@@ -45,7 +46,7 @@ export default function PetDetails() {
       <div className="row g-4 mt-1">
         <div className="col-lg-6">
           <div className="pf-box p-0 overflow-hidden position-relative">
-            <img src={imageUrl(pet.imageUrl)} className="pf-detail-img" alt={pet.name} />
+            <PetPhoto image={pet.imageUrl} alt={pet.name} className="pf-photo-detail" />
             {requested && available &&
               <span className="pf-requested-tag" style={{ fontSize: 13 }}>Already requested by {pet.pendingRequests} {pet.pendingRequests === 1 ? 'person' : 'people'}</span>}
           </div>

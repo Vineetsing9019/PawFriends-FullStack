@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { api, imageUrl } from '../api'
+import { api } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import Loading from '../components/Loading'
+import PetPhoto from '../components/PetPhoto'
 import { PHONE, text } from '../rules'
 
 // The adoption request form for one pet
@@ -45,7 +46,7 @@ export default function AdoptForm() {
       <div className="row g-4 mt-1">
         <div className="col-md-4">
           <div className="pf-box text-center pf-side">
-            <img src={imageUrl(pet.imageUrl)} className="pf-detail-img rounded" alt={pet.name} style={{ maxHeight: 240 }} />
+            <PetPhoto image={pet.imageUrl} alt={pet.name} className="rounded" height={240} />
             <h4 className="mt-3 mb-0">{pet.name}</h4>
             <p className="text-muted small">{pet.breed} · {pet.age} · {pet.city}</p>
             {pet.pendingRequests > 0 && <p className="small text-warning-emphasis mb-0">Already requested by {pet.pendingRequests}. Tell us why your home is the right one!</p>}

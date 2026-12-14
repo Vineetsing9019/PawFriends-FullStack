@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { api, imageUrl, niceDateTime } from '../../api'
+import { api, niceDateTime } from '../../api'
 import { useToast } from '../../toast'
 import StatusBadge from '../../components/StatusBadge'
 import ConfirmModal from '../../components/ConfirmModal'
 import Loading from '../../components/Loading'
+import PetPhoto from '../../components/PetPhoto'
 
 export default function AdminRequestDetails() {
   const { id } = useParams();
@@ -38,7 +39,7 @@ export default function AdminRequestDetails() {
       <div className="row g-3 mt-1">
         <div className="col-md-5">
           <div className="pf-box text-center">
-            <img src={imageUrl(r.pet.imageUrl)} className="pf-detail-img rounded" style={{ maxHeight: 220 }} alt="" />
+            <PetPhoto image={r.pet.imageUrl} alt={r.pet.name} className="rounded" height={220} />
             <h5 className="mt-2 mb-0">{r.pet.name}</h5>
             <p className="text-muted small">{r.pet.breed} · <StatusBadge status={r.pet.status} /></p>
             {r.status === 'PENDING' && others.length > 0 && <div className="alert alert-warning small py-2 mb-0">{others.length} other pending request(s) for {r.pet.name}: {others.map(o => o.user.name).join(', ')}. Approving this one rejects them automatically.</div>}

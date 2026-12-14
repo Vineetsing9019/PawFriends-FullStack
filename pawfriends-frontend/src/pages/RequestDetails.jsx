@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useParams } from 'react-router-dom'
-import { api, imageUrl, niceDateTime } from '../api'
+import { api, niceDateTime } from '../api'
 import { useToast } from '../toast'
 import StatusBadge from '../components/StatusBadge'
 import ConfirmModal from '../components/ConfirmModal'
 import Loading from '../components/Loading'
+import PetPhoto from '../components/PetPhoto'
 
 // One request, like an order tracking page
 export default function RequestDetails() {
@@ -42,7 +43,7 @@ export default function RequestDetails() {
       <div className="row g-4 mt-1">
         <div className="col-md-5">
           <div className="pf-box text-center">
-            <img src={imageUrl(r.pet.imageUrl)} className="pf-detail-img rounded" alt="" style={{ maxHeight: 260 }} />
+            <PetPhoto image={r.pet.imageUrl} alt={r.pet.name} className="rounded" height={260} />
             <h4 className="mt-3 mb-0">{r.pet.name}</h4>
             <p className="text-muted small mb-2">{r.pet.breed} · {r.pet.city}</p>
             <NavLink to={'/pets/' + r.pet.id} className="btn btn-outline-primary btn-sm">View pet</NavLink>
