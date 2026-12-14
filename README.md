@@ -5,6 +5,22 @@
 Built with **React** (front end), **Java Spring Boot** (REST API) and **MySQL** (database).
 There are no payments anywhere: adoption is always free.
 
+## 🌐 Live demo
+
+**Website:** https://vineetsing9019.github.io/PawFriends-FullStack/
+**API:** https://pawfriends-demo-api.onrender.com/api/ping
+
+| Login | Email | Password |
+|---|---|---|
+| Admin | vineet@gmail.com | Vineet@123 |
+| User | amit@gmail.com | Amit@123 |
+
+Notes about the online demo:
+- It runs on free hosting. The first visit after a quiet time takes **about 1 minute** while the server wakes up.
+- The free host blocks email, so in the online demo the **OTP code is shown on the screen** when you register. When you run the app on your own PC with a Gmail set up, the code goes to the real inbox.
+- The online demo uses an in-memory database with the same sample data. It resets whenever the server restarts.
+- How it is hosted: the React site is on **GitHub Pages** (built by `.github/workflows/pages.yml`), and the Spring Boot API runs on **Render** (`render.yaml`, `pawfriends-backend/Dockerfile`, profile `demo`).
+
 ![Home page](docs/screenshots/home.png)
 
 ---

@@ -46,6 +46,12 @@
 		</dependency>
 
 		<!-- MySQL driver -->
+		<!-- in-memory database, used only by the online demo (demo profile) -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>runtime</scope>
+		</dependency>
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>

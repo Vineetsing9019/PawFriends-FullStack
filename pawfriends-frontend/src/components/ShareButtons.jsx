@@ -1,9 +1,10 @@
+import { BASE } from '../api'
 import { useToast } from '../toast'
 
 // Share a pet with friends: WhatsApp, copy link, or the phone's share sheet
 export default function ShareButtons({ pet }) {
   const toast = useToast();
-  const link = window.location.origin + '/pets/' + pet.id;
+  const link = window.location.origin + BASE + 'pets/' + pet.id;
   const text = `🐾 Meet ${pet.name}, a ${pet.age} old ${pet.breed} in ${pet.city} looking for a loving home. Adoption is FREE on Paw Friends: ${link}`;
 
   function copy() {

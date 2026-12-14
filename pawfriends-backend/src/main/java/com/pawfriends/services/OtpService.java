@@ -34,7 +34,12 @@ public class OtpService {
     @Value("${app.otp.resend-seconds}")
     private int resendSeconds;
 
-    public void sendCode(String email, String name, String purpose) {
+    // Online demo only (app.demo.show-code=true): the free host cannot send email, so the code is shown on screen
+    @Value("${app.demo.show-code:false}")
+    private boolean showCodeOnScreen;
+
+    // Sends the code. Returns extra text for the screen: empty, or the code itself in the online demo
+    public String sendCode(String email, String name, String purpose) {
 
         // stop people from asking for codes again and again
         otpCodeRepository.findFirstByEmailIgnoreCaseAndPurposeOrderByIdDesc(email, purpose).ifPresent(last -> {
@@ -71,6 +76,10 @@ public class OtpService {
         } catch (RuntimeException e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         }
+        if (showCodeOnScreen && !emailService.isConfigured()) {
+            return " (Online demo: email is off here, your code is " + code + ")";
+        }
+        return "";
     }
 
     // throws an error if the code is wrong, used or expired

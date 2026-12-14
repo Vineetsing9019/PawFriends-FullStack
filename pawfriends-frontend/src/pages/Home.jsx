@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api } from '../api'
+import { api, BASE } from '../api'
 import PetCard from '../components/PetCard'
 
 export default function Home() {
@@ -20,7 +20,7 @@ export default function Home() {
 
   return (
     <>
-      <section className="pf-hero" style={{ backgroundImage: 'linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), url(/images/hero.jpg)' }}>
+      <section className="pf-hero" style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), url(${BASE}images/hero.jpg)` }}>
         <div className="text-center px-3">
           <h1>Find Your Best Friend</h1>
           <p className="pf-tagline">GIVE HOME - MAKE HOME</p>

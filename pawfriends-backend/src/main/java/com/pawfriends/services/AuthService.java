@@ -60,8 +60,8 @@ public class AuthService {
         user.setVerified(false);
         userRepository.save(user);
 
-        otpService.sendCode(email, user.getName(), OtpService.VERIFY_EMAIL);
-        return "We sent a 6-digit code to " + email + ". Enter it to finish your registration.";
+        String demo = otpService.sendCode(email, user.getName(), OtpService.VERIFY_EMAIL);
+        return "We sent a 6-digit code to " + email + ". Enter it to finish your registration." + demo;
     }
 
     // Step 2 of register: check the OTP, mark verified, log in
@@ -89,8 +89,8 @@ public class AuthService {
         if (OtpService.VERIFY_EMAIL.equals(purpose) && user.isVerified()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already verified. Please login.");
         }
-        otpService.sendCode(user.getEmail(), user.getName(), purpose);
-        return "A new code was sent to " + user.getEmail();
+        String demo = otpService.sendCode(user.getEmail(), user.getName(), purpose);
+        return "A new code was sent to " + user.getEmail() + demo;
     }
 
     public Map<String, Object> login(LoginForm form) {
@@ -105,8 +105,8 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is blocked. Please contact us.");
         }
         if (!user.isVerified()) {
-            otpService.sendCode(user.getEmail(), user.getName(), OtpService.VERIFY_EMAIL);
-            throw new NotVerifiedException(user.getEmail(), "Your email is not verified yet. We sent you a new code.");
+            String demo = otpService.sendCode(user.getEmail(), user.getName(), OtpService.VERIFY_EMAIL);
+            throw new NotVerifiedException(user.getEmail(), "Your email is not verified yet. We sent you a new code." + demo);
         }
         return loginResponse(user);
     }
@@ -115,8 +115,8 @@ public class AuthService {
     public String forgotPassword(String email) {
         User user = userRepository.findByEmailIgnoreCase(email.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No account with this email."));
-        otpService.sendCode(user.getEmail(), user.getName(), OtpService.RESET_PASSWORD);
-        return "We sent a reset code to " + user.getEmail();
+        String demo = otpService.sendCode(user.getEmail(), user.getName(), OtpService.RESET_PASSWORD);
+        return "We sent a reset code to " + user.getEmail() + demo;
     }
 
     // Forgot password step 2: check the code and set the new password

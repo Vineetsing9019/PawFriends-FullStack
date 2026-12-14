@@ -1,12 +1,15 @@
 // Talks to the Spring Boot API. Every call goes through here.
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
 
+// "/" on your PC, "/PawFriends-FullStack/" on GitHub Pages
+export const BASE = import.meta.env.BASE_URL;
+
 // The pet photo: a sample name ("bella.jpg"), an uploaded file ("/uploads/x.jpg") or a full link
 export function imageUrl(image) {
-  if (!image) return '/images/no-photo.svg';
+  if (!image) return BASE + 'images/no-photo.svg';
   if (image.startsWith('http')) return image;
   if (image.startsWith('/uploads')) return API_URL + image;
-  return '/images/' + image;
+  return BASE + 'images/' + image;
 }
 
 // api('/pets')                         -> GET
@@ -28,7 +31,7 @@ export async function api(path, options = {}) {
   if (response.status === 401 && token) {
     // the token is old or wrong: log out and go to the login page
     localStorage.clear();
-    window.location.href = '/login?expired=1';
+    window.location.href = BASE + 'login?expired=1';
     throw new Error('Please login again');
   }
 
