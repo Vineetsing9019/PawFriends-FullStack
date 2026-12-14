@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { NAME, EMAIL, PHONE, CITY, PASSWORD } from '../rules'
 
 // Step 1: fill the form. The API emails a 6-digit code, then we go to /verify-email.
 export default function Register() {
@@ -33,31 +34,31 @@ export default function Register() {
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mb-3">
             <label className="form-label">Full name</label>
-            <input className="form-control" {...register('name', { required: 'Please enter your name', minLength: { value: 2, message: 'Name is too short' } })} />
+            <input className="form-control" {...register('name', NAME)} />
             {errors.name && <small className="text-danger">{errors.name.message}</small>}
           </div>
           <div className="mb-3">
             <label className="form-label">Email (a real one, the code goes here)</label>
-            <input type="email" className="form-control" {...register('email', { required: 'Please enter your email' })} />
+            <input type="email" className="form-control" {...register('email', EMAIL)} />
             {errors.email && <small className="text-danger">{errors.email.message}</small>}
           </div>
           <div className="row">
             <div className="col-6 mb-3">
               <label className="form-label">Mobile</label>
               <input className="form-control" maxLength={10}
-                {...register('phone', { required: 'Please enter your mobile', pattern: { value: /^[6-9][0-9]{9}$/, message: 'Enter a 10-digit mobile number' } })} />
+                {...register('phone', PHONE)} />
               {errors.phone && <small className="text-danger">{errors.phone.message}</small>}
             </div>
             <div className="col-6 mb-3">
               <label className="form-label">City</label>
-              <input className="form-control" {...register('city', { required: 'Please enter your city' })} />
+              <input className="form-control" {...register('city', CITY)} />
               {errors.city && <small className="text-danger">{errors.city.message}</small>}
             </div>
           </div>
           <div className="mb-3">
             <label className="form-label">Password</label>
             <input type="password" className="form-control"
-              {...register('password', { required: 'Please enter a password', minLength: { value: 6, message: 'At least 6 characters' } })} />
+              {...register('password', PASSWORD)} />
             {errors.password && <small className="text-danger">{errors.password.message}</small>}
           </div>
           <div className="mb-3">

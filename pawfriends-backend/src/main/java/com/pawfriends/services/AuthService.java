@@ -138,6 +138,9 @@ public class AuthService {
         if (!passwordEncoder.matches(form.oldPassword(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your current password is wrong.");
         }
+        if (form.oldPassword().equals(form.newPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The new password must be different from the current one.");
+        }
         user.setPassword(passwordEncoder.encode(form.newPassword()));
         userRepository.save(user);
         return "Password changed.";

@@ -14,6 +14,7 @@ export default function AdminCategories() {
 
   async function save(e) {
     e.preventDefault();
+    if (!/^[A-Za-z][A-Za-z ]{1,19}$/.test(form.name.trim())) { toast.show('Category name: only letters, 2 to 20'); return; }
     try {
       await api(editId ? '/admin/categories/' + editId : '/admin/categories', { method: editId ? 'PUT' : 'POST', body: form });
       toast.show(editId ? 'Category updated' : 'Category added');

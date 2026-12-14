@@ -5,6 +5,7 @@ import { api, niceDate } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import PageTitle from '../components/PageTitle'
+import { NAME, PHONE, CITY, optional } from '../rules'
 
 export default function Profile() {
   const { user, updateUser, isAdmin } = useAuth();
@@ -48,10 +49,10 @@ export default function Profile() {
               <button className="btn btn-primary" onClick={() => setEdit(true)}>Edit profile</button>
             </> :
               <form onSubmit={handleSubmit(save)}>
-                <div className="mb-3"><label className="form-label">Name</label><input className="form-control" {...register('name', { required: 'Please enter your name' })} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
-                <div className="mb-3"><label className="form-label">Mobile</label><input className="form-control" maxLength={10} {...register('phone', { required: 'Please enter your mobile', pattern: { value: /^[6-9][0-9]{9}$/, message: '10-digit mobile number' } })} />{errors.phone && <small className="text-danger">{errors.phone.message}</small>}</div>
-                <div className="mb-3"><label className="form-label">City</label><input className="form-control" {...register('city')} /></div>
-                <div className="mb-3"><label className="form-label">Address</label><input className="form-control" {...register('address')} /></div>
+                <div className="mb-3"><label className="form-label">Name</label><input className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
+                <div className="mb-3"><label className="form-label">Mobile</label><input className="form-control" maxLength={10} {...register('phone', PHONE)} />{errors.phone && <small className="text-danger">{errors.phone.message}</small>}</div>
+                <div className="mb-3"><label className="form-label">City</label><input className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}</div>
+                <div className="mb-3"><label className="form-label">Address</label><input className="form-control" {...register('address', optional(200))} />{errors.address && <small className="text-danger">{errors.address.message}</small>}</div>
                 <button className="btn btn-primary me-2">Save</button>
                 <button type="button" className="btn btn-outline-secondary" onClick={() => setEdit(false)}>Cancel</button>
               </form>}

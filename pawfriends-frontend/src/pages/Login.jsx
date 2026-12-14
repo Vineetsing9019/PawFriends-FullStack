@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { EMAIL } from '../rules'
 
 export default function Login() {
   const { register, handleSubmit, formState: { errors } } = useForm();
@@ -45,7 +46,7 @@ export default function Login() {
           <div className="mb-3">
             <label className="form-label">Email</label>
             <input type="email" className="form-control" placeholder="name@gmail.com"
-              {...register('email', { required: 'Please enter your email' })} />
+              {...register('email', EMAIL)} />
             {errors.email && <small className="text-danger">{errors.email.message}</small>}
           </div>
           <div className="mb-2">

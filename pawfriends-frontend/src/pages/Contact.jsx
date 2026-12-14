@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import PageTitle from '../components/PageTitle'
+import { NAME, EMAIL, text } from '../rules'
 
 export default function Contact() {
   const { user } = useAuth();
@@ -38,10 +39,10 @@ export default function Contact() {
             {done && <div className="alert alert-success">{done}</div>}
             {error && <div className="alert alert-danger py-2 small">{error}</div>}
             <div className="row g-2">
-              <div className="col-md-6"><label className="form-label">Name</label><input className="form-control" {...register('name', { required: 'Please enter your name' })} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
-              <div className="col-md-6"><label className="form-label">Email</label><input type="email" className="form-control" {...register('email', { required: 'Please enter your email' })} />{errors.email && <small className="text-danger">{errors.email.message}</small>}</div>
-              <div className="col-12"><label className="form-label">Subject</label><input className="form-control" {...register('subject', { required: 'Please enter a subject' })} />{errors.subject && <small className="text-danger">{errors.subject.message}</small>}</div>
-              <div className="col-12"><label className="form-label">Message</label><textarea className="form-control" rows={5} {...register('message', { required: 'Please write your message' })} />{errors.message && <small className="text-danger">{errors.message.message}</small>}</div>
+              <div className="col-md-6"><label className="form-label">Name</label><input className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
+              <div className="col-md-6"><label className="form-label">Email</label><input type="email" className="form-control" {...register('email', EMAIL)} />{errors.email && <small className="text-danger">{errors.email.message}</small>}</div>
+              <div className="col-12"><label className="form-label">Subject</label><input className="form-control" {...register('subject', text('subject', 3, 100))} />{errors.subject && <small className="text-danger">{errors.subject.message}</small>}</div>
+              <div className="col-12"><label className="form-label">Message</label><textarea className="form-control" rows={5} {...register('message', text('message', 10, 1000))} />{errors.message && <small className="text-danger">{errors.message.message}</small>}</div>
             </div>
             <button className="btn btn-primary mt-3">Send message</button>
           </form>

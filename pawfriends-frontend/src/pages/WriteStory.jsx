@@ -25,6 +25,10 @@ export default function WriteStory() {
   async function save(e) {
     e.preventDefault();
     setError('');
+    if (!petId) { setError('Please choose your pet'); return; }
+    const t = text.trim();
+    if (t.length < 20) { setError('Please write at least 20 characters'); return; }
+    if (t.length > 1000) { setError('Please keep it under 1000 characters'); return; }
     try {
       await api('/stories', { method: 'POST', body: { petId: Number(petId), text } });
       toast.show('Thank you for sharing your story!');
@@ -41,7 +45,7 @@ export default function WriteStory() {
           <div className="mb-3"><label className="form-label">Which pet?</label>
             <select className="form-select" value={petId} onChange={e => setPetId(e.target.value)}>{adopted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
           <div className="mb-3"><label className="form-label">Your story</label>
-            <textarea className="form-control" rows={6} value={text} onChange={e => setText(e.target.value)} minLength={20} required placeholder="How did your pet settle in? What do you love about them?" /></div>
+            <textarea className="form-control" rows={6} value={text} onChange={e => setText(e.target.value)} minLength={20} maxLength={1000} required placeholder="How did your pet settle in? What do you love about them?" /></div>
           <button className="btn btn-primary">Publish story</button>
         </form>}
     </div>

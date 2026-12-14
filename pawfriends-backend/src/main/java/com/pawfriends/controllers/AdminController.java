@@ -97,12 +97,12 @@ public class AdminController {
     }
 
     @PutMapping("/requests/{id}/approve")
-    public AdoptionRequest approve(@PathVariable Integer id, @RequestBody(required = false) DecisionForm form) {
+    public AdoptionRequest approve(@PathVariable Integer id, @Valid @RequestBody(required = false) DecisionForm form) {
         return adoptionService.approve(id, form == null ? null : form.note());
     }
 
     @PutMapping("/requests/{id}/reject")
-    public AdoptionRequest reject(@PathVariable Integer id, @RequestBody(required = false) DecisionForm form) {
+    public AdoptionRequest reject(@PathVariable Integer id, @Valid @RequestBody(required = false) DecisionForm form) {
         return adoptionService.reject(id, form == null ? null : form.note());
     }
 

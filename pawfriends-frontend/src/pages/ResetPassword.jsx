@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useToast } from '../toast'
+import { EMAIL, OTP, PASSWORD } from '../rules'
 
 // Step 2 of forgot password: the code from the email + the new password
 export default function ResetPassword() {
@@ -36,19 +37,19 @@ export default function ResetPassword() {
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mb-3">
             <label className="form-label">Email</label>
-            <input type="email" className="form-control" {...register('email', { required: 'Please enter your email' })} />
+            <input type="email" className="form-control" {...register('email', EMAIL)} />
             {errors.email && <small className="text-danger">{errors.email.message}</small>}
           </div>
           <div className="mb-3">
             <label className="form-label">6-digit code</label>
             <input className="form-control pf-otp" maxLength={6} inputMode="numeric" placeholder="______"
-              {...register('code', { required: 'Please enter the code', pattern: { value: /^\d{6}$/, message: 'The code has 6 digits' } })} />
+              {...register('code', OTP)} />
             {errors.code && <small className="text-danger">{errors.code.message}</small>}
           </div>
           <div className="mb-3">
             <label className="form-label">New password</label>
             <input type="password" className="form-control"
-              {...register('newPassword', { required: 'Please enter a new password', minLength: { value: 6, message: 'At least 6 characters' } })} />
+              {...register('newPassword', PASSWORD)} />
             {errors.newPassword && <small className="text-danger">{errors.newPassword.message}</small>}
           </div>
           <div className="mb-3">

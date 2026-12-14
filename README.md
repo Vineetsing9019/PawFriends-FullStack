@@ -281,6 +281,30 @@ All endpoints start with `/api`.
 
 ---
 
+## Validation
+
+Every form is checked **twice**: in the browser (React Hook Form, rules in `pawfriends-frontend/src/rules.js`) so the user sees the error under the field at once, and again on the server (Jakarta Bean Validation with `@Valid`, rules in `pawfriends-backend/src/main/java/com/pawfriends/dto/Forms.java`), so wrong data is refused even if someone calls the API directly from Postman. Both sides use the same patterns.
+
+| Field | Rule | Example that is refused |
+|---|---|---|
+| Name | letters, spaces and dots, 2 to 40 | `Amit1` |
+| Email | `name@domain.com` format, max 80 | `a@b` |
+| Password | 8 to 20, with a capital letter, a small letter, a number and a symbol | `test123` |
+| Confirm password | must match | |
+| New password | must be different from the current one | |
+| Mobile | 10 digits starting with 6, 7, 8 or 9 | `1234567890` |
+| City | letters and spaces, 2 to 30 | `Pune1` |
+| OTP | exactly 6 digits (the Verify button stays off until then) | `12345` |
+| Pet age | like `2 years` or `5 months` | `two` |
+| Pet gender / size / status | only the allowed values | `Other` |
+| Pet description | 10 to 500 characters | `hi` |
+| Adoption reason / address | 10 to 500 / 10 to 200 characters | |
+| Story | 20 to 1000 characters | |
+| Contact subject / message | 3 to 100 / 10 to 1000 characters | |
+| Photo upload | JPG, PNG or WEBP only, max 5 MB | a PDF file |
+
+A wrong value returns **400** with one clear message, for example `{"message": "City: use only letters (2 to 30)"}`.
+
 ## Security
 
 - Passwords are stored as **BCrypt** hashes, never as plain text.

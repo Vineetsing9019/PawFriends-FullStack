@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { isEmail } from '../rules'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 
@@ -25,6 +26,8 @@ export default function VerifyEmail() {
   async function verify(e) {
     e.preventDefault();
     setError('');
+    if (!isEmail(email)) { setError('Please enter a valid email, like name@gmail.com'); return; }
+    if (!/^\d{6}$/.test(code)) { setError('The code has 6 digits'); return; }
     setBusy(true);
     try {
       const data = await api('/auth/verify-email', { method: 'POST', body: { email, code } });

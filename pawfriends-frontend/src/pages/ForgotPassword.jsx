@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { isEmail } from '../rules'
 
 // Step 1 of forgot password: ask for the email, the API sends a reset code
 export default function ForgotPassword() {
@@ -12,6 +13,7 @@ export default function ForgotPassword() {
   async function send(e) {
     e.preventDefault();
     setError('');
+    if (!isEmail(email)) { setError('Please enter a valid email, like name@gmail.com'); return; }
     setBusy(true);
     try {
       const data = await api('/auth/forgot-password', { method: 'POST', body: { email } });

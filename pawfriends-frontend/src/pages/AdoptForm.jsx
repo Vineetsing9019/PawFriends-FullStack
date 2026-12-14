@@ -5,6 +5,7 @@ import { api, imageUrl } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import Loading from '../components/Loading'
+import { PHONE, text } from '../rules'
 
 // The adoption request form for one pet
 export default function AdoptForm() {
@@ -59,7 +60,7 @@ export default function AdoptForm() {
               <div className="mb-3">
                 <label className="form-label">Why do you want to adopt {pet.name}?</label>
                 <textarea className="form-control" rows={4} placeholder="Tell us about your family, your home and why you chose this pet"
-                  {...register('message', { required: 'Please write a few lines', minLength: { value: 10, message: 'Please write at least 10 characters' } })} />
+                  {...register('message', text('reason', 10, 500))} />
                 {errors.message && <small className="text-warning">{errors.message.message}</small>}
               </div>
               <div className="row">
@@ -92,12 +93,12 @@ export default function AdoptForm() {
               <div className="row">
                 <div className="col-md-5 mb-3">
                   <label className="form-label">Mobile (we will call you)</label>
-                  <input className="form-control" maxLength={10} {...register('phone', { required: 'Please enter your mobile', pattern: { value: /^[6-9][0-9]{9}$/, message: '10-digit mobile number' } })} />
+                  <input className="form-control" maxLength={10} {...register('phone', PHONE)} />
                   {errors.phone && <small className="text-warning">{errors.phone.message}</small>}
                 </div>
                 <div className="col-md-7 mb-3">
                   <label className="form-label">Address</label>
-                  <input className="form-control" {...register('address', { required: 'Please enter your address' })} />
+                  <input className="form-control" {...register('address', text('address', 10, 200))} />
                   {errors.address && <small className="text-warning">{errors.address.message}</small>}
                 </div>
               </div>
