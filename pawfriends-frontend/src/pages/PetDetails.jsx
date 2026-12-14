@@ -56,7 +56,7 @@ export default function PetDetails() {
           <div className="d-flex justify-content-between align-items-start">
             <div>
               <h2 className="mb-0">{pet.name}</h2>
-              <p className="text-muted">{pet.breed} · {pet.category?.name}</p>
+              <p className="text-muted">{[pet.breed, pet.category?.name].filter(Boolean).join(" · ")}</p>
             </div>
             <div className="d-flex gap-2 align-items-center">
               <StatusBadge status={pet.status} />

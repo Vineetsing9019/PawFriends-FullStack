@@ -32,7 +32,7 @@ export default function Adopted() {
                 <img src={imageUrl(p.imageUrl)} className="card-img-top pf-card-img" alt={p.name} style={{ filter: 'saturate(.9)' }} />
                 <div className="card-body">
                   <h5 className="card-title mb-0">{p.name} <span className="badge text-bg-primary ms-1">ADOPTED</span></h5>
-                  <p className="text-muted small mb-2">{p.breed} · {p.category?.name}</p>
+                  <p className="text-muted small mb-2">{[p.breed, p.category?.name].filter(Boolean).join(" · ")}</p>
                   <table className="table table-sm small mb-2">
                     <tbody>
                       <tr><td className="text-muted">Animal</td><td>{p.category?.name}</td></tr>

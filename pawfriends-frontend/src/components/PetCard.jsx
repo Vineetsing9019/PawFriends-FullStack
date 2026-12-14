@@ -24,7 +24,7 @@ export default function PetCard({ pet, saved, onToggleFavorite }) {
             <h5 className="card-title mb-0">{pet.name}</h5>
             <StatusBadge status={pet.status} />
           </div>
-          <p className="text-muted small mb-1">{pet.breed} · {pet.category?.name}</p>
+          <p className="text-muted small mb-1">{[pet.breed, pet.category?.name].filter(Boolean).join(" · ")}</p>
           <p className="small mb-2">{pet.gender} · {pet.age} · 📍 {pet.city}</p>
           <p className="pf-tag mb-2">FREE ADOPTION</p>
           <NavLink to={'/pets/' + pet.id}

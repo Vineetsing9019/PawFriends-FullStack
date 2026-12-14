@@ -96,14 +96,18 @@ public class DemoData implements CommandLineRunner {
                 "Old and peaceful, looking for a calm gaushala or farm to retire.");
         pet("Gauri", "Tharparkar Cow", "7 years", "Female", "Large", "White", cow, "Nagpur", "gauri.jpg", true, false,
                 "Strong and friendly, used to village life.");
+        pet("Zara", "Turkish Angora", "2 years", "Female", "Small", "White", cat, "Pune", "zara.jpg", true, false,
+                "Sweet, calm white cat who loves sitting by the window and being brushed.");
+        pet("Chikku", "Indian Spitz", "1 year", "Male", "Small", "White", dog, "Thane", "chikku.jpg", true, false,
+                "Small, fluffy and full of energy. Loves to play ball and greets everyone at the door.");
 
         // ---- already adopted (for the Adopted Pets page) ----
         Pet henry = adopted("Henry", "German Shepherd", "4 years", "Male", "Large", "Black and tan", dog, "Mumbai", "henry.jpg",
                 "Smart and obedient, trained to sit, stay and come.", priya, LocalDate.of(2026, 11, 25));
         Pet coco = adopted("Coco", "Cocker Spaniel", "2 years", "Female", "Medium", "Golden", dog, "Pune", "coco.jpg",
                 "Gentle and cuddly, loves children.", amit, LocalDate.of(2026, 10, 12));
-        Pet leo = adopted("Leo", "Indian Cat", "1 year", "Male", "Small", "Orange", cat, "Thane", "leo.jpg",
-                "Curious orange kitten who follows you everywhere.", rohit, LocalDate.of(2026, 9, 30));
+        Pet leo = adopted("Leo", "Indian Cat (Silver Tabby)", "1 year", "Male", "Small", "Silver tabby", cat, "Thane", "leo.jpg",
+                "Curious striped kitten who follows you everywhere.", rohit, LocalDate.of(2026, 9, 30));
         adopted("Chintu", "Lovebird", "8 months", "Male", "Small", "Green and orange", bird, "Mumbai", "chintu.jpg",
                 "Cheerful lovebird, sings when the sun comes up.", pooja, LocalDate.of(2026, 11, 2));
         adopted("Snowy", "Angora Rabbit", "2 years", "Female", "Small", "White", rabbit, "Nashik", "snowy.jpg",
