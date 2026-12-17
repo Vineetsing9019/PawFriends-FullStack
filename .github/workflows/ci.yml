@@ -49,3 +49,38 @@ jobs:
           cache-dependency-path: pawfriends-frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  docker:
+    name: Docker Compose (build and start)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make a throwaway .env for CI (test values only)
+        run: |
+          cp .env.example .env
+          sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=ci-test-$(openssl rand -hex 8)|" .env
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 32)|" .env
+      - name: Check the compose file
+        run: docker compose config --quiet
+      - name: Build the images
+        run: docker compose build
+      - name: Start MySQL, the API and the site
+        run: docker compose up -d
+      - name: Wait for the API and check the site
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8085/api/pets > /dev/null; then break; fi
+            sleep 3
+          done
+          curl -fs http://localhost:8085/api/ping
+          echo
+          curl -fs http://localhost:8085/api/pets | head -c 200
+          echo
+          curl -fs -o /dev/null -w "site: %{http_code}\n" http://localhost:5175/
+          curl -fs -o /dev/null -w "site /pets: %{http_code}\n" http://localhost:5175/pets
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 80 backend
+      - name: Stop
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,60 @@
+# Runs the whole app with Docker: MySQL + Spring Boot API + React site.
+#   1. cp .env.example .env   and fill in the values
+#   2. docker compose up --build
+#   3. open http://localhost:5175  (API: http://localhost:8085, Swagger UI: http://localhost:8085/swagger-ui/index.html)
+# On the first start the API creates the tables and the sample data (admin: vineet@gmail.com / Vineet@123).
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_DATABASE: pawfriends_db
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  backend:
+    build: ./pawfriends-backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # the Dockerfile defaults to the H2 "demo" profile; here we use the normal MySQL settings
+      SPRING_PROFILES_ACTIVE: default
+      SERVER_PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/pawfriends_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      # optional: Gmail + App Password for real OTP emails (empty = codes are printed in the backend log)
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      APP_FRONTEND_URL: http://localhost:5175
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5175
+    ports:
+      - "8085:8085"
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./pawfriends-frontend
+      args:
+        # the browser calls the API on the host's port 8085
+        VITE_API_URL: http://localhost:8085
+    depends_on:
+      - backend
+    ports:
+      - "5175:80"
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  uploads:

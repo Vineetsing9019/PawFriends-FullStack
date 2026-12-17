@@ -6,3 +6,6 @@ secret.properties
 .settings/
 .classpath
 .project
+
+# Docker Compose settings with passwords
+/.env
