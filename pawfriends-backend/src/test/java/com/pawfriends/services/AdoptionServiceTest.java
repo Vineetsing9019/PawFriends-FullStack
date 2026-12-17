@@ -1,0 +1,191 @@
+package com.pawfriends.services;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.pawfriends.dto.Forms.AdoptionForm;
+import com.pawfriends.models.AdoptionRequest;
+import com.pawfriends.models.Pet;
+import com.pawfriends.models.User;
+import com.pawfriends.repositories.AdoptionRequestRepository;
+import com.pawfriends.repositories.PetRepository;
+
+@ExtendWith(MockitoExtension.class)
+class AdoptionServiceTest {
+
+    @Mock private AdoptionRequestRepository requestRepository;
+    @Mock private PetRepository petRepository;
+    @Mock private PetService petService;
+    @Mock private EmailService emailService;
+    @Mock private NotificationService notificationService;
+
+    @InjectMocks
+    private AdoptionService adoptionService;
+
+    private Pet bella;
+    private User amit;
+    private User priya;
+
+    @BeforeEach
+    void setUp() {
+        bella = new Pet();
+        bella.setId(1);
+        bella.setName("Bella");
+        bella.setStatus("AVAILABLE");
+
+        amit = user(2, "Amit", "Pune");
+        priya = user(3, "Priya", "Mumbai");
+    }
+
+    private static User user(int id, String name, String city) {
+        User u = new User();
+        u.setId(id);
+        u.setName(name);
+        u.setEmail(name.toLowerCase() + "@gmail.com");
+        u.setCity(city);
+        return u;
+    }
+
+    private static AdoptionRequest request(int id, Pet pet, User user) {
+        AdoptionRequest r = new AdoptionRequest();
+        r.setId(id);
+        r.setPet(pet);
+        r.setUser(user);
+        r.setPhone("9876543201");
+        return r;
+    }
+
+    private static AdoptionForm form(int petId) {
+        return new AdoptionForm(petId, "We have a garden and lots of time", "House", false, "First pet", "9876543201",
+                "12 MG Road, Pune");
+    }
+
+    @Test
+    void approvingARequestAdoptsThePetAndRejectsTheOtherPendingRequests() {
+        AdoptionRequest amitsRequest = request(10, bella, amit);
+        AdoptionRequest priyasRequest = request(11, bella, priya);
+        when(requestRepository.findById(10)).thenReturn(Optional.of(amitsRequest));
+        when(requestRepository.findByPetAndStatus(bella, "PENDING")).thenReturn(List.of(priyasRequest));
+
+        AdoptionRequest result = adoptionService.approve(10, "Pick-up on Sunday");
+
+        assertThat(result.getStatus()).isEqualTo("APPROVED");
+        assertThat(result.getAdminNote()).isEqualTo("Pick-up on Sunday");
+        assertThat(result.getDecisionDate()).isNotNull();
+
+        assertThat(bella.getStatus()).isEqualTo("ADOPTED");
+        assertThat(bella.getAdoptedBy()).isSameAs(amit);
+        assertThat(bella.getAdoptedByName()).isEqualTo("Amit");
+        assertThat(bella.getAdoptedByCity()).isEqualTo("Pune");
+        assertThat(bella.getAdoptedDate()).isEqualTo(LocalDate.now());
+        verify(petRepository).save(bella);
+
+        assertThat(priyasRequest.getStatus()).isEqualTo("REJECTED");
+        assertThat(priyasRequest.getAdminNote()).contains("adopted by another family");
+        verify(notificationService).notify(eq(priya), contains("found another home"), any(String.class));
+        verify(notificationService).notify(eq(amit), startsWith("Approved!"), any(String.class));
+    }
+
+    @Test
+    void rejectingARequestKeepsThePetAvailable() {
+        AdoptionRequest r = request(10, bella, amit);
+        when(requestRepository.findById(10)).thenReturn(Optional.of(r));
+
+        AdoptionRequest result = adoptionService.reject(10, "Home is too small for a big dog");
+
+        assertThat(result.getStatus()).isEqualTo("REJECTED");
+        assertThat(result.getAdminNote()).isEqualTo("Home is too small for a big dog");
+        assertThat(bella.getStatus()).isEqualTo("AVAILABLE");
+        verify(requestRepository).save(r);
+        verify(petRepository, never()).save(any());
+    }
+
+    @Test
+    void aDecidedRequestCannotBeDecidedAgain() {
+        AdoptionRequest r = request(10, bella, amit);
+        r.setStatus("APPROVED");
+        when(requestRepository.findById(10)).thenReturn(Optional.of(r));
+
+        assertThatThrownBy(() -> adoptionService.reject(10, null)).hasMessageContaining("already approved");
+        assertThatThrownBy(() -> adoptionService.approve(10, null)).hasMessageContaining("already approved");
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
+    void unknownRequestIsNotFound() {
+        when(requestRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> adoptionService.approve(99, null)).hasMessageContaining("Request not found");
+    }
+
+    @Test
+    void sendRequestSavesAPendingRequestForAnAvailablePet() {
+        when(petService.getPet(1)).thenReturn(bella);
+        when(requestRepository.save(any(AdoptionRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AdoptionRequest r = adoptionService.sendRequest(form(1), amit);
+
+        assertThat(r.getStatus()).isEqualTo("PENDING");
+        assertThat(r.getPet()).isSameAs(bella);
+        assertThat(r.getUser()).isSameAs(amit);
+        assertThat(bella.getStatus()).isEqualTo("AVAILABLE");
+    }
+
+    @Test
+    void cannotRequestAPetThatIsNotAvailable() {
+        bella.setStatus("ADOPTED");
+        when(petService.getPet(1)).thenReturn(bella);
+
+        assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
+                .hasMessageContaining("Bella is not available");
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
+    void cannotRequestTheSamePetTwice() {
+        when(petService.getPet(1)).thenReturn(bella);
+        when(requestRepository.existsByUserAndPetAndStatus(amit, bella, "PENDING")).thenReturn(true);
+
+        assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
+                .hasMessageContaining("You already requested Bella");
+    }
+
+    @Test
+    void atMostThreePendingRequests() {
+        when(petService.getPet(1)).thenReturn(bella);
+        when(requestRepository.countByUserAndStatus(amit, "PENDING")).thenReturn(3L);
+
+        assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
+                .hasMessageContaining("at most 3 pending requests");
+    }
+
+    @Test
+    void onlyAPendingRequestCanBeCancelledAndOnlyByItsOwner() {
+        AdoptionRequest r = request(10, bella, amit);
+        when(requestRepository.findById(10)).thenReturn(Optional.of(r));
+        when(requestRepository.save(r)).thenReturn(r);
+
+        assertThatThrownBy(() -> adoptionService.cancel(10, priya)).hasMessageContaining("not your request");
+
+        assertThat(adoptionService.cancel(10, amit).getStatus()).isEqualTo("CANCELLED");
+        assertThatThrownBy(() -> adoptionService.cancel(10, amit)).hasMessageContaining("Only a pending request");
+    }
+}
