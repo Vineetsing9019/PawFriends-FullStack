@@ -1,5 +1,13 @@
 # 🐾 Paw Friends: Free Pet Adoption Website (Full Stack)
 
+[![CI](https://github.com/Vineetsing9019/PawFriends-FullStack/actions/workflows/ci.yml/badge.svg)](https://github.com/Vineetsing9019/PawFriends-FullStack/actions/workflows/ci.yml)
+[![Pages](https://github.com/Vineetsing9019/PawFriends-FullStack/actions/workflows/pages.yml/badge.svg)](https://vineetsing9019.github.io/PawFriends-FullStack/)
+![Java 17](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4.0-6db33f)
+![React 19](https://img.shields.io/badge/React-19-61dafb)
+![MySQL 8](https://img.shields.io/badge/MySQL-8-4479a1)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Paw Friends** is a full stack web application where people can adopt pets for free, list a pet that needs a new home, and track their adoption requests. An admin reviews every listing and every request.
 
 Built with **React** (front end), **Java Spring Boot** (REST API) and **MySQL** (database).
@@ -17,6 +25,7 @@ There are no payments anywhere: adoption is always free.
 
 Notes about the online demo:
 - It runs on free hosting. The first visit after a quiet time takes **about 1 minute** while the server wakes up.
+- If the API is asleep or paused, the website still shows the pets from a copy saved at build time (`public/snapshot.json`), but logging in and sending requests need the API. To try everything, run it on your PC ([local](#how-to-run) or [Docker](#option-b-docker-compose)).
 - The free host blocks email, so in the online demo the **OTP code is shown on the screen** when you register. When you run the app on your own PC with a Gmail set up, the code goes to the real inbox.
 - The online demo uses an in-memory database with the same sample data. It resets whenever the server restarts.
 - How it is hosted: the React site is on **GitHub Pages** (built by `.github/workflows/pages.yml`), and the Spring Boot API runs on **Render** (`render.yaml`, `pawfriends-backend/Dockerfile`, profile `demo`).
@@ -31,16 +40,19 @@ Notes about the online demo:
 3. [How it works (architecture)](#how-it-works-architecture)
 4. [Screenshots](#screenshots)
 5. [Project structure](#project-structure)
-6. [How to run](#how-to-run)
-7. [Login details for testing](#login-details-for-testing)
-8. [Real email OTP setup (Gmail)](#real-email-otp-setup-gmail)
-9. [Database tables](#database-tables)
-10. [Pages (39)](#pages-39)
-11. [REST API](#rest-api)
-12. [Business rules](#business-rules)
-13. [Security](#security)
-14. [What I learned](#what-i-learned)
-15. [Author](#author)
+6. [How to run](#how-to-run) (local or Docker Compose)
+7. [Tests and CI](#tests-and-ci)
+8. [API documentation (Swagger UI)](#api-documentation-swagger-ui)
+9. [Login details for testing](#login-details-for-testing)
+10. [Real email OTP setup (Gmail)](#real-email-otp-setup-gmail)
+11. [Database tables](#database-tables)
+12. [Pages (39)](#pages-39)
+13. [REST API](#rest-api)
+14. [Business rules](#business-rules)
+15. [Security](#security)
+16. [What I learned](#what-i-learned)
+17. [Author](#author)
+18. [License](#license)
 
 ---
 
@@ -86,7 +98,10 @@ OTP code · Welcome · Request received · Request approved · Request rejected 
 | Security | Spring Security, JWT (jjwt), BCrypt password hashing |
 | Validation | Jakarta Bean Validation (`@NotBlank`, `@Email`, `@Size` ...) |
 | Email | Spring Mail with Gmail SMTP |
-| Database | MySQL 8 |
+| Database | MySQL 8 (H2 in memory for the online demo and the tests) |
+| API docs | springdoc-openapi (OpenAPI 3.1, Swagger UI) |
+| Testing | JUnit 5, Mockito, AssertJ, Spring MockMvc, Postman collection |
+| DevOps | GitHub Actions (CI + GitHub Pages), Docker, Docker Compose |
 | Build tools | Maven (back end), npm (front end) |
 | IDE | Spring Tool Suite (STS) and VS Code |
 
@@ -94,11 +109,18 @@ OTP code · Welcome · Request received · Request approved · Request rejected 
 
 ## How it works (architecture)
 
-```
- React app (port 5175)  ──HTTP + JSON──>  Spring Boot REST API (port 8085)  ──JPA──>  MySQL (pawfriends_db)
-   pages, forms,         JWT token in      Controller → Service → Repository           9 tables
-   React Router          "Authorization"                 │
-                          header                         └──> Gmail SMTP (OTP and alert emails)
+```mermaid
+flowchart LR
+    U([Browser / phone]) --> R["React 19 app<br/>(Vite, React Router)<br/>port 5175"]
+    R -- "HTTP + JSON<br/>Authorization: Bearer JWT" --> F
+    subgraph API["Spring Boot REST API (port 8085)"]
+        F["JWT filter +<br/>Spring Security"] --> C[Controllers]
+        C --> S["Services<br/>(business rules)"]
+        S --> Rep["Repositories<br/>(Spring Data JPA)"]
+    end
+    Rep -- JPA / Hibernate --> DB[("MySQL<br/>pawfriends_db<br/>9 tables")]
+    S -- "OTP and alert emails" --> M["Gmail SMTP"]
+    C -. "/swagger-ui" .-> SW["OpenAPI docs"]
 ```
 
 1. The user fills a form in React. React sends the data to the API with `fetch`.
@@ -136,23 +158,28 @@ PawFriends-FullStack/
 ├── pawfriends-backend/          Spring Boot project (open this in STS)
 │   ├── pom.xml
 │   ├── secret.properties.example
-│   └── src/main/java/com/pawfriends/
-│       ├── PawFriendsApplication.java   main class
-│       ├── DemoData.java                sample data on first start
-│       ├── config/          security, JWT, CORS, error handling
-│       ├── controllers/     REST endpoints
-│       ├── services/        business logic, email, OTP
-│       ├── repositories/    Spring Data JPA interfaces
-│       ├── models/          JPA entities (tables)
-│       └── dto/             request forms with validation
-├── pawfriends-frontend/         React project
+│   ├── src/main/java/com/pawfriends/
+│   │   ├── PawFriendsApplication.java   main class
+│   │   ├── DemoData.java                sample data on first start
+│   │   ├── config/          security, JWT, CORS, OpenAPI, error handling
+│   │   ├── controllers/     REST endpoints
+│   │   ├── services/        business logic, email, OTP
+│   │   ├── repositories/    Spring Data JPA interfaces
+│   │   ├── models/          JPA entities (tables)
+│   │   └── dto/             request forms with validation
+│   └── src/test/java/...        JUnit 5 + Mockito + MockMvc tests
+├── pawfriends-frontend/         React project (Dockerfile + nginx.conf for Docker)
 │   └── src/
 │       ├── main.jsx         all routes
 │       ├── api.js           fetch helper (adds the JWT token)
 │       ├── auth.jsx         login state (Context API)
 │       ├── components/      Layout, PetCard, ShareButtons, ...
 │       └── pages/           user pages + pages/admin
-└── docs/screenshots/
+├── docs/screenshots/
+├── docs/postman/                Postman collection with tests
+├── .github/workflows/           ci.yml (build + tests + Docker) and pages.yml (GitHub Pages)
+├── docker-compose.yml           MySQL + API + site
+└── .env.example                 settings for Docker Compose (copy to .env)
 ```
 
 More detail: [back end README](pawfriends-backend/README.md) · [front end README](pawfriends-frontend/README.md)
@@ -161,13 +188,17 @@ More detail: [back end README](pawfriends-backend/README.md) · [front end READM
 
 ## How to run
 
-### What you need
+There are two ways: **A. on your PC** (STS + MySQL + npm) or **B. with Docker Compose** (one command, nothing else to install).
+
+### Option A: on your PC
+
+#### What you need
 - Java 17 or newer
 - MySQL 8 (running on `localhost:3306`)
 - Node.js 18 or newer
 - Spring Tool Suite (STS) or Eclipse
 
-### Step 1: Back end (STS)
+#### Step 1: Back end (STS)
 1. **File → Import → Maven → Existing Maven Projects**, choose the `pawfriends-backend` folder → **Finish**.
 2. Copy `secret.properties.example` to `secret.properties` (same folder as `pom.xml`) and fill in your MySQL password
    (and the Gmail details if you want real emails, see below).
@@ -177,13 +208,70 @@ More detail: [back end README](pawfriends-backend/README.md) · [front end READM
 
 Without STS: `cd pawfriends-backend` and then `mvnw spring-boot:run`.
 
-### Step 2: Front end
+#### Step 2: Front end
 ```bash
 cd pawfriends-frontend
 npm install
 npm run dev
 ```
 Open **http://localhost:5175** in the browser.
+
+### Option B: Docker Compose
+
+Starts MySQL, the Spring Boot API and the React site (served by nginx) together.
+
+```bash
+cp .env.example .env      # then fill in DB_PASSWORD and JWT_SECRET (Gmail is optional)
+docker compose up --build
+```
+
+| What | Address |
+|---|---|
+| Website | http://localhost:5175 |
+| API | http://localhost:8085/api/ping |
+| Swagger UI | http://localhost:8085/swagger-ui/index.html |
+
+The first start creates the tables and the sample data. MySQL data and uploaded photos are kept in Docker volumes;
+`docker compose down -v` removes them. Passwords are read only from `.env`, which git ignores.
+The CI pipeline builds these images and starts the whole stack on every push, so the setup is checked automatically.
+
+---
+
+## Tests and CI
+
+```bash
+cd pawfriends-backend
+./mvnw test          # Windows: mvnw test
+```
+
+31 tests with JUnit 5, Mockito and MockMvc (no MySQL needed: the app tests use an in-memory H2 database with the sample data):
+
+| Test class | What it checks |
+|---|---|
+| `OtpServiceTest` | right, wrong, used, expired and locked codes (5 tries), the 60-second resend limit, the on-screen code in the online demo |
+| `AdoptionServiceTest` | approve adopts the pet and rejects the other pending requests, reject, no second decision, max 3 pending, no duplicate request, cancel by the owner only |
+| `JwtTokenUtilTest` | token claims and 24-hour expiry; tokens signed with another key, changed or expired are refused |
+| `SecurityRulesTest` | the whole app: public endpoints, 401 without or with a bad token, 403 for a user on `/api/admin/**`, admin access, login and validation errors |
+
+**GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request:
+back end build + tests (Java 17), front end build (Node 22), and a Docker Compose job that builds the images, starts MySQL + API + site and checks that they answer.
+
+**Postman:** [`docs/postman/PawFriends.postman_collection.json`](docs/postman/PawFriends.postman_collection.json) has 20 requests with tests
+(login saves `{{token}}`, register + OTP, validation errors, 401/403 rules). Import it in Postman, or run it with the Postman CLI while the API is running:
+
+```bash
+postman collection run docs/postman/PawFriends.postman_collection.json --env-var baseUrl=http://localhost:8085
+```
+
+---
+
+## API documentation (Swagger UI)
+
+With the back end running, open **http://localhost:8085/swagger-ui/index.html** (OpenAPI JSON: `/v3/api-docs`).
+Every endpoint is grouped (Auth, Pets, User, Admin, Contact) with a short summary. To try a protected endpoint,
+call `POST /api/auth/login`, copy the `token`, click **Authorize** and paste it.
+
+![Swagger UI](docs/screenshots/swagger.png)
 
 ---
 
@@ -314,6 +402,7 @@ A wrong value returns **400** with one clear message, for example `{"message": "
 - CORS allows only the React app's address.
 - Every form is validated on both sides: React Hook Form in the browser and Jakarta Validation on the server.
 - One error handler (`@RestControllerAdvice`) returns clear messages to the React app.
+- These rules are checked by automated tests (`SecurityRulesTest`) on every push.
 
 ---
 
@@ -338,3 +427,9 @@ Java Full Stack Developer (fresher)
 - Portfolio: [vineetsing9019.github.io](https://vineetsing9019.github.io)
 
 This project was made as the final full stack project for my Java Full Stack course.
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Vineetsing Girase
