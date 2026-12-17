@@ -3,6 +3,9 @@ package com.pawfriends.controllers;
 import java.security.Principal;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +29,7 @@ import com.pawfriends.services.OtpService;
 import jakarta.validation.Valid;
 
 // /api/auth/... : register, OTP, login, forgot password, profile
+@Tag(name = "Auth", description = "Register with email OTP, login (JWT), forgot password, profile")
 @RestController
 @RequestMapping("/api")
 public class AuthController {
@@ -33,31 +37,37 @@ public class AuthController {
     @Autowired
     private AuthService authService;
 
+    @Operation(summary = "Register and email a 6-digit OTP")
     @PostMapping("/auth/register")
     public Map<String, String> register(@Valid @RequestBody RegisterForm form) {
         return Map.of("message", authService.register(form), "email", form.email().trim().toLowerCase());
     }
 
+    @Operation(summary = "Verify the email with the OTP (returns a JWT)")
     @PostMapping("/auth/verify-email")
     public Map<String, Object> verifyEmail(@Valid @RequestBody OtpForm form) {
         return authService.verifyEmail(form.email(), form.code());
     }
 
+    @Operation(summary = "Send a new verification code")
     @PostMapping("/auth/resend-code")
     public Map<String, String> resendCode(@Valid @RequestBody EmailForm form) {
         return Map.of("message", authService.resendCode(form.email(), OtpService.VERIFY_EMAIL));
     }
 
+    @Operation(summary = "Log in and get a JWT token")
     @PostMapping("/auth/login")
     public Map<String, Object> login(@Valid @RequestBody LoginForm form) {
         return authService.login(form);
     }
 
+    @Operation(summary = "Email a password reset code")
     @PostMapping("/auth/forgot-password")
     public Map<String, String> forgotPassword(@Valid @RequestBody EmailForm form) {
         return Map.of("message", authService.forgotPassword(form.email()));
     }
 
+    @Operation(summary = "Reset the password with the code")
     @PostMapping("/auth/reset-password")
     public Map<String, String> resetPassword(@Valid @RequestBody ResetPasswordForm form) {
         return Map.of("message", authService.resetPassword(form));
@@ -65,21 +75,25 @@ public class AuthController {
 
     // ---- logged-in user ----
 
+    @Operation(summary = "My profile")
     @GetMapping("/me")
     public User me(Principal principal) {
         return authService.findUser(principal.getName());
     }
 
+    @Operation(summary = "Update my profile")
     @PutMapping("/me")
     public User updateProfile(@Valid @RequestBody ProfileForm form, Principal principal) {
         return authService.updateProfile(principal.getName(), form);
     }
 
+    @Operation(summary = "Change my password")
     @PutMapping("/me/password")
     public Map<String, String> changePassword(@Valid @RequestBody ChangePasswordForm form, Principal principal) {
         return Map.of("message", authService.changePassword(principal.getName(), form));
     }
 
+    @Operation(summary = "Health check")
     @GetMapping("/ping")
     public ResponseEntity<String> ping() {
         return ResponseEntity.ok("Paw Friends API is running");

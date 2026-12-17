@@ -3,6 +3,9 @@ package com.pawfriends.controllers;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,6 +37,7 @@ import com.pawfriends.services.StoryService;
 import jakarta.validation.Valid;
 
 // /api/admin/... : only ROLE_ADMIN (see SecurityConfig)
+@Tag(name = "Admin", description = "Admin only (ROLE_ADMIN): pets, listings, requests, users, categories, messages, stories")
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
@@ -58,31 +62,37 @@ public class AdminController {
 
     // ---- pets ----
 
+    @Operation(summary = "List all pets")
     @GetMapping("/pets")
     public List<Pet> pets() {
         return petService.allPetsForAdmin();
     }
 
+    @Operation(summary = "Add a pet")
     @PostMapping("/pets")
     public Pet add(@Valid @RequestBody PetForm form) {
         return petService.addPetAsAdmin(form);
     }
 
+    @Operation(summary = "Edit a pet")
     @PutMapping("/pets/{id}")
     public Pet update(@PathVariable Integer id, @Valid @RequestBody PetForm form) {
         return petService.updatePet(id, form);
     }
 
+    @Operation(summary = "Approve a pet listed by a user")
     @PutMapping("/pets/{id}/approve")
     public Pet approveListing(@PathVariable Integer id) {
         return petService.reviewListing(id, true);
     }
 
+    @Operation(summary = "Reject a pet listed by a user")
     @PutMapping("/pets/{id}/reject")
     public Pet rejectListing(@PathVariable Integer id) {
         return petService.reviewListing(id, false);
     }
 
+    @Operation(summary = "Delete a pet")
     @DeleteMapping("/pets/{id}")
     public Map<String, String> delete(@PathVariable Integer id) {
         petService.deletePet(id);
@@ -91,16 +101,19 @@ public class AdminController {
 
     // ---- adoption requests ----
 
+    @Operation(summary = "List adoption requests (optional status filter)")
     @GetMapping("/requests")
     public List<AdoptionRequest> requests(@RequestParam(required = false) String status) {
         return adoptionService.allRequests(status);
     }
 
+    @Operation(summary = "Approve a request: pet becomes ADOPTED, other pending requests are rejected")
     @PutMapping("/requests/{id}/approve")
     public AdoptionRequest approve(@PathVariable Integer id, @Valid @RequestBody(required = false) DecisionForm form) {
         return adoptionService.approve(id, form == null ? null : form.note());
     }
 
+    @Operation(summary = "Reject an adoption request")
     @PutMapping("/requests/{id}/reject")
     public AdoptionRequest reject(@PathVariable Integer id, @Valid @RequestBody(required = false) DecisionForm form) {
         return adoptionService.reject(id, form == null ? null : form.note());
@@ -108,11 +121,13 @@ public class AdminController {
 
     // ---- users ----
 
+    @Operation(summary = "List users")
     @GetMapping("/users")
     public List<User> users() {
         return userRepository.findAll();
     }
 
+    @Operation(summary = "Block or unblock a user")
     @PutMapping("/users/{id}/toggle-active")
     public User toggleActive(@PathVariable Integer id) {
         User u = userRepository.findById(id)
@@ -126,6 +141,7 @@ public class AdminController {
 
     // ---- categories ----
 
+    @Operation(summary = "Add a category")
     @PostMapping("/categories")
     public Category addCategory(@Valid @RequestBody CategoryForm form) {
         if (categoryRepository.findByNameIgnoreCase(form.name()).isPresent()) {
@@ -138,6 +154,7 @@ public class AdminController {
         return categoryRepository.save(c);
     }
 
+    @Operation(summary = "Edit a category")
     @PutMapping("/categories/{id}")
     public Category updateCategory(@PathVariable Integer id, @Valid @RequestBody CategoryForm form) {
         Category c = categoryRepository.findById(id)
@@ -150,23 +167,27 @@ public class AdminController {
 
     // ---- contact messages ----
 
+    @Operation(summary = "List contact messages")
     @GetMapping("/messages")
     public List<ContactMessage> messages() {
         return contactService.all();
     }
 
+    @Operation(summary = "Mark a message as seen")
     @PutMapping("/messages/{id}/seen")
     public Map<String, String> seen(@PathVariable Integer id) {
         contactService.markSeen(id);
         return Map.of("message", "ok");
     }
 
+    @Operation(summary = "Delete a message")
     @DeleteMapping("/messages/{id}")
     public Map<String, String> deleteMessage(@PathVariable Integer id) {
         contactService.delete(id);
         return Map.of("message", "Message deleted");
     }
 
+    @Operation(summary = "Delete a story")
     @DeleteMapping("/stories/{id}")
     public Map<String, String> deleteStory(@PathVariable Integer id) {
         storyService.delete(id);

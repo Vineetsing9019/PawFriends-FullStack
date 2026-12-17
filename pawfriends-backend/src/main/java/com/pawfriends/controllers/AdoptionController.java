@@ -4,6 +4,9 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,6 +32,7 @@ import com.pawfriends.services.StoryService;
 import jakarta.validation.Valid;
 
 // Logged-in user actions: requests, favourites, stories, notifications
+@Tag(name = "User", description = "Logged-in user: adoption requests, favourites, stories, notifications")
 @RestController
 @RequestMapping("/api")
 public class AdoptionController {
@@ -54,21 +58,25 @@ public class AdoptionController {
 
     // ---- adoption requests ----
 
+    @Operation(summary = "Send an adoption request (max 3 pending)")
     @PostMapping("/requests")
     public AdoptionRequest send(@Valid @RequestBody AdoptionForm form, Principal p) {
         return adoptionService.sendRequest(form, me(p));
     }
 
+    @Operation(summary = "My adoption requests")
     @GetMapping("/requests/my")
     public List<AdoptionRequest> my(Principal p) {
         return adoptionService.myRequests(me(p));
     }
 
+    @Operation(summary = "One of my requests")
     @GetMapping("/requests/{id}")
     public AdoptionRequest one(@PathVariable Integer id, Principal p) {
         return adoptionService.myRequest(id, me(p));
     }
 
+    @Operation(summary = "Cancel my pending request")
     @PutMapping("/requests/{id}/cancel")
     public AdoptionRequest cancel(@PathVariable Integer id, Principal p) {
         return adoptionService.cancel(id, me(p));
@@ -76,16 +84,19 @@ public class AdoptionController {
 
     // ---- favourites ----
 
+    @Operation(summary = "My favourite pets")
     @GetMapping("/favorites")
     public List<Favorite> favorites(Principal p) {
         return favoriteService.myFavorites(me(p));
     }
 
+    @Operation(summary = "IDs of my favourite pets")
     @GetMapping("/favorites/ids")
     public List<Integer> favoriteIds(Principal p) {
         return favoriteService.myFavoritePetIds(me(p));
     }
 
+    @Operation(summary = "Add or remove a favourite")
     @PostMapping("/favorites/{petId}")
     public Map<String, Object> toggle(@PathVariable Integer petId, Principal p) {
         return favoriteService.toggle(petId, me(p));
@@ -93,11 +104,13 @@ public class AdoptionController {
 
     // ---- stories ----
 
+    @Operation(summary = "List happy stories")
     @GetMapping("/stories")
     public List<Story> stories() {
         return storyService.all();
     }
 
+    @Operation(summary = "Write a happy story")
     @PostMapping("/stories")
     public Story addStory(@Valid @RequestBody StoryForm form, Principal p) {
         return storyService.add(form, me(p));
@@ -105,16 +118,19 @@ public class AdoptionController {
 
     // ---- notifications (bell icon) ----
 
+    @Operation(summary = "My notifications")
     @GetMapping("/notifications")
     public List<Notification> notifications(Principal p) {
         return notificationService.myNotifications(me(p));
     }
 
+    @Operation(summary = "Count of unseen notifications")
     @GetMapping("/notifications/count")
     public Map<String, Long> unseen(Principal p) {
         return Map.of("count", notificationService.unseenCount(me(p)));
     }
 
+    @Operation(summary = "Mark all notifications as seen")
     @PutMapping("/notifications/seen")
     public Map<String, String> markSeen(Principal p) {
         notificationService.markAllSeen(me(p));

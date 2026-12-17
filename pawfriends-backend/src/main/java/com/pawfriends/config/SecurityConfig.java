@@ -47,6 +47,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/pets/mine").authenticated()
                 // open to everyone
                 .requestMatchers("/api/auth/**", "/api/ping", "/uploads/**", "/error").permitAll()
+                // API docs (Swagger UI)
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/pets", "/api/pets/{id}", "/api/pets/adopted", "/api/stats",
                         "/api/categories", "/api/stories").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
