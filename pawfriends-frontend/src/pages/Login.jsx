@@ -5,6 +5,12 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { EMAIL } from '../rules'
 
+// The two demo accounts: one tap logs in, so a visitor can try both sides without typing
+const DEMO = [
+  { label: 'Try as User', who: 'Amit', email: 'amit@gmail.com', password: 'Amit@123' },
+  { label: 'Try as Admin', who: 'Vineet', email: 'vineet@gmail.com', password: 'Vineet@123' },
+];
+
 export default function Login() {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const { login } = useAuth();
@@ -63,9 +69,18 @@ export default function Login() {
 
         <p className="text-center small mt-3 mb-3">New here? <NavLink to="/register">Create an account</NavLink></p>
         <div className="pf-hint">
-          <b>Demo logins</b><br />
-          Admin: vineet@gmail.com / Vineet@123<br />
-          User: amit@gmail.com / Amit@123
+          <b>Try the demo in one tap</b>
+          <div className="d-flex gap-2 mt-2">
+            {DEMO.map((d) => (
+              <button key={d.email} type="button" className="btn btn-outline-primary btn-sm flex-fill" disabled={busy}
+                onClick={() => onSubmit({ email: d.email, password: d.password })}>
+                {d.label} <span className="text-muted">({d.who})</span>
+              </button>
+            ))}
+          </div>
+          <div className="text-muted mt-2" style={{ fontSize: 12 }}>
+            Or type them: User amit@gmail.com / Amit@123 · Admin vineet@gmail.com / Vineet@123
+          </div>
         </div>
       </div>
     </div>
