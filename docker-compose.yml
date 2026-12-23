@@ -2,7 +2,8 @@
 #   1. cp .env.example .env   and fill in the values
 #   2. docker compose up --build
 #   3. open http://localhost:5175  (API: http://localhost:8085, Swagger UI: http://localhost:8085/swagger-ui/index.html)
-# On the first start the API creates the tables and the sample data (admin: vineet@gmail.com / Vineet@123).
+# On the first start the API creates the tables. Sample pets and demo accounts are added only with
+# SEED_DEMO_DATA=true in .env (a database with a known admin password must never go online).
 
 services:
   mysql:
@@ -32,6 +33,8 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      # true = fill the sample pets and demo accounts on an empty database (local try-out only)
+      APP_SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
       # optional: Gmail + App Password for real OTP emails (empty = codes are printed in the backend log)
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}

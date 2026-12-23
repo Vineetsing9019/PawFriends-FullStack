@@ -3,7 +3,10 @@ package com.pawfriends;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -19,7 +22,9 @@ import com.pawfriends.repositories.PetRepository;
 import com.pawfriends.repositories.StoryRepository;
 import com.pawfriends.repositories.UserRepository;
 
-// Runs once when the app starts: if the database is empty, it fills the sample data.
+// Runs once when the app starts: if the database is empty AND sample data is switched on, it fills the sample data.
+// Switched on by app.seed-demo-data=true: set in application-demo.properties (online demo, H2) and for the tests.
+// Off by default, so a real MySQL / Docker database never gets the sample admin with a known password.
 // Login pattern: Name -> name@gmail.com -> Name@123   (admin: vineet@gmail.com / Vineet@123)
 @Component
 public class DemoData implements CommandLineRunner {
@@ -34,13 +39,18 @@ public class DemoData implements CommandLineRunner {
     @Autowired private StoryRepository storyRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
+    @Value("${app.seed-demo-data:false}")
+    private boolean seedDemoData;
+
+    private static final Logger log = LoggerFactory.getLogger(DemoData.class);
+
     @Override
     public void run(String... args) {
-        if (userRepository.count() > 0) {
+        if (!seedDemoData || userRepository.count() > 0) {
             ready = true;
-            return;         // data is already there
+            return;         // sample data is off, or the data is already there
         }
-        System.out.println("Paw Friends: empty database, adding the sample data...");
+        log.info("Paw Friends: empty database, adding the sample data...");
 
         // ---- users ----
         User vineet = user("Vineet", "ROLE_ADMIN", "9876543200", "Mumbai");
@@ -135,7 +145,7 @@ public class DemoData implements CommandLineRunner {
         story(rohit, leo, "Leo is a tiny striped tornado. He broke two cups in the first week and we love him anyway.");
 
         ready = true;
-        System.out.println("Paw Friends: sample data ready. Admin login: vineet@gmail.com / Vineet@123");
+        log.info("Paw Friends: sample data ready (demo accounts: see the README).");
     }
 
     private User user(String name, String role, String phone, String city) {
