@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api, imageUrl, niceDate } from '../api'
+import { api, niceDate } from '../api'
+import PetPhoto from '../components/PetPhoto'
 import PageTitle from '../components/PageTitle'
 import Loading from '../components/Loading'
 import Empty from '../components/Empty'
@@ -18,8 +19,8 @@ export default function Adopted() {
 
   return (
     <div className="container">
-      <PageTitle title={`🏡 ${pets.length} pets found a home`} text="Every one of them was adopted for free through Paw Friends.">
-        <select className="form-select form-select-sm" value={type} onChange={e => setType(e.target.value)}>
+      <PageTitle tabTitle="Adopted pets" title={`${pets.length} pets found a home`} text="Every one of them was adopted for free through Paw Friends.">
+        <select className="form-select form-select-sm" aria-label="Animal type" value={type} onChange={e => setType(e.target.value)}>
           <option value="">All types</option>
           {types.map(t => <option key={t}>{t}</option>)}
         </select>
@@ -29,9 +30,9 @@ export default function Adopted() {
           {shown.map(p =>
             <div key={p.id} className="col-12 col-sm-6 col-lg-4 col-xl-3 mb-4">
               <div className="card h-100 pf-card">
-                <img src={imageUrl(p.imageUrl)} className="card-img-top pf-card-img" alt={p.name} style={{ filter: 'saturate(.9)' }} />
+                <PetPhoto image={p.imageUrl} alt={p.name} className="pf-photo-card" />
                 <div className="card-body">
-                  <h5 className="card-title mb-0">{p.name} <span className="badge text-bg-primary ms-1">ADOPTED</span></h5>
+                  <h2 className="h5 card-title mb-0">{p.name} <span className="badge text-bg-primary ms-1">ADOPTED</span></h2>
                   <p className="text-muted small mb-2">{[p.breed, p.category?.name].filter(Boolean).join(" · ")}</p>
                   <table className="table table-sm small mb-2">
                     <tbody>
