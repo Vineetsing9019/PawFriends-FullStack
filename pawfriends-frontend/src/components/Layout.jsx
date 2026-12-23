@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
+import Collapse from 'bootstrap/js/dist/collapse'
 import { useAuth } from '../auth'
 import { api, BASE, OPENED_AT } from '../api'
 import { useToast } from '../toast'
@@ -29,28 +30,64 @@ export default function Layout() {
     return () => clearInterval(t);
   }, [waking]);
 
-  // a message passed by a redirect, e.g. "That page is for admins only."
+  // a message passed by a redirect, e.g. "That page is for admins only.": show it once, then take it out of
+  // the browser's history so a refresh or Back does not show it again (the rest of the state, like "from", stays)
   useEffect(() => {
-    if (location.state?.notice) toast.show(location.state.notice, 'warning');
+    const notice = location.state?.notice;
+    if (!notice) return;
+    toast.show(notice, 'warning');
+    const { notice: shown, ...rest } = location.state;
+    navigate(location.pathname + location.search + location.hash, { replace: true, state: rest, preventScrollReset: true });
   }, [location.state]);
 
-  // close the phone menu and scroll up when the page changes
+  // the login ended while browsing (old token): say so; public pages go on working as a guest
   useEffect(() => {
-    document.getElementById('menu')?.classList.remove('show');
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
+    const ended = () => toast.show('Your session ended. Please log in again.', 'warning');
+    window.addEventListener('pf-session-ended', ended);
+    return () => window.removeEventListener('pf-session-ended', ended);
+  }, []);
 
-  // bell count: on every page change, every 60 s while the tab is in front, and 0 once the list is read
+  // the phone menu closes when the page changes, on a tap outside it and on Escape.
+  // (Scrolling is done by <ScrollRestoration /> below: top on a new page, the old place on Back.)
+  function closeMenu(now) {
+    const menu = document.getElementById('menu');
+    if (!menu?.classList.contains('show')) return;
+    if (now) {
+      menu.classList.remove('show');
+      const button = document.querySelector('[data-bs-target="#menu"]');
+      button?.classList.add('collapsed');
+      button?.setAttribute('aria-expanded', 'false');
+    } else {
+      Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
+    }
+  }
+  useEffect(() => { closeMenu(true); }, [location.pathname]);
+  useEffect(() => {
+    const onTap = e => { if (!e.target.closest?.('.pf-navbar')) closeMenu(); };
+    const onKey = e => { if (e.key === 'Escape') closeMenu(); };
+    document.addEventListener('pointerdown', onTap);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onTap); document.removeEventListener('keydown', onKey); };
+  }, []);
+
+  // bell count: at login, every 60 s while the tab is in front, when the tab comes back, and on a page change
+  // only if the last answer is older than 30 s (20 pages in a minute = 2 calls, not 20); 0 once the list is read
+  const bellAt = useRef(0);
+  function refreshBell(force) {
+    if (!user || document.visibilityState !== 'visible') return;
+    if (!force && Date.now() - bellAt.current < 30000) return;
+    bellAt.current = Date.now();
+    api('/notifications/count').then(d => setUnseen(d.count)).catch(() => {});
+  }
   useEffect(() => {
     if (!user) { setUnseen(0); return; }
-    const refresh = () => {
-      if (document.visibilityState === 'visible') api('/notifications/count').then(d => setUnseen(d.count)).catch(() => {});
-    };
-    refresh();
-    const timer = setInterval(refresh, 60000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [user, location.pathname]);
+    refreshBell(true);
+    const timer = setInterval(() => refreshBell(), 60000);
+    const onShow = () => refreshBell();
+    document.addEventListener('visibilitychange', onShow);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onShow); };
+  }, [user?.email]);
+  useEffect(() => { refreshBell(); }, [location.pathname]);
   useEffect(() => {
     const onRead = () => setUnseen(0);
     window.addEventListener('pf-notif-read', onRead);
@@ -149,9 +186,10 @@ export default function Layout() {
           <Icon name="hourglass" /> {seconds < 25 ? 'Getting the latest pets…' : 'Taking longer than usual: the server was asleep and can need 2 to 3 minutes.'} ({seconds}s)
         </div>}
 
-      <main id="main" className="flex-grow-1">
+      <main id="main" className="flex-grow-1 pf-main">
         <Outlet />
       </main>
+      <ScrollRestoration />
 
       <footer className="pf-footer py-4 mt-5">
         <div className="container">
