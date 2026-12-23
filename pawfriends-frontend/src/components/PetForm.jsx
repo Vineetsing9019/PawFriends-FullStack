@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, imageUrl } from '../api'
 import { NAME, CITY, AGE, text, optional } from '../rules'
+import { shrinkPhoto, MAX_UPLOAD } from './flow/shrinkPhoto'
+
+const FIELDS = ['name', 'categoryId', 'breed', 'age', 'gender', 'size', 'color', 'city', 'description', 'healthNotes'];
 
 // Shared pet form: used by the admin (add / edit) and by users (rehome)
 export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = false }) {
@@ -10,7 +13,7 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm({
+  const { register, handleSubmit, setValue, setError: setFieldError, formState: { errors } } = useForm({
     defaultValues: pet ? { ...pet, categoryId: pet.category?.id } : { gender: '', size: '', categoryId: '' }
   });
 
@@ -22,11 +25,14 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
   }, [categories, pet, setValue]);
 
   async function upload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+    const chosen = e.target.files[0];
+    e.target.value = '';                 // so the same photo can be chosen again
+    if (!chosen) return;
     setUploading(true);
     setError('');
     try {
+      const file = await shrinkPhoto(chosen);
+      if (file.size > MAX_UPLOAD) throw new Error('This photo is still bigger than 5 MB after making it smaller. Please choose another photo.');
       const fd = new FormData();
       fd.append('file', file);
       const d = await api('/upload', { method: 'POST', body: fd });
@@ -40,7 +46,12 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
     setBusy(true);
     try {
       await onSave({ ...form, categoryId: Number(form.categoryId), imageUrl: photo, vaccinated: !!form.vaccinated, neutered: !!form.neutered });
-    } catch (err) { setError(err.message); }
+    } catch (err) {
+      const fieldErrors = err.data && err.data.errors ? Object.entries(err.data.errors) : [];
+      let shown = false;
+      fieldErrors.forEach(([field, msg]) => { if (FIELDS.includes(field)) { setFieldError(field, { type: 'server', message: msg }); shown = true; } });
+      setError(shown ? 'Please fix the marked fields.' : err.message);
+    }
     finally { setBusy(false); }
   }
 
@@ -50,8 +61,9 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
       <div className="row g-3">
         <div className="col-md-4 text-center">
           <img src={imageUrl(photo)} className="rounded w-100 mb-2" style={{ height: 220, objectFit: 'cover' }} alt="" />
-          <input type="file" className="form-control form-control-sm" accept="image/*" onChange={upload} />
-          <small className="text-muted">{uploading ? 'Uploading...' : 'JPG, PNG or WEBP, max 5 MB'}</small>
+          <input type="file" className="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={uploading} aria-label="Pet photo" />
+          <small className="text-muted d-block">{uploading ? 'Making the photo smaller and uploading...' : 'JPG, PNG or WEBP. Big phone photos are made smaller for you.'}</small>
+          {photo && !uploading && <button type="button" className="btn btn-link btn-sm text-danger p-0" onClick={() => setPhoto('')}>Remove photo</button>}
         </div>
         <div className="col-md-8">
           <div className="row g-2">
