@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.pawfriends.config.JwtTokenUtil;
@@ -21,6 +22,9 @@ import com.pawfriends.repositories.UserRepository;
 // Register, email OTP, login, forgot password, profile
 @Service
 public class AuthService {
+
+    public static final String DEMO_PASSWORD_LOCKED =
+            "The demo accounts' passwords can't be changed, so everyone can try them. Register your own account to try this.";
 
     @Autowired
     private UserRepository userRepository;
@@ -49,8 +53,16 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already registered. Please login.");
         }
 
-        // not verified yet (or never finished): overwrite the details and send a fresh code
-        User user = existing != null ? existing : new User();
+        if (existing != null) {
+            // already waiting for its code: never change the name or password here (a stranger could
+            // otherwise put their own password on someone else's email before they verify it).
+            // Just send a new code (the 60-second wait still applies).
+            String demo = otpService.sendCode(email, existing.getName(), OtpService.VERIFY_EMAIL);
+            return "This email is waiting for its code. We sent a new 6-digit code to " + email
+                    + ". Your first password stays: if you forgot it, use Forgot password after verifying." + demo;
+        }
+
+        User user = new User();
         user.setName(form.name().trim());
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(form.password()));
@@ -70,12 +82,12 @@ public class AuthService {
         if (user.isVerified()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already verified. Please login.");
         }
-        otpService.checkCode(email, OtpService.VERIFY_EMAIL, code);
+        otpService.checkCode(user.getEmail(), OtpService.VERIFY_EMAIL, code);
 
         user.setVerified(true);
         userRepository.save(user);
 
-        emailService.sendToUser(user, "Welcome to Paw Friends", "Welcome, " + user.getName() + "!",
+        emailService.sendToUser(user, "Welcome to Paw Friends", "Welcome, " + EmailService.esc(user.getName()) + "!",
                 "<p>Your email is verified and your account is ready.</p>"
                 + "<p>Browse the pets waiting for a home and send an adoption request. Adoption is always free.</p>"
                 + "<p><a href='" + emailService.link("/pets") + "' style='background:#0d6efd;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none'>See the pets</a></p>");
@@ -113,28 +125,45 @@ public class AuthService {
 
     // Forgot password step 1: email a reset code
     public String forgotPassword(String email) {
+        if (!otpService.passwordResetAvailable()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Password reset is off in the online demo. Use the demo accounts.");
+        }
         User user = userRepository.findByEmailIgnoreCase(email.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No account with this email."));
+        if (user.isDemoAccount()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, DEMO_PASSWORD_LOCKED);
+        }
         String demo = otpService.sendCode(user.getEmail(), user.getName(), OtpService.RESET_PASSWORD);
         return "We sent a reset code to " + user.getEmail() + demo;
     }
 
     // Forgot password step 2: check the code and set the new password
+    // (no @Transactional: a wrong code must still save its "wrong tries" count)
     public String resetPassword(ResetPasswordForm form) {
         User user = findUser(form.email());
+        if (user.isDemoAccount()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, DEMO_PASSWORD_LOCKED);
+        }
         otpService.checkCode(user.getEmail(), OtpService.RESET_PASSWORD, form.code());
         user.setPassword(passwordEncoder.encode(form.newPassword()));
         user.setVerified(true);   // they proved they own the email
+        user.setTokenVersion(user.getTokenVersion() + 1);     // log out every device
         userRepository.save(user);
 
         emailService.sendToUser(user, "Your Paw Friends password was changed", "Password changed",
-                "<p>Hi " + user.getName() + ", your password was just changed.</p>"
+                "<p>Hi " + EmailService.esc(user.getName()) + ", your password was just changed.</p>"
                 + "<p>If this was not you, please reset it again right away.</p>");
         return "Password changed. Please login with your new password.";
     }
 
-    public String changePassword(String email, ChangePasswordForm form) {
+    // returns { message, token }: older tokens (other devices) stop working, the new token keeps this device logged in
+    @Transactional
+    public Map<String, Object> changePassword(String email, ChangePasswordForm form) {
         User user = findUser(email);
+        if (user.isDemoAccount()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, DEMO_PASSWORD_LOCKED);
+        }
         if (!passwordEncoder.matches(form.oldPassword(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your current password is wrong.");
         }
@@ -142,8 +171,19 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The new password must be different from the current one.");
         }
         user.setPassword(passwordEncoder.encode(form.newPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
-        return "Password changed.";
+        return Map.of("message", "Password changed. You are logged out on your other devices.",
+                "token", jwtTokenUtil.generateToken(user));
+    }
+
+    // "Log out everywhere": every token made so far stops working
+    @Transactional
+    public String logoutAll(String email) {
+        User user = findUser(email);
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userRepository.save(user);
+        return "You are logged out on every device.";
     }
 
     public User updateProfile(String email, ProfileForm form) {
