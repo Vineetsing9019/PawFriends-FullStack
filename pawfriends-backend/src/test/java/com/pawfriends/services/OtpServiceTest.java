@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.pawfriends.config.RateLimiter;
 import com.pawfriends.models.OtpCode;
 import com.pawfriends.repositories.OtpCodeRepository;
 
@@ -36,6 +37,9 @@ class OtpServiceTest {
 
     @Mock
     private EmailService emailService;
+
+    @Mock
+    private RateLimiter rateLimiter;
 
     @InjectMocks
     private OtpService otpService;
@@ -160,5 +164,32 @@ class OtpServiceTest {
         ArgumentCaptor<OtpCode> saved = ArgumentCaptor.forClass(OtpCode.class);
         verify(otpCodeRepository).save(saved.capture());
         assertThat(extra).contains(saved.getValue().getCode());
+    }
+
+    @Test
+    void onlineDemoNeverShowsAPasswordResetCode() {
+        ReflectionTestUtils.setField(otpService, "showCodeOnScreen", true);
+        when(emailService.isConfigured()).thenReturn(false);
+
+        assertThatThrownBy(() -> otpService.sendCode(EMAIL, "Amit", OtpService.RESET_PASSWORD))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getReason()).isEqualTo("Password reset is off in the online demo. Use the demo accounts.");
+                });
+        verify(otpCodeRepository, never()).save(any());
+        verify(emailService, never()).send(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void resetCodeIsEmailedButNeverReturnedWhenEmailWorks() {
+        ReflectionTestUtils.setField(otpService, "showCodeOnScreen", true);
+        when(otpCodeRepository.findFirstByEmailIgnoreCaseAndPurposeOrderByIdDesc(EMAIL, OtpService.RESET_PASSWORD))
+                .thenReturn(Optional.empty());
+        when(emailService.isConfigured()).thenReturn(true);
+
+        String extra = otpService.sendCode(EMAIL, "Amit", OtpService.RESET_PASSWORD);
+
+        assertThat(extra).isEmpty();
+        verify(emailService).send(eq(EMAIL), anyString(), anyString(), anyString());
     }
 }
