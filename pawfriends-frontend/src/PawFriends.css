@@ -6,8 +6,9 @@
   --pf-page: #f8f9fa;
 }
 
-body { background: var(--pf-page); color: #1f2937; }
-a { color: var(--pf-main); }
+body { background: var(--pf-page); color: #1f2937; font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+/* darker blue for links: readable on white (WCAG AA) */
+a { color: #0a58ca; }
 
 .pf-navbar { background: var(--pf-main); }
 .pf-navbar .nav-link { color: rgba(255,255,255,.85); }
@@ -101,4 +102,68 @@ a { color: var(--pf-main); }
   .btn { min-height: 40px; }
   .btn-sm { min-height: 36px; }
   .btn-link, a.small { display: inline-block; padding: 8px 0; }
+}
+
+/* ---- shell polish (fonts, icons, contrast, tap targets) ---- */
+:root { --bs-body-font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --bs-link-color: #0a58ca; --bs-link-color-rgb: 10, 88, 202; }
+.pf-icon { display: inline-flex; line-height: 1; vertical-align: -0.125em; }
+.pf-icon svg { display: block; }
+.pf-logo { filter: brightness(0) invert(1); }
+.pf-skip { position: absolute; left: 8px; top: 8px; z-index: 3000; background: #fff; padding: 8px 12px; border-radius: 8px; }
+
+/* outline buttons: darker blue / grey so the words pass contrast */
+.btn-outline-primary { --bs-btn-color: #0a58ca; --bs-btn-border-color: #0a58ca; --bs-btn-hover-bg: #0a58ca; --bs-btn-hover-border-color: #0a58ca; --bs-btn-active-bg: #0a58ca; }
+.btn-outline-secondary { --bs-btn-color: #495057; --bs-btn-border-color: #6c757d; }
+.btn-link { --bs-btn-color: #0a58ca; }
+.text-muted { color: #5c636a !important; }
+
+/* navbar: a little darker so white words read well; every link and button at least 44px tall */
+.pf-navbar { background: #0b5ed7; }
+.pf-navbar .nav-link { color: rgba(255,255,255,.95); }
+.pf-navbar .nav-link, .pf-navbar .btn, .pf-navbar .navbar-toggler, .pf-navbar .navbar-brand { min-height: 44px; display: flex; align-items: center; }
+.pf-navbar .nav-link.active, .pf-navbar .nav-link:hover { color: #fff; font-weight: 700; }
+.pf-bell { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; border-radius: 50%; }
+.pf-bell:hover, .pf-bell.active { background: rgba(255,255,255,.18); color: #fff; }
+.pf-bell-badge { position: absolute; top: 3px; right: -2px; font-size: 11px; }
+@media (max-width: 991.98px) {
+  .pf-navbar .navbar-nav .dropdown-menu { border: 0; background: rgba(255,255,255,.1); }
+  .pf-navbar .navbar-nav .dropdown-item { color: #fff; min-height: 44px; display: flex; align-items: center; }
+  .pf-navbar .navbar-nav .dropdown-item.active, .pf-navbar .navbar-nav .dropdown-item:hover { background: rgba(255,255,255,.18); }
+  .pf-navbar .navbar-nav .dropdown-divider { border-color: rgba(255,255,255,.3); }
+}
+.pf-footer a { display: block; padding: 6px 0; }
+
+/* hero: a real <img> behind the words (loads first, sized for the screen) */
+.pf-hero { position: relative; overflow: hidden; background: #2b2b2b; }
+.pf-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.pf-hero::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+.pf-hero > .pf-hero-text { position: relative; z-index: 1; }
+
+/* compact pet cards: the whole card is the link */
+.pf-card-link { color: inherit; text-decoration: none; display: block; height: 100%; }
+.pf-card-link:hover { color: inherit; }
+.pf-card-link:focus-visible { outline: 3px solid #0a58ca; outline-offset: 2px; border-radius: 15px; }
+.pf-card .pf-card-name { font-size: 1.05rem; font-weight: 700; margin: 0; }
+.pf-heart { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 18px; z-index: 2; }
+@media (max-width: 575.98px) {
+  .pf-card .card-body { padding: 10px; }
+  .pf-card .pf-card-name { font-size: .95rem; }
+  .pf-card:hover { transform: none; }
+  .pf-requested-tag { left: 6px; bottom: 6px; font-size: 10px; padding: 3px 8px; }
+}
+
+/* admin menu: a row of pills that scrolls sideways on phones, a column on bigger screens */
+@media (max-width: 767.98px) {
+  .pf-side { position: static; }
+  .pf-admin-nav { flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+  .pf-admin-nav .nav-link { white-space: nowrap; border: 1px solid #dee2e6; border-radius: 20px; padding: 8px 14px; min-height: 44px; display: flex; align-items: center; }
+  /* admin tables become stacked cards */
+  .pf-table-cards thead { display: none; }
+  .pf-table-cards, .pf-table-cards tbody, .pf-table-cards tr, .pf-table-cards td { display: block; width: 100%; }
+  .pf-table-cards tr { padding: 10px 12px; border-bottom: 1px solid #dee2e6; }
+  .pf-table-cards td { border: 0 !important; padding: 2px 0 !important; text-align: left !important; box-shadow: none !important; }
+  .pf-table-cards td[data-label]::before { content: attr(data-label) ": "; color: #5c636a; font-size: 13px; }
+  .pf-table-cards td.pf-actions { padding-top: 8px !important; display: flex; flex-wrap: wrap; gap: 6px; }
+  .pf-table-cards td.pf-actions:empty { display: none; }
+  .pf-table-cards td.pf-actions .btn { margin: 0 !important; min-height: 40px; display: inline-flex; align-items: center; }
 }
