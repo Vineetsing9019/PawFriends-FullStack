@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
@@ -7,6 +7,9 @@ import { useToast } from '../toast'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
 import { PHONE, text } from '../rules'
+import { NotFoundCard, useTabTitle } from '../components/flow/flow'
+
+const FIELDS = ['message', 'homeType', 'experience', 'hasOtherPets', 'phone', 'address'];
 
 // The adoption request form for one pet
 export default function AdoptForm() {
@@ -17,13 +20,18 @@ export default function AdoptForm() {
   const [pet, setPet] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const sending = useRef(false);   // stops a double tap from sending two requests
+  const { register, handleSubmit, setError: setFieldError, formState: { errors } } = useForm({
     defaultValues: { phone: user?.phone || '', address: user?.address || '' }
   });
+
+  useTabTitle(pet ? 'Adopt ' + pet.name : 'Adopt a pet');
 
   useEffect(() => { api('/pets/' + id).then(setPet).catch(e => setError(e.message)); }, [id]);
 
   async function onSubmit(form) {
+    if (sending.current) return;
+    sending.current = true;
     setError('');
     setBusy(true);
     try {
@@ -31,28 +39,40 @@ export default function AdoptForm() {
       toast.show('Request sent! We emailed you a confirmation.');
       navigate('/my-requests/' + r.id);
     } catch (e) {
-      setError(e.message);
+      // the server sends { message, errors: { field: 'text' } }: show each one under its field
+      const fieldErrors = e.data && e.data.errors ? Object.entries(e.data.errors) : [];
+      let shown = false;
+      fieldErrors.forEach(([field, msg]) => {
+        if (FIELDS.includes(field)) { setFieldError(field, { type: 'server', message: msg }); shown = true; }
+      });
+      setError(shown ? 'Please fix the marked fields.' : e.message);
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
 
-  if (error && !pet) return <div className="container mt-5 text-center"><h4>{error}</h4></div>;
+  if (error && !pet) return <NotFoundCard title="We couldn't find this pet" text="It may have found a home already. Many other pets are waiting for you." />;
   if (!pet) return <Loading />;
 
   return (
     <div className="container mt-4">
       <NavLink to={'/pets/' + id} className="small">&larr; Back to {pet.name}</NavLink>
       <div className="row g-4 mt-1">
-        <div className="col-md-4">
+        <div className="col-md-4 d-none d-md-block">
           <div className="pf-box text-center pf-side">
             <PetPhoto image={pet.imageUrl} alt={pet.name} className="rounded" height={240} />
             <h4 className="mt-3 mb-0">{pet.name}</h4>
-            <p className="text-muted small">{pet.breed} · {pet.age} · {pet.city}</p>
+            <p className="text-muted small">{[pet.breed, pet.age, pet.city].filter(Boolean).join(' · ')}</p>
             {pet.pendingRequests > 0 && <p className="small text-warning-emphasis mb-0">Already requested by {pet.pendingRequests}. Tell us why your home is the right one!</p>}
           </div>
         </div>
         <div className="col-md-8">
+          {/* phones: a small pet row instead of the big card */}
+          <div className="pf-box d-flex d-md-none align-items-center gap-3 p-2 mb-3">
+            <div className="flex-shrink-0" style={{ width: 64 }}><PetPhoto image={pet.imageUrl} alt={pet.name} className="rounded" height={64} /></div>
+            <div><b>{pet.name}</b><small className="text-muted d-block">{[pet.breed, pet.age, pet.city].filter(Boolean).join(' · ')}</small></div>
+          </div>
           <div className="pf-adopt-form">
             <h4 className="mb-1">Adopt {pet.name}</h4>
             <p className="small mb-3">Adoption is free. Please tell us a little about your home.</p>
@@ -105,6 +125,14 @@ export default function AdoptForm() {
               </div>
               <button className="btn btn-warning btn-lg fw-semibold w-100" disabled={busy}>{busy ? 'Sending...' : 'Send adoption request'}</button>
             </form>
+            <div className="bg-white text-body rounded-3 p-3 mt-3 small">
+              <b>What happens next</b>
+              <ol className="mb-0 ps-3 mt-1">
+                <li>The shelter reads your request, usually in 2 to 3 days.</li>
+                <li>If it looks like a good match, they book a visit so you can meet {pet.name}.</li>
+                <li>After the visit you take {pet.name} home. Everything is free.</li>
+              </ol>
+            </div>
           </div>
         </div>
       </div>
