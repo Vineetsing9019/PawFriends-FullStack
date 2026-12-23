@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { isEmail } from '../rules'
+import { usePageTitle } from '../components/PageTitle'
 
 // Step 1 of forgot password: ask for the email, the API sends a reset code
 export default function ForgotPassword() {
@@ -9,6 +10,7 @@ export default function ForgotPassword() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  usePageTitle('Forgot password');
 
   async function send(e) {
     e.preventDefault();
@@ -28,11 +30,12 @@ export default function ForgotPassword() {
   return (
     <div className="container d-flex justify-content-center mt-5">
       <div className="pf-form-box w-100">
-        <h3 className="text-center mb-1">Forgot password?</h3>
+        <h1 className="h3 text-center mb-1">Forgot password?</h1>
         <p className="text-center text-muted small mb-3">Enter your email and we will send you a reset code</p>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
         <form onSubmit={send}>
-          <input type="email" className="form-control mb-3" placeholder="name@gmail.com" value={email} onChange={e => setEmail(e.target.value)} required />
+          <label className="form-label" htmlFor="forgot-email">Email</label>
+          <input id="forgot-email" type="email" autoComplete="email" className="form-control mb-3" placeholder="name@gmail.com" value={email} onChange={e => setEmail(e.target.value)} required />
           <button className="btn btn-primary w-100" disabled={busy}>{busy ? 'Sending...' : 'Send reset code'}</button>
         </form>
         <p className="text-center small mt-3 mb-0"><NavLink to="/login">Back to login</NavLink></p>

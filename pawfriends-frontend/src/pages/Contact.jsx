@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import PageTitle from '../components/PageTitle'
+import Icon from '../components/Icon'
 import { NAME, EMAIL, text } from '../rules'
 
 export default function Contact() {
@@ -26,23 +27,23 @@ export default function Contact() {
       <div className="row g-4">
         <div className="col-md-5">
           <div className="pf-box mb-3">
-            <h5>Paw Friends Shelter</h5>
-            <p className="mb-1">📍 Shelter Road, Badlapur, Thane, Maharashtra 421503</p>
-            <p className="mb-1">📞 +91 98765 43200</p>
-            <p className="mb-1">✉️ hello@pawfriends.in</p>
-            <p className="mb-0">🕘 Mon–Sat, 9 am to 6 pm</p>
+            <h2 className="h5">Paw Friends Shelter</h2>
+            <p className="mb-1 d-flex gap-2"><Icon name="geo" className="mt-1" /> Shelter Road, Badlapur, Thane, Maharashtra 421503</p>
+            <p className="mb-1 d-flex gap-2"><Icon name="phone" className="mt-1" /> <a href="tel:+919876543200">+91 98765 43200</a></p>
+            <p className="mb-1 d-flex gap-2"><Icon name="mail" className="mt-1" /> <a href="mailto:hello@pawfriends.in">hello@pawfriends.in</a></p>
+            <p className="mb-0 d-flex gap-2"><Icon name="clock" className="mt-1" /> Mon–Sat, 9 am to 6 pm</p>
           </div>
-          <iframe className="pf-map" title="map" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=73.21%2C19.13%2C73.27%2C19.18&layer=mapnik"></iframe>
+          <iframe className="pf-map" title="Map of the Paw Friends shelter" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=73.21%2C19.13%2C73.27%2C19.18&layer=mapnik"></iframe>
         </div>
         <div className="col-md-7">
           <form onSubmit={handleSubmit(send)} className="pf-box">
             {done && <div className="alert alert-success">{done}</div>}
             {error && <div className="alert alert-danger py-2 small">{error}</div>}
             <div className="row g-2">
-              <div className="col-md-6"><label className="form-label">Name</label><input className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
-              <div className="col-md-6"><label className="form-label">Email</label><input type="email" className="form-control" {...register('email', EMAIL)} />{errors.email && <small className="text-danger">{errors.email.message}</small>}</div>
-              <div className="col-12"><label className="form-label">Subject</label><input className="form-control" {...register('subject', text('subject', 3, 100))} />{errors.subject && <small className="text-danger">{errors.subject.message}</small>}</div>
-              <div className="col-12"><label className="form-label">Message</label><textarea className="form-control" rows={5} {...register('message', text('message', 10, 1000))} />{errors.message && <small className="text-danger">{errors.message.message}</small>}</div>
+              <div className="col-md-6"><label className="form-label" htmlFor="c-name">Name</label><input id="c-name" autoComplete="name" className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
+              <div className="col-md-6"><label className="form-label" htmlFor="c-email">Email</label><input id="c-email" autoComplete="email" type="email" className="form-control" {...register('email', EMAIL)} />{errors.email && <small className="text-danger">{errors.email.message}</small>}</div>
+              <div className="col-12"><label className="form-label" htmlFor="c-subject">Subject</label><input id="c-subject" className="form-control" {...register('subject', text('subject', 3, 100))} />{errors.subject && <small className="text-danger">{errors.subject.message}</small>}</div>
+              <div className="col-12"><label className="form-label" htmlFor="c-message">Message</label><textarea id="c-message" className="form-control" rows={5} {...register('message', text('message', 10, 1000))} />{errors.message && <small className="text-danger">{errors.message.message}</small>}</div>
             </div>
             <button className="btn btn-primary mt-3">Send message</button>
           </form>
