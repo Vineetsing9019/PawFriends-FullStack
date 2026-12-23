@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
@@ -20,7 +20,12 @@ export default function Pets() {
   const [favIds, setFavIds] = useState([]);
   usePageTitle('Adopt a pet');
 
-  const text = params.get('q') || '';
+  // the search box keeps its own text (so fast typing never loses a letter) and writes it to the link too
+  const [text, setText] = useState(params.get('q') || '');
+  const written = useRef(text);
+  const urlText = params.get('q') || '';
+  useEffect(() => { if (urlText !== written.current) { written.current = urlText; setText(urlText); } }, [urlText]);   // Clear filters
+  function type(value) { setText(value); written.current = value; set('q', value); }
   const category = params.get('category') || '';
   const city = params.get('city') || '';
   const gender = params.get('gender') || '';
@@ -79,7 +84,7 @@ export default function Pets() {
       <div className="pf-filters row g-2 mb-3" role="search">
         <div className="col-12 col-md-4">
           <input type="search" className="form-control" placeholder="Search name, breed or city" aria-label="Search by name, breed or city"
-            value={text} onChange={e => set('q', e.target.value)} />
+            value={text} onChange={e => type(e.target.value)} />
         </div>
         <div className="col-6 col-md-2">
           <select className="form-select" aria-label="Animal type" value={category} onChange={e => set('category', e.target.value)}>
