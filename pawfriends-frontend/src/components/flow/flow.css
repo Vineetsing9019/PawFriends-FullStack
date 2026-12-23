@@ -40,7 +40,7 @@
 .pf-nav-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 10px; background: #dc3545; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
 .pf-admin-nav .nav-link { display: flex; align-items: center; justify-content: space-between; }
 @media (max-width: 767.98px) {
-  .pf-box.pf-admin-menu { position: relative; }
+  .pf-box.pf-admin-menu { position: relative; top: 0; }
   .pf-admin-menu::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 36px; pointer-events: none; border-radius: 0 15px 15px 0; background: linear-gradient(to right, rgba(255,255,255,0), #fff 85%); }
   .pf-admin-menu.at-end::after { display: none; }
   .pf-admin-nav { padding-right: 28px; }

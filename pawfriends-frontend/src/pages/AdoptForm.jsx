@@ -7,7 +7,7 @@ import { useToast } from '../toast'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
 import { PHONE, text } from '../rules'
-import { NotFoundCard, useTabTitle, freshApi, cleanPhone, loadDraft, saveDraft, clearDraft, OPEN_STATUSES } from '../components/flow/flow'
+import { NotFoundCard, useTabTitle, freshApi, cleanPhone, PHONE_INPUT, loadDraft, saveDraft, clearDraft, OPEN_STATUSES } from '../components/flow/flow'
 
 const FIELDS = ['message', 'homeType', 'experience', 'hasOtherPets', 'phone', 'address'];
 
@@ -155,7 +155,7 @@ export default function AdoptForm() {
               <div className="row">
                 <div className="col-md-5 mb-3">
                   <label className="form-label" htmlFor="f-phone">Mobile (we will call you)</label>
-                  <input id="f-phone" className="form-control" type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number"
+                  <input id="f-phone" className="form-control" placeholder="10-digit mobile number" {...PHONE_INPUT}
                     {...register('phone', { ...PHONE, setValueAs: cleanPhone })} />
                   {errors.phone && <small className="text-danger">{errors.phone.message}</small>}
                 </div>

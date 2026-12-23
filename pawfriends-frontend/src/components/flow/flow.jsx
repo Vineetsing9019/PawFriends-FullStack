@@ -111,3 +111,6 @@ export function Lightbox({ src, alt, onClose }) {
     </div>
   )
 }
+
+// the attributes of a mobile-number box (numeric keyboard, no length cut); rules.js has them from round 2 on
+export const PHONE_INPUT = Reflect.get(rules, 'PHONE_INPUT') || { type: 'tel', inputMode: 'numeric', autoComplete: 'tel' };
