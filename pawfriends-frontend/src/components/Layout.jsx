@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { api } from '../api'
+import { api, BASE, OPENED_AT } from '../api'
 import { useToast } from '../toast'
+import Icon from './Icon'
 
 // Navbar + page + footer. Every page shows inside <Outlet />.
 export default function Layout() {
@@ -11,14 +12,22 @@ export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const [unseen, setUnseen] = useState(0);
   const [waking, setWaking] = useState(false);
+  const [seconds, setSeconds] = useState(0);
   const toast = useToast();
 
-  // "waking up" bar while the free online server starts (see api.js)
+  // "waking up" bar while the free online server starts (see api.js), with the real time it has taken so far
   useEffect(() => {
     const onWake = e => setWaking(e.detail);
     window.addEventListener('pf-waking', onWake);
     return () => window.removeEventListener('pf-waking', onWake);
   }, []);
+  useEffect(() => {
+    if (!waking) return;
+    const tick = () => setSeconds(Math.round((Date.now() - OPENED_AT) / 1000));
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [waking]);
 
   // a message passed by a redirect, e.g. "That page is for admins only."
   useEffect(() => {
@@ -31,26 +40,55 @@ export default function Layout() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  // bell icon count, refreshed on every page change
+  // bell count: on every page change, every 60 s while the tab is in front, and 0 once the list is read
   useEffect(() => {
     if (!user) { setUnseen(0); return; }
-    api('/notifications/count').then(d => setUnseen(d.count)).catch(() => {});
+    const refresh = () => {
+      if (document.visibilityState === 'visible') api('/notifications/count').then(d => setUnseen(d.count)).catch(() => {});
+    };
+    refresh();
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, [user, location.pathname]);
+  useEffect(() => {
+    const onRead = () => setUnseen(0);
+    window.addEventListener('pf-notif-read', onRead);
+    return () => window.removeEventListener('pf-notif-read', onRead);
+  }, []);
 
   function doLogout() {
     logout();
     navigate('/login');
   }
 
+  const paw = <img src={BASE + 'paw.svg'} alt="" width="26" height="26" className="pf-logo" />;
+
   return (
     <div className="d-flex flex-column min-vh-100">
+      <a href="#main" className="visually-hidden-focusable pf-skip">Skip to content</a>
       <nav className="navbar navbar-expand-lg navbar-dark pf-navbar sticky-top">
         <div className="container">
-          <NavLink className="navbar-brand fw-bold" to="/">🐾 Paw Friends</NavLink>
-          <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Open menu">
-            <span className="navbar-toggler-icon"></span>
-          </button>
+          <NavLink className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">{paw} Paw Friends</NavLink>
+
+          {/* bell + menu button: always in the top bar, on phones too */}
+          <div className="d-flex align-items-center gap-1 ms-auto order-lg-last">
+            {user &&
+              <NavLink to="/notifications" className="pf-bell position-relative" aria-label={unseen > 0 ? unseen + ' new notifications' : 'Notifications'} title="Notifications">
+                <Icon name="bell" />
+                {unseen > 0 && <span className="pf-bell-badge badge rounded-pill bg-warning text-dark">{unseen > 99 ? '99+' : unseen}</span>}
+              </NavLink>}
+            <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Open menu">
+              <span className="navbar-toggler-icon"></span>
+            </button>
+          </div>
+
           <div className="collapse navbar-collapse" id="menu">
+            {!user &&
+              <div className="d-flex gap-2 pt-2 pb-1 d-lg-none">
+                <NavLink className="btn btn-light flex-fill fw-semibold" to="/login">Login</NavLink>
+                <NavLink className="btn btn-outline-light flex-fill" to="/register">Register</NavLink>
+              </div>}
             <ul className="navbar-nav me-auto">
               <li className="nav-item"><NavLink className="nav-link" to="/" end>Home</NavLink></li>
               <li className="nav-item"><NavLink className="nav-link" to="/pets">Adopt a Pet</NavLink></li>
@@ -64,7 +102,7 @@ export default function Layout() {
                 <li className="nav-item"><NavLink className="nav-link" to="/admin">Admin</NavLink></li>
               }
               <li className="nav-item dropdown">
-                <a className="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">More</a>
+                <a className="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">More</a>
                 <ul className="dropdown-menu">
                   <li><NavLink className="dropdown-item" to="/how-it-works">How adoption works</NavLink></li>
                   <li><NavLink className="dropdown-item" to="/care-tips">Pet care tips</NavLink></li>
@@ -76,39 +114,35 @@ export default function Layout() {
                 </ul>
               </li>
             </ul>
-            <div className="d-flex align-items-center gap-2">
-              {user ? <>
-                <NavLink to="/notifications" className="btn btn-outline-light btn-sm position-relative" title="Notifications">
-                  🔔
-                  {unseen > 0 && <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark">{unseen}</span>}
-                </NavLink>
+            <div className="d-flex align-items-center gap-2 pb-2 pb-lg-0">
+              {user ?
                 <div className="dropdown">
-                  <button className="btn btn-light btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                    {user.name} {isAdmin && <span className="badge text-bg-dark ms-1">Admin</span>}
+                  <button className="btn btn-light btn-sm dropdown-toggle d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false">
+                    <Icon name="person" /> {user.name} {isAdmin && <span className="badge text-bg-dark ms-1">Admin</span>}
                   </button>
-                  <ul className="dropdown-menu dropdown-menu-end">
+                  <ul className="dropdown-menu dropdown-menu-lg-end">
                     <li><NavLink className="dropdown-item" to="/dashboard">My dashboard</NavLink></li>
                     <li><NavLink className="dropdown-item" to="/profile">My profile</NavLink></li>
                     {!isAdmin && <li><NavLink className="dropdown-item" to="/my-pets">Pets I listed</NavLink></li>}
                     <li><hr className="dropdown-divider" /></li>
-                    <li><button className="dropdown-item" onClick={doLogout}>Logout</button></li>
+                    <li><button className="dropdown-item d-flex align-items-center gap-2" onClick={doLogout}><Icon name="logout" /> Logout</button></li>
                   </ul>
                 </div>
-              </> : <>
-                <NavLink className="btn btn-outline-light btn-sm" to="/login">Login</NavLink>
-                <NavLink className="btn btn-warning btn-sm fw-semibold" to="/register">Register</NavLink>
-              </>}
+                : <div className="d-none d-lg-flex gap-2">
+                  <NavLink className="btn btn-outline-light btn-sm" to="/login">Login</NavLink>
+                  <NavLink className="btn btn-light btn-sm fw-semibold" to="/register">Register</NavLink>
+                </div>}
             </div>
           </div>
         </div>
       </nav>
 
       {waking &&
-        <div className="alert alert-warning text-center rounded-0 mb-0 py-2 small" role="status">
-          ⏳ Waking up the free server... the first visit can take about a minute. Please wait, the page will fill in by itself.
+        <div className="alert alert-warning text-center rounded-0 mb-0 py-2 small d-flex justify-content-center align-items-center gap-2" role="status">
+          <Icon name="hourglass" /> Waking the free server… this can take up to 2–3 minutes ({seconds}s)
         </div>}
 
-      <main className="flex-grow-1">
+      <main id="main" className="flex-grow-1">
         <Outlet />
       </main>
 
@@ -116,23 +150,23 @@ export default function Layout() {
         <div className="container">
           <div className="row g-3">
             <div className="col-md-4">
-              <h5 className="text-white">🐾 Paw Friends</h5>
+              <p className="h5 text-white d-flex align-items-center gap-2">{paw} Paw Friends</p>
               <p className="mb-0">Free animal adoption. Every pet deserves a loving home.</p>
             </div>
-            <div className="col-6 col-md-4">
-              <h6 className="text-white">Pages</h6>
+            <nav className="col-6 col-md-4" aria-label="Pages">
+              <p className="h6 text-white">Pages</p>
               <NavLink to="/pets" className="d-block">Adopt a pet</NavLink>
               <NavLink to="/adopted" className="d-block">Adopted pets</NavLink>
               <NavLink to="/stories" className="d-block">Happy stories</NavLink>
               <NavLink to="/rehome" className="d-block">Rehome a pet</NavLink>
-            </div>
-            <div className="col-6 col-md-4">
-              <h6 className="text-white">Help</h6>
+            </nav>
+            <nav className="col-6 col-md-4" aria-label="Help">
+              <p className="h6 text-white">Help</p>
               <NavLink to="/how-it-works" className="d-block">How it works</NavLink>
               <NavLink to="/faq" className="d-block">FAQ</NavLink>
               <NavLink to="/contact" className="d-block">Contact us</NavLink>
               <NavLink to="/privacy" className="d-block">Privacy policy</NavLink>
-            </div>
+            </nav>
           </div>
           <hr className="border-secondary" />
           <p className="text-center small mb-0">&copy; 2026 Paw Friends · Adopt · Love · Care</p>

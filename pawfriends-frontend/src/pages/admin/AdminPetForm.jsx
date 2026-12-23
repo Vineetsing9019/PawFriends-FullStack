@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { useToast } from '../../toast'
 import PetForm from '../../components/PetForm'
 import Loading from '../../components/Loading'
+import { usePageTitle } from '../../components/PageTitle'
 
 // Add a new pet (no id) or edit one (with id)
 export default function AdminPetForm() {
@@ -11,6 +12,7 @@ export default function AdminPetForm() {
   const navigate = useNavigate();
   const toast = useToast();
   const [pet, setPet] = useState(null);
+  usePageTitle(id ? 'Admin · Edit pet' : 'Admin · Add a pet');
 
   useEffect(() => { if (id) api('/pets/' + id).then(setPet).catch(e => toast.show(e.message, 'danger')); }, [id]);
 
@@ -28,7 +30,7 @@ export default function AdminPetForm() {
   if (id && !pet) return <Loading />;
   return (
     <>
-      <h3 className="mb-3">{id ? 'Edit ' + pet.name : 'Add a pet'}</h3>
+      <h1 className="h3 mb-3">{id ? 'Edit ' + pet.name : 'Add a pet'}</h1>
       <PetForm key={id || 'new'} pet={pet} onSave={save} saveText={id ? 'Save changes' : 'Add pet'} showStatus={!!id} />
     </>
   )

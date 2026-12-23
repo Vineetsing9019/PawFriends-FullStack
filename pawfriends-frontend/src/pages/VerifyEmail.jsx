@@ -4,6 +4,8 @@ import { api } from '../api'
 import { isEmail } from '../rules'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
+import { usePageTitle } from '../components/PageTitle'
+import Icon from '../components/Icon'
 
 // Step 2 of register: type the 6-digit code from the email
 export default function VerifyEmail() {
@@ -15,6 +17,7 @@ export default function VerifyEmail() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  usePageTitle('Verify your email');
   const [wait, setWait] = useState(60);     // seconds before "Send again" works
 
   useEffect(() => {
@@ -55,16 +58,16 @@ export default function VerifyEmail() {
   return (
     <div className="container d-flex justify-content-center mt-5">
       <div className="pf-form-box w-100 text-center">
-        <div style={{ fontSize: 44 }}>📧</div>
-        <h3 className="mb-1">Check your email</h3>
+        <div style={{ fontSize: 44 }} className="text-primary"><Icon name="mail" /></div>
+        <h1 className="h3 mb-1">Check your email</h1>
         <p className="text-muted small">{location.state?.message || 'Enter the 6-digit code we sent you.'}</p>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
         <form onSubmit={verify}>
           {!location.state?.email &&
-            <input type="email" className="form-control mb-3" placeholder="Your email" value={email} onChange={e => setEmail(e.target.value)} required />
+            <input type="email" className="form-control mb-3" placeholder="Your email" aria-label="Your email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required />
           }
-          <input className="form-control pf-otp mb-3" maxLength={6} inputMode="numeric" placeholder="______"
+          <input className="form-control pf-otp mb-3" aria-label="6-digit code" autoComplete="one-time-code" maxLength={6} inputMode="numeric" placeholder="______"
             value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
           <button className="btn btn-primary w-100" disabled={busy || code.length !== 6}>{busy ? 'Checking...' : 'Verify'}</button>
         </form>

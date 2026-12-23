@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api, imageUrl, niceDate } from '../../api'
+import { api, thumbUrl, niceDate } from '../../api'
+import { usePageTitle } from '../../components/PageTitle'
 import StatusBadge from '../../components/StatusBadge'
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({});
   const [requests, setRequests] = useState([]);
   const [messages, setMessages] = useState([]);
+  usePageTitle('Admin dashboard');
 
   useEffect(() => {
     api('/stats').then(setStats).catch(() => {});
@@ -20,7 +22,7 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <h3 className="mb-3">Admin dashboard</h3>
+      <h1 className="h3 mb-3">Admin dashboard</h1>
       <div className="row g-3 mb-4">
         <div className="col-6 col-lg-3"><NavLink to="/admin/pets" className="pf-kpi d-block text-decoration-none"><h3>{stats.available ?? '-'}</h3><span>Pets available</span></NavLink></div>
         <div className="col-6 col-lg-3"><NavLink to="/admin/requests" className="pf-kpi d-block text-decoration-none"><h3>{stats.pendingRequests ?? '-'}</h3><span>Pending requests</span></NavLink></div>
@@ -35,11 +37,11 @@ export default function AdminDashboard() {
       <div className="row g-4">
         <div className="col-lg-7">
           <div className="pf-box">
-            <div className="d-flex justify-content-between"><h5>Pending requests</h5><NavLink to="/admin/requests" className="small">All</NavLink></div>
+            <div className="d-flex justify-content-between"><h2 className="h5">Pending requests</h2><NavLink to="/admin/requests" className="small">All</NavLink></div>
             {requests.length === 0 ? <p className="text-muted small mb-0">Nothing pending.</p> :
               requests.slice(0, 5).map(r =>
                 <NavLink key={r.id} to={'/admin/requests/' + r.id} className="d-flex align-items-center gap-2 py-2 border-bottom text-decoration-none text-body">
-                  <img src={imageUrl(r.pet.imageUrl)} className="pf-thumb" style={{ width: 40, height: 40 }} alt="" />
+                  <img src={thumbUrl(r.pet.imageUrl)} className="pf-thumb" style={{ width: 40, height: 40 }} width="40" height="40" loading="lazy" alt="" />
                   <div className="flex-grow-1 small"><b>{r.user.name}</b> wants <b>{r.pet.name}</b><span className="text-muted d-block">{niceDate(r.requestDate)}</span></div>
                   <StatusBadge status={r.status} />
                 </NavLink>)}
@@ -47,7 +49,7 @@ export default function AdminDashboard() {
         </div>
         <div className="col-lg-5">
           <div className="pf-box">
-            <h5>Pets by type</h5>
+            <h2 className="h5">Pets by type</h2>
             {Object.entries(per).map(([name, n]) =>
               <div key={name} className="mb-2 small">
                 <div className="d-flex justify-content-between"><span>{name}</span><b>{n}</b></div>

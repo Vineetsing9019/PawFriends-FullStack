@@ -1,0 +1,12 @@
+// All admin pages in one place, so the build puts them in one file that only admins download
+export { default as AdminLayout } from './AdminLayout'
+export { default as AdminDashboard } from './AdminDashboard'
+export { default as AdminPets } from './AdminPets'
+export { default as AdminPetForm } from './AdminPetForm'
+export { default as AdminListings } from './AdminListings'
+export { default as AdminRequests } from './AdminRequests'
+export { default as AdminRequestDetails } from './AdminRequestDetails'
+export { default as AdminUsers } from './AdminUsers'
+export { default as AdminCategories } from './AdminCategories'
+export { default as AdminMessages } from './AdminMessages'
+export { default as AdminStories } from './AdminStories'

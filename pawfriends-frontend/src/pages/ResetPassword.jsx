@@ -4,6 +4,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useToast } from '../toast'
 import { EMAIL, OTP, PASSWORD } from '../rules'
+import { usePageTitle } from '../components/PageTitle'
 
 // Step 2 of forgot password: the code from the email + the new password
 export default function ResetPassword() {
@@ -13,6 +14,7 @@ export default function ResetPassword() {
   const { register, handleSubmit, watch, formState: { errors } } = useForm({ defaultValues: { email: location.state?.email || '' } });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  usePageTitle('Set a new password');
 
   async function onSubmit(form) {
     setError('');
@@ -30,30 +32,30 @@ export default function ResetPassword() {
   return (
     <div className="container d-flex justify-content-center mt-5">
       <div className="pf-form-box w-100">
-        <h3 className="text-center mb-1">Set a new password</h3>
+        <h1 className="h3 text-center mb-1">Set a new password</h1>
         <p className="text-center text-muted small mb-3">{location.state?.message || 'Enter the code from your email'}</p>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mb-3">
-            <label className="form-label">Email</label>
-            <input type="email" className="form-control" {...register('email', EMAIL)} />
+            <label className="form-label" htmlFor="reset-email">Email</label>
+            <input id="reset-email" type="email" autoComplete="email" className="form-control" {...register('email', EMAIL)} />
             {errors.email && <small className="text-danger">{errors.email.message}</small>}
           </div>
           <div className="mb-3">
-            <label className="form-label">6-digit code</label>
-            <input className="form-control pf-otp" maxLength={6} inputMode="numeric" placeholder="______"
+            <label className="form-label" htmlFor="reset-code">6-digit code</label>
+            <input id="reset-code" autoComplete="one-time-code" className="form-control pf-otp" maxLength={6} inputMode="numeric" placeholder="______"
               {...register('code', OTP)} />
             {errors.code && <small className="text-danger">{errors.code.message}</small>}
           </div>
           <div className="mb-3">
-            <label className="form-label">New password</label>
-            <input type="password" className="form-control"
+            <label className="form-label" htmlFor="reset-password">New password</label>
+            <input id="reset-password" type="password" autoComplete="new-password" className="form-control"
               {...register('newPassword', PASSWORD)} />
             {errors.newPassword && <small className="text-danger">{errors.newPassword.message}</small>}
           </div>
           <div className="mb-3">
-            <label className="form-label">Confirm new password</label>
-            <input type="password" className="form-control"
+            <label className="form-label" htmlFor="reset-confirm">Confirm new password</label>
+            <input id="reset-confirm" type="password" autoComplete="new-password" className="form-control"
               {...register('confirm', { validate: v => v === watch('newPassword') || 'Passwords do not match' })} />
             {errors.confirm && <small className="text-danger">{errors.confirm.message}</small>}
           </div>

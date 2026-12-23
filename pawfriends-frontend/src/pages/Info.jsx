@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import PageTitle from '../components/PageTitle'
+import PageTitle, { usePageTitle } from '../components/PageTitle'
 
 // The simple text pages, all in one file
 
@@ -113,10 +113,11 @@ export function Privacy() {
 }
 
 export function NotFound() {
+  usePageTitle('Page not found');
   return (
     <div className="container text-center py-5">
       <div style={{ fontSize: 64 }}>🐾</div>
-      <h2>Page not found</h2>
+      <h1 className="h2">Page not found</h1>
       <p className="text-muted">This page ran away. Let's go home.</p>
       <NavLink to="/" className="btn btn-primary">Home</NavLink>
     </div>

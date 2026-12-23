@@ -4,6 +4,7 @@ import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { EMAIL } from '../rules'
+import { usePageTitle } from '../components/PageTitle'
 
 // The two demo accounts: one tap logs in, so a visitor can try both sides without typing
 const DEMO = [
@@ -19,6 +20,7 @@ export default function Login() {
   const [params] = useSearchParams();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  usePageTitle('Login');
 
   async function onSubmit(form) {
     setError('');
@@ -42,7 +44,7 @@ export default function Login() {
   return (
     <div className="container d-flex justify-content-center mt-5">
       <div className="pf-form-box w-100">
-        <h3 className="text-center mb-1">Welcome back</h3>
+        <h1 className="h3 text-center mb-1">Welcome back</h1>
         <p className="text-center text-muted small mb-3">Login to adopt a pet</p>
         {params.get('expired') && <div className="alert alert-warning py-2 small">Your session ended. Please login again.</div>}
         {params.get('registered') && <div className="alert alert-success py-2 small">Your account is ready. Please login.</div>}
@@ -50,14 +52,14 @@ export default function Login() {
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mb-3">
-            <label className="form-label">Email</label>
-            <input type="email" className="form-control" placeholder="name@gmail.com"
+            <label className="form-label" htmlFor="login-email">Email</label>
+            <input id="login-email" type="email" autoComplete="email" className="form-control" placeholder="name@gmail.com"
               {...register('email', EMAIL)} />
             {errors.email && <small className="text-danger">{errors.email.message}</small>}
           </div>
           <div className="mb-2">
-            <label className="form-label">Password</label>
-            <input type="password" className="form-control"
+            <label className="form-label" htmlFor="login-password">Password</label>
+            <input id="login-password" type="password" autoComplete="current-password" className="form-control"
               {...register('password', { required: 'Please enter your password' })} />
             {errors.password && <small className="text-danger">{errors.password.message}</small>}
           </div>

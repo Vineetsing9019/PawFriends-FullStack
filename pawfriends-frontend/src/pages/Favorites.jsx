@@ -24,7 +24,7 @@ export default function Favorites() {
     <div className="container">
       <PageTitle title="My favourites" text="Pets you saved with the heart." />
       {list.length === 0 ? <Empty icon="♡" title="No favourites yet" text="Tap the heart on a pet to save it here." linkTo="/pets" linkText="Browse pets" /> :
-        <div className="row">{list.map(f => <PetCard key={f.id} pet={f.pet} saved onToggleFavorite={remove} />)}</div>}
+        <div className="row g-3">{list.map(f => <PetCard key={f.id} pet={f.pet} saved onToggleFavorite={remove} />)}</div>}
     </div>
   )
 }

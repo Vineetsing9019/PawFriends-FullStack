@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { api, BASE } from '../api'
 import PetCard from '../components/PetCard'
+import { usePageTitle } from '../components/PageTitle'
+
+// "Dog" -> "Dogs", but "Cattle" stays "Cattle"
+const plural = name => (/(cattle|sheep|fish|deer)$/i.test(name) || /s$/i.test(name) ? name : name + 's');
 
 export default function Home() {
   const [pets, setPets] = useState([]);
   const [stats, setStats] = useState({});
   const [categories, setCategories] = useState([]);
   const [stories, setStories] = useState([]);
+  usePageTitle();
 
   useEffect(() => {
     api('/pets').then(setPets).catch(() => {});
@@ -20,8 +25,12 @@ export default function Home() {
 
   return (
     <>
-      <section className="pf-hero" style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), url(${BASE}images/hero.jpg)` }}>
-        <div className="text-center px-3">
+      <section className="pf-hero">
+        <picture>
+          <source type="image/webp" srcSet={`${BASE}images/hero-600.webp 600w, ${BASE}images/hero-1000.webp 1000w`} sizes="100vw" />
+          <img className="pf-hero-img" src={BASE + 'images/hero-1000.jpg'} alt="" width="1000" height="1206" fetchPriority="high" decoding="async" />
+        </picture>
+        <div className="text-center px-3 pf-hero-text">
           <h1>Find Your Best Friend</h1>
           <p className="pf-tagline">GIVE HOME - MAKE HOME</p>
           <NavLink to="/pets" className="btn btn-warning btn-lg px-5 fw-semibold">Adopt Now</NavLink>
@@ -42,7 +51,7 @@ export default function Home() {
             <div key={c.id} className="col-6 col-md-4 col-lg">
               <NavLink to={'/pets?category=' + c.name} className="pf-reason">
                 <span className="fs-1">{c.icon}</span>
-                <h5 className="mt-2 mb-1">{c.name}s</h5>
+                <h3 className="h5 mt-2 mb-1">{plural(c.name)}</h3>
                 <p className="small text-muted mb-0">{c.description}</p>
               </NavLink>
             </div>
@@ -50,14 +59,14 @@ export default function Home() {
         </div>
 
         <div className="d-flex justify-content-between align-items-center mt-5 mb-3">
-          <h3 className="mb-0">Waiting for a home</h3>
-          <NavLink to="/pets">See all pets</NavLink>
+          <h2 className="h3 mb-0">Waiting for a home</h2>
+          <NavLink to="/pets" className="py-2">See all pets</NavLink>
         </div>
-        <div className="row">
+        <div className="row g-3">
           {available.slice(0, 4).map(p => <PetCard key={p.id} pet={p} />)}
         </div>
 
-        <h3 className="mt-4 mb-3">How adoption works</h3>
+        <h2 className="h3 mt-4 mb-3">How adoption works</h2>
         <div className="row g-3">
           <div className="col-md-3"><div className="pf-step"><b>1. Find</b><p>Search pets by type, city or name.</p></div></div>
           <div className="col-md-3"><div className="pf-step"><b>2. Request</b><p>Login and tell us about your home.</p></div></div>
@@ -68,8 +77,8 @@ export default function Home() {
 
         {stories.length > 0 && <>
           <div className="d-flex justify-content-between align-items-center mt-5 mb-3">
-            <h3 className="mb-0">Happy stories</h3>
-            <NavLink to="/stories">All stories</NavLink>
+            <h2 className="h3 mb-0">Happy stories</h2>
+            <NavLink to="/stories" className="py-2">All stories</NavLink>
           </div>
           <div className="row g-3">
             {stories.slice(0, 3).map(s =>
@@ -84,9 +93,9 @@ export default function Home() {
         </>}
 
         <div className="pf-box text-center mt-5">
-          <h4>Can't keep your pet?</h4>
+          <h2 className="h4">Can't keep your pet?</h2>
           <p className="text-muted">List it with us and we will find it a safe, loving home. No charge.</p>
-          <NavLink to="/rehome" className="btn btn-primary">Rehome a pet</NavLink>
+          <NavLink to="/rehome" className="btn btn-outline-primary">Rehome a pet</NavLink>
         </div>
       </div>
     </>

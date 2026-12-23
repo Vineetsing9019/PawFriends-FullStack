@@ -4,12 +4,31 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
 // "/" on your PC, "/PawFriends-FullStack/" on GitHub Pages
 export const BASE = import.meta.env.BASE_URL;
 
+// When the site was opened: main.jsx pings the server at this moment so it starts waking up at once
+export const OPENED_AT = Date.now();
+export function wakeServer() {
+  fetch(API_URL + '/api/ping').catch(() => { /* asleep or offline: the normal calls wait and retry */ });
+}
+
 // The pet photo: a sample name ("bella.jpg"), an uploaded file ("/uploads/x.jpg") or a full link
 export function imageUrl(image) {
   if (!image) return BASE + 'images/no-photo.svg';
   if (image.startsWith('http')) return image;
   if (image.startsWith('/uploads')) return API_URL + image;
-  return BASE + 'images/' + image;
+  return BASE + 'images/' + image.replace(/^\/?images\//, '');
+}
+
+// A sample photo ("bella.jpg" or "/images/bella.jpg") also comes as small WebP copies:
+// { 300: '.../bella-300.webp', 600: '.../bella-600.webp' }. Uploaded photos and links: null.
+export function sampleWebp(image) {
+  const m = /^(?:\/?images\/)?([a-z0-9_-]+)\.jpe?g$/i.exec(image || '');
+  if (!m) return null;
+  return { 300: BASE + 'images/' + m[1] + '-300.webp', 600: BASE + 'images/' + m[1] + '-600.webp' };
+}
+
+// Small square-ish thumbnail for lists (the 300 px WebP for sample photos)
+export function thumbUrl(image) {
+  return sampleWebp(image)?.[300] || imageUrl(image);
 }
 
 // api('/pets')                         -> GET

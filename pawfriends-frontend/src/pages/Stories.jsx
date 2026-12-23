@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api, imageUrl, niceDate } from '../api'
+import { api, thumbUrl, niceDate } from '../api'
 import { useAuth } from '../auth'
 import PageTitle from '../components/PageTitle'
 import Loading from '../components/Loading'
@@ -23,7 +23,7 @@ export default function Stories() {
           {stories.map(s =>
             <div key={s.id} className="col-md-6">
               <div className="pf-story d-flex gap-3">
-                <img src={imageUrl(s.pet.imageUrl)} className="pf-thumb" alt={s.pet.name} />
+                <img src={thumbUrl(s.pet.imageUrl)} className="pf-thumb" alt={s.pet.name} width="72" height="72" loading="lazy" />
                 <div>
                   <p className="mb-2">“{s.text}”</p>
                   <small className="text-muted">{s.userName}{s.userCity ? ', ' + s.userCity : ''} · adopted <NavLink to={'/pets/' + s.pet.id}>{s.pet.name}</NavLink> · {niceDate(s.createdAt)}</small>
