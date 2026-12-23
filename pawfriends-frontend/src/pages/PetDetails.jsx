@@ -7,6 +7,7 @@ import StatusBadge from '../components/StatusBadge'
 import ShareButtons from '../components/ShareButtons'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
+import { NotFoundCard, useTabTitle, OPEN_STATUSES } from '../components/flow/flow'
 
 export default function PetDetails() {
   const { id } = useParams();
@@ -17,12 +18,13 @@ export default function PetDetails() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [myRequest, setMyRequest] = useState(null);
+  useTabTitle(pet ? pet.name + (pet.breed ? ', ' + pet.breed : '') + ' for adoption' : 'Pet');
 
   useEffect(() => {
     api('/pets/' + id).then(setPet).catch(e => setError(e.message));
     if (user && !isAdmin) {
       api('/favorites/ids').then(ids => setSaved(ids.includes(Number(id)))).catch(() => {});
-      api('/requests/my').then(list => setMyRequest(list.find(r => r.pet.id === Number(id) && r.status === 'PENDING') || null)).catch(() => {});
+      api('/requests/my').then(list => setMyRequest(list.find(r => r.pet.id === Number(id) && OPEN_STATUSES.includes(r.status)) || null)).catch(() => {});
     }
   }, [id, user]);
 
@@ -34,11 +36,15 @@ export default function PetDetails() {
     } catch (e) { toast.show(e.message, 'danger'); }
   }
 
-  if (error) return <div className="container mt-5 text-center"><h4>{error}</h4><NavLink to="/pets">Back to pets</NavLink></div>;
+  if (error) return <NotFoundCard title="We couldn't find this pet" text="It may have found a home already, or the link is wrong. Many other pets are waiting for you." />;
   if (!pet) return <Loading />;
 
   const available = pet.status === 'AVAILABLE';
   const requested = pet.pendingRequests > 0;
+  const mine = !!user && pet.postedById != null && pet.postedById === user.id;
+  const showAdopt = available && !mine && !myRequest && !isAdmin;
+  const goAdopt = () => navigate(user ? '/adopt/' + pet.id : '/login', { state: { from: '/adopt/' + pet.id } });
+  const adoptText = user ? 'Adopt ' + pet.name + ' (free)' : 'Login to adopt ' + pet.name;
 
   return (
     <div className="container mt-4">
@@ -61,7 +67,7 @@ export default function PetDetails() {
             </div>
             <div className="d-flex gap-2 align-items-center">
               <StatusBadge status={pet.status} />
-              {user && !isAdmin && <button className={'pf-heart position-static ' + (saved ? 'on' : '')} onClick={toggleFavorite} aria-label={saved ? 'Remove from favourites' : 'Add to favourites'} title={saved ? 'Remove from favourites' : 'Add to favourites'}>{saved ? '♥' : '♡'}</button>}
+              {user && !isAdmin && !mine && <button className={'pf-heart position-static ' + (saved ? 'on' : '')} onClick={toggleFavorite} aria-label={saved ? 'Remove from favourites' : 'Add to favourites'} title={saved ? 'Remove from favourites' : 'Add to favourites'}>{saved ? '♥' : '♡'}</button>}
             </div>
           </div>
 
@@ -79,25 +85,47 @@ export default function PetDetails() {
           {pet.healthNotes && <><h6>Health</h6><p className="text-muted">{pet.healthNotes}</p></>}
           {pet.postedByName && <p className="small text-muted">Listed by {pet.postedByName} (rehoming)</p>}
 
+
+          {mine &&
+            <div className="border rounded-3 p-3 mb-3" style={{ background: '#eaf2ff' }}>
+              <h6 className="mb-1">This is your listing</h6>
+              <p className="small mb-2">
+                Status: <StatusBadge status={pet.status} />
+                {pet.status === 'AVAILABLE' && <> · {pet.pendingRequests || 0} {pet.pendingRequests === 1 ? 'person has' : 'people have'} asked for {pet.name}</>}
+                {pet.status === 'REVIEW' && <> · Our team is checking it. It shows to everyone once approved.</>}
+              </p>
+              {pet.status === 'REJECTED' && pet.reviewNote && <p className="small mb-2"><b>Reason:</b> {pet.reviewNote}</p>}
+              {!['ADOPTED', 'WITHDRAWN'].includes(pet.status) &&
+                <div className="d-flex gap-2">
+                  <NavLink to={'/rehome?edit=' + pet.id} className="btn btn-outline-primary btn-sm">Edit listing</NavLink>
+                  <NavLink to={'/my-pets?remove=' + pet.id} className="btn btn-outline-danger btn-sm">Remove listing</NavLink>
+                </div>}
+            </div>}
+
           {pet.status === 'ADOPTED' &&
             <div className="alert alert-primary">🏡 {pet.name} was adopted by <b>{pet.adoptedByName}</b>{pet.adoptedByCity ? ' from ' + pet.adoptedByCity : ''} on {niceDate(pet.adoptedDate)}.</div>}
 
-          {available && <>
+          {available && !mine && <>
             {requested && !myRequest &&
               <div className="alert alert-warning small py-2">
                 Someone already requested {pet.name}. You can still send your request: the shelter picks the best home.
               </div>}
-            {myRequest
-              ? <div className="alert alert-success">You requested {pet.name} on {niceDate(myRequest.requestDate)}. <NavLink to={'/my-requests/' + myRequest.id}>See your request</NavLink></div>
-              : isAdmin
-                ? <NavLink to={'/admin/pets/' + pet.id + '/edit'} className="btn btn-outline-primary">Edit this pet</NavLink>
-                : <button className="btn btn-warning btn-lg fw-semibold w-100" onClick={() => navigate(user ? '/adopt/' + pet.id : '/login', { state: { from: '/adopt/' + pet.id } })}>
-                    {user ? 'Adopt ' + pet.name + ' (free)' : 'Login to adopt ' + pet.name}
-                  </button>}
+            {myRequest && <div className="alert alert-success">You requested {pet.name} on {niceDate(myRequest.requestDate)}. <NavLink to={'/my-requests/' + myRequest.id}>See your request</NavLink></div>}
+            {!myRequest && isAdmin && <NavLink to={'/admin/pets/' + pet.id + '/edit'} className="btn btn-outline-primary">Edit this pet</NavLink>}
+            {showAdopt && <button className="btn btn-warning btn-lg fw-semibold w-100 d-none d-md-block" onClick={goAdopt}>{adoptText}</button>}
             <p className="small text-muted mt-2 mb-0">Free adoption · The shelter calls you after approval</p>
           </>}
         </div>
       </div>
+
+      {showAdopt && <>
+        {/* phones: the one Adopt button stays at the bottom of the screen; the spacer keeps it off the text */}
+        <div className="d-md-none" style={{ height: 88 }} aria-hidden="true" />
+        <div className="d-md-none position-fixed start-0 end-0 bottom-0 bg-white border-top px-3 pt-2 shadow"
+          style={{ zIndex: 1030, paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}>
+          <button className="btn btn-warning btn-lg fw-semibold w-100" onClick={goAdopt}>{adoptText}</button>
+        </div>
+      </>}
     </div>
   )
 }
