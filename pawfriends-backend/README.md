@@ -24,13 +24,22 @@ Command line: `mvnw spring-boot:run` (Windows) or `./mvnw spring-boot:run` (Mac 
 
 | Package | What is inside |
 |---|---|
-| `config` | `SecurityConfig` (rules, CORS, BCrypt), `JwtTokenUtil` (make / read tokens), `JwtTokenFilter` (checks the token on each request), `WebConfig` (serves `/uploads/**`), `GlobalExceptionHandler` (clear error messages) |
+| `config` | `SecurityConfig` (rules, CORS, BCrypt), `JwtTokenUtil` (make / read tokens), `JwtTokenFilter` (checks the token on each request), `WebConfig` (serves `/uploads/**`), `GlobalExceptionHandler` (clear error messages), `RateLimiter` + `ClientIp` (limits per visitor; the address comes from the host's proxy, not from a header the visitor can write), `CleanupJob` (daily: old codes, read notifications, sign-ups never verified for a day) |
 | `controllers` | `AuthController`, `PetController`, `AdoptionController`, `ContactController`, `AdminController` |
 | `services` | Business logic: `AuthService`, `OtpService`, `EmailService`, `PetService`, `AdoptionService`, `FavoriteService`, `StoryService`, `NotificationService`, `FileStorageService`, `ContactService`, `MyUserDetailsService` |
 | `repositories` | Spring Data JPA interfaces, one for each table |
 | `models` | JPA entities: `User`, `Category`, `Pet`, `AdoptionRequest`, `Favorite`, `OtpCode`, `Story`, `Notification`, `ContactMessage` |
 | `dto` | `Forms.java`: request bodies as Java records with validation |
 | root | `PawFriendsApplication` (main class), `DemoData` (adds sample data when the database is empty) |
+
+## Safety rules built in (round 2)
+
+- **Sign-up**: the name and password typed in the register form are saved with the 6-digit code (`OtpCode.pending...`) and reach the account only when that code is entered. Registering someone else's email first gives nothing.
+- **Same answers**: resend-code, forgot-password, verify and reset answer the same for an email with and without an account.
+- **Two people at once**: every change to a pet or a request first locks the rows (person → pet → request, `@Lock(PESSIMISTIC_WRITE)`), so a double tap or two admins cannot both win. See `ConcurrencyTest`.
+- **Photos**: `/api/upload` checks the real bytes, turns the photo upright and saves it again as a JPG of at most 1600 px. That removes the GPS position phones hide in photos. 20 uploads a day per person.
+- **Emails** about an action are sent only after the database change is saved (after commit).
+- MySQL note: `ddl-auto=update` adds new columns but does not widen old ones. On an existing local database run once: `ALTER TABLE adoption_request MODIFY admin_note VARCHAR(300); ALTER TABLE pet MODIFY image_url VARCHAR(300);`
 
 ## Request flow
 ```
