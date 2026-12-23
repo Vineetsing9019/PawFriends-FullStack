@@ -4,7 +4,9 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import PetCard from '../components/PetCard'
-import Loading from '../components/Loading'
+import CardSkeleton from '../components/core/CardSkeleton'
+import { useLive } from '../components/core/useLive'
+import { searchWords, matchesSearch } from '../components/core/petSearch'
 import Empty from '../components/Empty'
 import { usePageTitle } from '../components/PageTitle'
 
@@ -16,17 +18,34 @@ export default function Pets() {
   const { user, isAdmin } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const [allPets, setAllPets] = useState(null);
-  const [categories, setCategories] = useState([]);
+  // the saved list shows at once and the server's list replaces it when it arrives (useLive)
+  const [allPets, petsError] = useLive('/pets');
+  const [categoryList] = useLive('/categories');
+  const categories = categoryList || [];
   const [favIds, setFavIds] = useState([]);
+  const pending = useRef(new Set());   // hearts that are being saved right now
   usePageTitle('Adopt a pet');
 
-  // the search box keeps its own text (so fast typing never loses a letter) and writes it to the link too
+  // The search box keeps its own text, so fast typing never loses a letter and the list filters at once.
+  // The link (?q=) is written a moment after the last key (or when the box is left), not on every letter.
   const [text, setText] = useState(params.get('q') || '');
   const written = useRef(text);
+  const writeTimer = useRef(null);
   const urlText = params.get('q') || '';
   useEffect(() => { if (urlText !== written.current) { written.current = urlText; setText(urlText); } }, [urlText]);   // Clear filters
-  function type(value) { setText(value); written.current = value; set('q', value); }
+  function writeText(value) {
+    clearTimeout(writeTimer.current);
+    writeTimer.current = null;
+    set('q', value.trim());
+  }
+  function type(value) {
+    setText(value);
+    written.current = value.trim();
+    clearTimeout(writeTimer.current);
+    writeTimer.current = setTimeout(() => writeText(value), 400);
+  }
+  function leaveSearch() { if (writeTimer.current) writeText(text); }
+  useEffect(() => () => clearTimeout(writeTimer.current), []);
   const category = params.get('category') || '';
   const city = params.get('city') || '';
   const gender = params.get('gender') || '';
@@ -35,17 +54,20 @@ export default function Pets() {
   const count = Math.max(PAGE, Number(params.get('n')) || PAGE);
 
   useEffect(() => {
-    api('/pets').then(setAllPets).catch(e => toast.show(e.message, 'danger'));
-    api('/categories').then(setCategories).catch(() => {});
     if (user && !isAdmin) api('/favorites/ids').then(setFavIds).catch(() => {});
-  }, []);
+    else setFavIds([]);
+  }, [user?.email]);
+  useEffect(() => { if (petsError && !allPets) toast.show(petsError.message, 'danger'); }, [petsError]);
 
-  // change one filter (empty = remove it from the link) and start the list from the top again
+  // change one filter (empty = remove it from the link) and start the list from the first 12 again.
+  // The page stays where it is (preventScrollReset): the list changes under the filters, it does not jump.
   function set(name, value) {
-    const next = new URLSearchParams(params);
-    if (value === '' || value === null) next.delete(name); else next.set(name, value);
-    next.delete('n');
-    setParams(next, { replace: true });
+    setParams(now => {
+      const next = new URLSearchParams(now);
+      if (value === '' || value === null) next.delete(name); else next.set(name, value);
+      next.delete('n');
+      return next;
+    }, { replace: true, preventScrollReset: true });
   }
 
   async function toggleFavorite(pet) {
@@ -53,19 +75,27 @@ export default function Pets() {
       navigate('/login', { state: { from: '/pets/' + pet.id, notice: 'Log in to save pets you like.' } });
       return;
     }
+    if (pending.current.has(pet.id)) return;   // a second tap while the first is being saved does nothing
+    pending.current.add(pet.id);
     try {
       const d = await api('/favorites/' + pet.id, { method: 'POST' });
-      setFavIds(d.saved ? [...favIds, pet.id] : favIds.filter(id => id !== pet.id));
+      setFavIds(ids => (d.saved ? [...ids.filter(id => id !== pet.id), pet.id] : ids.filter(id => id !== pet.id)));
       toast.show(d.message);
-    } catch (e) { toast.show(e.message, 'danger'); }
+    } catch (e) {
+      if (!e.expired) toast.show(e.message, 'danger');
+    } finally {
+      pending.current.delete(pet.id);
+    }
   }
 
-  if (!allPets) return <Loading />;
-
-  const cities = [...new Set(allPets.map(p => p.city).filter(Boolean))].sort();
-  const t = text.trim().toLowerCase();
-  let shown = allPets.filter(p =>
-    (!t || [p.name, p.breed, p.city].some(v => (v || '').toLowerCase().includes(t))) &&
+  const loading = !allPets && !petsError;
+  const pets = allPets || [];
+  const cities = [...new Set(pets.map(p => p.city).filter(Boolean))].sort();
+  const t = text.trim();
+  const words = searchWords(t);
+  const types = new Set(pets.map(p => (p.category?.name || '').toLowerCase()).filter(Boolean));
+  let shown = pets.filter(p =>
+    matchesSearch(p, words, types) &&
     (category === '' || p.category?.name === category) &&
     (city === '' || p.city === city) &&
     (gender === '' || p.gender === gender) &&
@@ -75,12 +105,23 @@ export default function Pets() {
   if (sort === 'old') shown = [...shown].sort((a, b) => a.id - b.id);
 
   const filtered = t || category || city || gender || sort !== 'new' || !onlyAvailable;
-  function clear() { setParams(new URLSearchParams(), { replace: true }); }
-  function more() {
-    const next = new URLSearchParams(params);
-    next.set('n', count + PAGE);
-    setParams(next, { replace: true });
+  function clear() {
+    clearTimeout(writeTimer.current);
+    writeTimer.current = null;
+    written.current = '';
+    setText('');
+    setParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
   }
+  function more() {
+    setParams(now => {
+      const next = new URLSearchParams(now);
+      next.set('n', count + PAGE);
+      return next;
+    }, { replace: true, preventScrollReset: true });
+  }
+
+  // what the visitor asked for, in words: "puppy" in Pune
+  const asked = [t && '“' + t + '”', category, gender, city && 'in ' + city].filter(Boolean).join(' ');
 
   return (
     <div className="container mt-4">
@@ -88,8 +129,9 @@ export default function Pets() {
 
       <div className="pf-filters row g-2 mb-3" role="search">
         <div className="col-12 col-md-4">
-          <input type="search" className="form-control" placeholder="Search name, breed or city" aria-label="Search by name, breed or city"
-            value={text} onChange={e => type(e.target.value)} />
+          <input type="search" className="form-control" placeholder="Search: dog, Pune, Labrador…" aria-label="Search by animal, name, breed or city"
+            enterKeyHint="search" autoComplete="off" value={text} onChange={e => type(e.target.value)} onBlur={leaveSearch}
+            onKeyDown={e => { if (e.key === 'Enter') { leaveSearch(); e.currentTarget.blur(); } }} />
         </div>
         <div className="col-6 col-md-2">
           <select className="form-select" aria-label="Animal type" value={category} onChange={e => set('category', e.target.value)}>
@@ -124,15 +166,22 @@ export default function Pets() {
           <label className="form-check-label small" htmlFor="av">Show only pets available now</label>
         </div>
         <div className="small text-muted" aria-live="polite">
-          {shown.length} pet{shown.length === 1 ? '' : 's'} found
+          {loading ? 'Loading pets…' : <>{shown.length} pet{shown.length === 1 ? '' : 's'} found</>}
           {filtered && <> · <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={clear}>Clear filters</button></>}
         </div>
       </div>
 
-      {shown.length === 0
+      {loading ? <CardSkeleton count={PAGE} />
+        : !allPets
         ? <div className="text-center py-5">
-          <Empty title="No pets match" text="Try another word or fewer filters." />
-          <button type="button" className="btn btn-outline-primary" onClick={clear}>Clear filters</button>
+          <Empty icon="📡" title="Could not load the pets" text={petsError.message} />
+          <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Try again</button>
+        </div>
+        : shown.length === 0
+        ? <div className="text-center py-5">
+          <Empty title={asked ? 'No pets match ' + asked : 'No pets match'}
+            text={filtered ? 'Clear the filters to see every pet, or try one simple word like "dog" or your city.' : 'No pets are listed right now. Please come back soon.'} />
+          {filtered && <button type="button" className="btn btn-primary" onClick={clear}>Clear filters</button>}
         </div>
         : <>
           <div className="row g-3">
