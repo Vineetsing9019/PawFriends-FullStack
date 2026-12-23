@@ -4,20 +4,30 @@ import { api, imageUrl, niceDate } from '../../api'
 import { useToast } from '../../toast'
 import Loading from '../../components/Loading'
 import Empty from '../../components/Empty'
+import ConfirmModal from '../../components/ConfirmModal'
+
+const NOTE_MAX = 300;
 
 // Pets listed by users, waiting for approval
 export default function AdminListings() {
   const [pets, setPets] = useState(null);
+  const [rejecting, setRejecting] = useState(null);   // the pet in the "Reject?" box
+  const [note, setNote] = useState('');
+  const [busyId, setBusyId] = useState(null);
   const toast = useToast();
   function load() { api('/admin/pets').then(l => setPets(l.filter(p => p.status === 'REVIEW'))).catch(() => setPets([])); }
   useEffect(load, []);
 
   async function decide(p, ok) {
+    if (busyId) return;
+    setBusyId(p.id);
     try {
-      await api('/admin/pets/' + p.id + (ok ? '/approve' : '/reject'), { method: 'PUT' });
-      toast.show(p.name + (ok ? ' is now live' : ' rejected'));
+      await api('/admin/pets/' + p.id + (ok ? '/approve' : '/reject'), { method: 'PUT', ...(ok ? {} : { body: { note: note.trim() } }) });
+      toast.show(p.name + (ok ? ' is now live' : ' rejected. The owner can see your reason.'));
+      setRejecting(null);
       load();
     } catch (e) { toast.show(e.message, 'danger'); }
+    finally { setBusyId(null); }
   }
 
   if (!pets) return <Loading />;
@@ -28,17 +38,25 @@ export default function AdminListings() {
         pets.map(p =>
           <div key={p.id} className="pf-box d-flex flex-wrap gap-3 align-items-center mb-3">
             <img src={imageUrl(p.imageUrl)} className="pf-thumb" alt="" />
-            <div className="flex-grow-1">
-              <b>{p.name}</b> · {p.breed} · {p.category?.name} · {p.city}<br />
+            <div className="flex-grow-1" style={{ minWidth: 200 }}>
+              <b>{p.name}</b> · {[p.breed, p.category?.name, p.city].filter(Boolean).join(' · ')}<br />
               <small className="text-muted">Listed by {p.postedByName} on {niceDate(p.createdAt)}</small>
               <p className="small mb-0 mt-1">{p.description}</p>
             </div>
             <div className="d-flex gap-2">
               <NavLink to={'/admin/pets/' + p.id + '/edit'} className="btn btn-outline-secondary btn-sm">Edit</NavLink>
-              <button className="btn btn-success btn-sm" onClick={() => decide(p, true)}>Approve</button>
-              <button className="btn btn-outline-danger btn-sm" onClick={() => decide(p, false)}>Reject</button>
+              <button className="btn btn-outline-success btn-sm" disabled={!!busyId} onClick={() => decide(p, true)}>{busyId === p.id && !rejecting ? 'Saving...' : 'Approve'}</button>
+              <button className="btn btn-outline-danger btn-sm" disabled={!!busyId} onClick={() => { setNote(''); setRejecting(p); }}>Reject</button>
             </div>
           </div>)}
+      <ConfirmModal show={!!rejecting} title={'Reject ' + (rejecting?.name || '') + '?'}
+        text="The listing stays hidden. The owner sees your reason and can edit and send it again."
+        confirmText={busyId ? 'Saving...' : 'Reject'} danger onConfirm={() => decide(rejecting, false)} onCancel={() => !busyId && setRejecting(null)}>
+        <label className="form-label small mb-1" htmlFor="pf-reject-note">Reason (optional)</label>
+        <textarea id="pf-reject-note" className="form-control" rows={3} maxLength={NOTE_MAX} placeholder="e.g. The photo is not clear. Please add a brighter photo."
+          value={note} onChange={e => setNote(e.target.value)} />
+        <small className="text-muted d-block text-end">{note.length}/{NOTE_MAX}</small>
+      </ConfirmModal>
     </>
   )
 }
