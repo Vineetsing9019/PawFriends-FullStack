@@ -51,8 +51,12 @@ public class Pet {
     // REVIEW    = a user listed it, waiting for the admin
     // AVAILABLE = can be adopted
     // ADOPTED   = has a new home
-    // REJECTED  = listing not accepted by the admin
+    // REJECTED  = listing not accepted by the admin (reason in reviewNote)
+    // WITHDRAWN = the owner took the listing down
     private String status = "AVAILABLE";
+
+    @Column(length = 300)
+    private String reviewNote;      // the admin's reason when a listing is REJECTED
 
     @ManyToOne
     @JoinColumn(name = "category_id")
@@ -82,6 +86,11 @@ public class Pet {
     // extra value sent to React: name of the user who listed the pet
     public String getPostedByName() {
         return postedBy == null ? null : postedBy.getName();
+    }
+
+    // id of the user who listed the pet (null = shelter pet). React: "my listing" = pet.postedById === user.id
+    public Integer getPostedById() {
+        return postedBy == null ? null : postedBy.getId();
     }
 
     public Pet() {
@@ -199,6 +208,14 @@ public class Pet {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getReviewNote() {
+        return reviewNote;
+    }
+
+    public void setReviewNote(String reviewNote) {
+        this.reviewNote = reviewNote;
     }
 
     public Category getCategory() {

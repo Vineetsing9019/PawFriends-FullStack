@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.pawfriends.dto.Forms.CategoryForm;
 import com.pawfriends.dto.Forms.DecisionForm;
 import com.pawfriends.dto.Forms.PetForm;
+import com.pawfriends.dto.Forms.VisitForm;
 import com.pawfriends.models.AdoptionRequest;
 import com.pawfriends.models.Category;
 import com.pawfriends.models.ContactMessage;
@@ -83,13 +84,13 @@ public class AdminController {
     @Operation(summary = "Approve a pet listed by a user")
     @PutMapping("/pets/{id}/approve")
     public Pet approveListing(@PathVariable Integer id) {
-        return petService.reviewListing(id, true);
+        return petService.reviewListing(id, true, null);
     }
 
-    @Operation(summary = "Reject a pet listed by a user")
+    @Operation(summary = "Reject a pet listed by a user (optional body {\"note\": reason}, saved as reviewNote)")
     @PutMapping("/pets/{id}/reject")
-    public Pet rejectListing(@PathVariable Integer id) {
-        return petService.reviewListing(id, false);
+    public Pet rejectListing(@PathVariable Integer id, @Valid @RequestBody(required = false) DecisionForm form) {
+        return petService.reviewListing(id, false, form == null ? null : form.note());
     }
 
     @Operation(summary = "Delete a pet")
@@ -107,7 +108,13 @@ public class AdminController {
         return adoptionService.allRequests(status);
     }
 
-    @Operation(summary = "Approve a request: pet becomes ADOPTED, other pending requests are rejected")
+    @Operation(summary = "Book or move a meet-and-greet (PENDING or VISIT -> VISIT); the pet stays AVAILABLE")
+    @PutMapping("/requests/{id}/visit")
+    public AdoptionRequest visit(@PathVariable Integer id, @Valid @RequestBody VisitForm form) {
+        return adoptionService.scheduleVisit(id, form.visitDate(), form.visitPlace(), form.note());
+    }
+
+    @Operation(summary = "Approve a request (PENDING or VISIT): pet becomes ADOPTED, other open requests are rejected")
     @PutMapping("/requests/{id}/approve")
     public AdoptionRequest approve(@PathVariable Integer id, @Valid @RequestBody(required = false) DecisionForm form) {
         return adoptionService.approve(id, form == null ? null : form.note());
@@ -144,8 +151,8 @@ public class AdminController {
     @Operation(summary = "Add a category")
     @PostMapping("/categories")
     public Category addCategory(@Valid @RequestBody CategoryForm form) {
-        if (categoryRepository.findByNameIgnoreCase(form.name()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This category already exists");
+        if (categoryRepository.findByNameIgnoreCase(form.name().trim()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This category already exists");
         }
         Category c = new Category();
         c.setName(form.name().trim());
@@ -159,6 +166,11 @@ public class AdminController {
     public Category updateCategory(@PathVariable Integer id, @Valid @RequestBody CategoryForm form) {
         Category c = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+        categoryRepository.findByNameIgnoreCase(form.name().trim()).ifPresent(other -> {
+            if (!other.getId().equals(id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Another category already has this name");
+            }
+        });
         c.setName(form.name().trim());
         c.setIcon(form.icon());
         c.setDescription(form.description());
