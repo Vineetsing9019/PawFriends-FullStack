@@ -13,14 +13,22 @@ export default function AdminMessages() {
   function load() { api('/admin/messages').then(setList).catch(() => setList([])); }
   useEffect(load, []);
 
-  async function seen(m) { await api('/admin/messages/' + m.id + '/seen', { method: 'PUT' }); load(); }
+  async function seen(m) {
+    try { await api('/admin/messages/' + m.id + '/seen', { method: 'PUT' }); load(); }
+    catch (e) { if (!e.expired) toast.show(e.message, 'danger'); }
+  }
+  // the subject is typed by a stranger: encode it, so "x&cc=someone@..." or "&body=..." cannot add
+  // people or text to the admin's reply
+  function replyLink(m) {
+    return 'mailto:' + encodeURIComponent(m.email || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Re: ' + (m.subject || ''));
+  }
   const [ask, setAsk] = useState(null);   // the row waiting for "Yes, delete"
   const [busy, setBusy] = useState(false);
   async function remove() {
     if (busy) return;
     setBusy(true);
     try { await api('/admin/messages/' + ask.id, { method: 'DELETE' }); toast.show('Deleted'); load(); }
-    catch (e) { toast.show(e.message); }
+    catch (e) { if (!e.expired) toast.show(e.message, 'danger'); }
     finally { setBusy(false); setAsk(null); }
   }
 
@@ -32,16 +40,16 @@ export default function AdminMessages() {
         list.map(m =>
           <div key={m.id} className={'pf-box mb-3 ' + (m.seen ? '' : 'border border-primary')}>
             <div className="d-flex justify-content-between flex-wrap gap-2">
-              <div className="text-break"><b>{m.subject}</b> {!m.seen && <span className="badge text-bg-primary">New</span>}<br /><small className="text-muted">{m.name} · <a href={'mailto:' + m.email + '?subject=Re: ' + m.subject}>{m.email}</a> · {niceDateTime(m.createdAt)}</small></div>
+              <div className="text-break"><b>{m.subject}</b> {!m.seen && <span className="badge text-bg-primary">New</span>}<br /><small className="text-muted">{m.name} · <a href={replyLink(m)}>{m.email}</a> · {niceDateTime(m.createdAt)}</small></div>
               <div className="d-flex flex-wrap gap-2">
-                <a className="btn btn-outline-primary btn-sm" href={'mailto:' + m.email + '?subject=Re: ' + m.subject}>Reply</a>
+                <a className="btn btn-outline-primary btn-sm" href={replyLink(m)}>Reply</a>
                 {!m.seen && <button className="btn btn-outline-secondary btn-sm" onClick={() => seen(m)}>Mark read</button>}
                 <button className="btn btn-outline-danger btn-sm" onClick={() => setAsk(m)}>Delete</button>
               </div>
             </div>
             <p className="mt-2 mb-0 text-break">{m.message}</p>
           </div>)}
-      <ConfirmModal show={!!ask} title="Delete this message?" text="This cannot be undone." confirmText={busy ? 'Deleting...' : 'Delete'} danger onConfirm={remove} onCancel={() => !busy && setAsk(null)} />
+      <ConfirmModal show={!!ask} title="Delete this message?" text="This cannot be undone." confirmText={busy ? 'Deleting...' : 'Delete'} busy={busy} danger onConfirm={remove} onCancel={() => !busy && setAsk(null)} />
     </>
   )
 }

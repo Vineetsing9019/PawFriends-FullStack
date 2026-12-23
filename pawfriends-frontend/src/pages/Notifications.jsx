@@ -6,6 +6,7 @@ import Loading from '../components/Loading'
 import ConfirmModal from '../components/ConfirmModal'
 import { useToast } from '../toast'
 import Empty from '../components/Empty'
+import '../components/flow/flow.css'
 
 // Tell the bell in the top bar that everything is read now
 function tellBell() { window.dispatchEvent(new Event('pf-notif-read')); }
@@ -48,7 +49,7 @@ export default function Notifications() {
       setList([]);
       tellBell();
       toast.show('Notifications cleared');
-    } catch (e) { toast.show(e.message || 'Could not clear. Please try again.', 'danger'); }
+    } catch (e) { if (!e.expired) toast.show(e.message || 'Could not clear. Please try again.', 'danger'); }
     finally { setBusy(false); setAsk(false); }
   }
 
@@ -60,13 +61,13 @@ export default function Notifications() {
   ].filter(g => g.items.length);
 
   return (
-    <div className="container">
+    <div className="container pf-flow pf-toast-room">
       <PageTitle title="Notifications" text={unseen ? unseen + ' new' : 'You are all caught up.'}>
         <div className="d-flex gap-2">
           {unseen > 0 && <button className="btn btn-outline-primary btn-sm" onClick={markAll} disabled={busy}>{busy ? 'Marking...' : 'Mark all read'}</button>}
           {list.length > 0 && <button className="btn btn-outline-secondary btn-sm" onClick={() => setAsk(true)} disabled={busy}>Clear all</button>}
         </div>
-        <ConfirmModal show={ask} title="Clear all notifications?" text="They will be removed for good." confirmText={busy ? 'Clearing...' : 'Clear all'} danger onConfirm={clearAll} onCancel={() => !busy && setAsk(false)} />
+        <ConfirmModal show={ask} title="Clear all notifications?" text="They will be removed for good." confirmText={busy ? 'Clearing...' : 'Clear all'} busy={busy} danger onConfirm={clearAll} onCancel={() => !busy && setAsk(false)} />
       </PageTitle>
       {list.length === 0 ? <Empty icon="🔔" title="Nothing yet" text="We will tell you here when the shelter answers your requests." /> :
         groups.map(g =>
