@@ -23,10 +23,12 @@ There are no payments anywhere: adoption is always free.
 | Admin | vineet@gmail.com | Vineet@123 |
 | User | amit@gmail.com | Amit@123 |
 
+Or just tap **Try as User** / **Try as Admin** on the login page.
+
 Notes about the online demo:
-- It runs on free hosting. The first visit after a quiet time takes **about 1 minute** while the server wakes up.
+- It runs on free hosting. The first visit after a quiet time can take **2 to 3 minutes** while the server wakes up (the site shows a countdown).
 - If the API is asleep or paused, the website still shows the pets from a copy saved at build time (`public/snapshot.json`), but logging in and sending requests need the API. To try everything, run it on your PC ([local](#how-to-run) or [Docker](#option-b-docker-compose)).
-- The free host blocks email, so in the online demo the **OTP code is shown on the screen** when you register. When you run the app on your own PC with a Gmail set up, the code goes to the real inbox.
+- The free host blocks email, so in the online demo the **OTP code is shown on the screen** when you register. Password reset is switched off there, and the demo accounts' passwords cannot be changed, so nobody can lock others out. When you run the app on your own PC with a Gmail set up, the code goes to the real inbox.
 - The online demo uses an in-memory database with the same sample data. It resets whenever the server restarts.
 - How it is hosted: the React site is on **GitHub Pages** (built by `.github/workflows/pages.yml`), and the Spring Boot API runs on **Render** (`render.yaml`, `pawfriends-backend/Dockerfile`, profile `demo`).
 
@@ -70,17 +72,17 @@ Notes about the online demo:
 - **Register with real email OTP**: a 6-digit code is sent to the inbox
 - **Forgot password**: a reset code is sent by email
 - Adoption request form (reason, home type, experience, phone, address)
-- **My Requests** with a tracking timeline (Sent → Checking → Decision) and a cancel option
+- **My Requests** with a tracking timeline (Sent → Checking → Visit → Decision), an "Add to Google Calendar" link for the visit and a cancel option
 - Favourites (heart button), notifications (bell with count), personal dashboard
-- Edit profile and change password
-- **Rehome a pet**: list your own pet with a photo upload (the admin checks it first)
+- Edit profile and change password (changing it logs out every other device)
+- **Rehome a pet**: list your own pet with a photo upload (the admin checks it first). You can **edit or remove your own listing**, and you are told when someone asks for your pet
 - Write a happy story after adopting
 
 ### For the admin
 - Dashboard with counts and a "pets by type" chart
 - Add, edit and delete pets with a photo upload
 - Approve or reject listings from users
-- Approve or reject adoption requests with a note
+- **Plan a visit** (date and place) before the decision, then approve or reject adoption requests with a note
 - Block or unblock users
 - Manage categories, contact messages and stories
 
@@ -349,23 +351,25 @@ All endpoints start with `/api`.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST auth/register`, `auth/verify-email`, `auth/resend-code`, `auth/login`, `auth/forgot-password`, `auth/reset-password` |
+| Auth | `POST auth/register`, `auth/verify-email`, `auth/resend-code`, `auth/login`, `auth/forgot-password`, `auth/reset-password`, `auth/logout-all` |
 | Profile | `GET/PUT me`, `PUT me/password` |
-| Pets | `GET pets`, `pets/{id}`, `pets/adopted`, `pets/mine`, `POST pets`, `POST upload`, `GET categories`, `stats` |
+| Pets | `GET pets`, `pets/{id}`, `pets/adopted`, `pets/mine`, `POST pets`, `PUT pets/{id}/mine`, `PUT pets/{id}/withdraw`, `POST upload`, `GET categories`, `stats` |
 | Requests | `POST requests`, `GET requests/my`, `requests/{id}`, `PUT requests/{id}/cancel` |
 | Favourites | `GET favorites`, `favorites/ids`, `POST favorites/{petId}` |
 | Others | `GET/POST stories`, `GET notifications`, `notifications/count`, `PUT notifications/seen`, `POST contact` |
-| Admin | `GET/POST admin/pets`, `PUT/DELETE admin/pets/{id}`, `PUT admin/pets/{id}/approve`, `/reject`, `GET admin/requests`, `PUT admin/requests/{id}/approve`, `/reject`, `GET admin/users`, `PUT admin/users/{id}/toggle-active`, `POST/PUT admin/categories`, `GET admin/messages`, `PUT admin/messages/{id}/seen`, `DELETE admin/messages/{id}`, `DELETE admin/stories/{id}` |
+| Admin | `GET/POST admin/pets`, `PUT/DELETE admin/pets/{id}`, `PUT admin/pets/{id}/approve`, `/reject`, `GET admin/requests`, `PUT admin/requests/{id}/visit`, `/approve`, `/reject`, `GET admin/users`, `PUT admin/users/{id}/toggle-active`, `POST/PUT admin/categories`, `GET admin/messages`, `PUT admin/messages/{id}/seen`, `DELETE admin/messages/{id}`, `DELETE admin/stories/{id}` |
 
 ---
 
 ## Business rules
 
-- Many users can request the same available pet, but one user cannot request the same pet twice.
-- A user can have at most **3 pending requests** at a time.
+- Many users can request the same available pet, but one user cannot request the same pet twice, cannot ask again after a rejection, and cannot request their own listing.
+- A user can have at most **3 open requests** (pending or visit booked) at a time.
 - When the admin **approves** one request, the pet moves to **Adopted** and the other pending requests for that pet are **rejected automatically**. Everyone gets a notification and an email.
 - A pet listed by a user starts as **Review** and is shown only after the admin approves it.
-- Pet status: `REVIEW → AVAILABLE → ADOPTED` (or `REJECTED`).
+- Pet status: `REVIEW → AVAILABLE → ADOPTED` (or `REJECTED`, or `WITHDRAWN` by its owner). Review, rejected and withdrawn pets are hidden from everyone except the owner and the admin.
+- Request status: `PENDING → VISIT → APPROVED` (or `REJECTED` / `CANCELLED`). The pet stays available until the admin approves.
+- An adopted pet cannot be deleted, so its adoption history is kept.
 - OTP: 6 digits, valid for **10 minutes**, a new code only after **60 seconds**, at most **5 wrong tries**.
 
 ---
@@ -392,7 +396,7 @@ Every form is checked **twice**: in the browser (React Hook Form, rules in `pawf
 | Contact subject / message | 3 to 100 / 10 to 1000 characters | |
 | Photo upload | JPG, PNG or WEBP only, max 5 MB | a PDF file |
 
-A wrong value returns **400** with one clear message, for example `{"message": "City: use only letters (2 to 30)"}`.
+A wrong value returns **400** with a clear message and every field error, for example `{"message": "City: use only letters (2 to 30)", "errors": {"city": "City: use only letters (2 to 30)"}}`.
 
 ## Security
 
@@ -400,6 +404,9 @@ A wrong value returns **400** with one clear message, for example `{"message": "
 - Login returns a **JWT token** (valid 24 hours). A filter checks it on every request.
 - Role-based access: `/api/admin/**` is for `ROLE_ADMIN` only (others get **403**; no token gets **401**).
 - The email must be verified with the OTP before the first login. Blocked users cannot log in.
+- Login, OTP codes and the contact form are **rate limited** (too many tries returns **429**).
+- Changing or resetting the password, or "log out everywhere", makes every old token invalid.
+- The signing key is never in the code: it comes from `JWT_SECRET`.
 - CORS allows only the React app's address.
 - Every form is validated on both sides: React Hook Form in the browser and Jakarta Validation on the server.
 - One error handler (`@RestControllerAdvice`) returns clear messages to the React app.
