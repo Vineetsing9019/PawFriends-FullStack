@@ -40,7 +40,7 @@ export default function RequestDetails() {
   const [error, setError] = useState('');
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
-  useTabTitle(r ? 'Request for ' + r.pet.name : 'My request');
+  useTabTitle(r ? 'Request for ' + r.pet.name : error ? 'Request not found' : 'My request');
 
   useEffect(() => { api('/requests/' + id).then(setR).catch(e => setError(e.message)); }, [id]);
 

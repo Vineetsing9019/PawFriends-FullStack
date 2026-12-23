@@ -37,7 +37,7 @@ export default function AdminRequestDetails() {
   const [visit, setVisit] = useState({ date: '', place: '' });
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
-  useTabTitle(r ? 'Request #' + r.id + ' for ' + r.pet.name : 'Request');
+  useTabTitle(r ? 'Request #' + r.id + ' for ' + r.pet.name : r === null ? 'Request not found' : 'Request');
 
   useEffect(() => {
     setR(undefined);

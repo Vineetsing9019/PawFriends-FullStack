@@ -18,7 +18,7 @@ export default function PetDetails() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [myRequest, setMyRequest] = useState(null);
-  useTabTitle(pet ? pet.name + (pet.breed ? ', ' + pet.breed : '') + ' for adoption' : 'Pet');
+  useTabTitle(pet ? pet.name + (pet.breed ? ', ' + pet.breed : '') + ' for adoption' : error ? 'Pet not found' : 'Pet');
 
   useEffect(() => {
     api('/pets/' + id).then(setPet).catch(e => setError(e.message));
