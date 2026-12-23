@@ -229,20 +229,25 @@ public class PetService {
 
     // numbers for the home page and the admin dashboard
     public Map<String, Object> stats() {
+        // three grouped queries in place of one count per status and per category
+        Map<String, Long> pets = new HashMap<>();
+        for (Object[] row : petRepository.countPerStatus()) pets.put((String) row[0], (Long) row[1]);
+        Map<String, Long> requests = new HashMap<>();
+        for (Object[] row : adoptionRequestRepository.countPerStatus()) requests.put((String) row[0], (Long) row[1]);
+
         Map<String, Object> m = new HashMap<>();
-        m.put("pets", petRepository.countByStatus("AVAILABLE") + petRepository.countByStatus("ADOPTED"));   // only pets the public can see
-        m.put("available", petRepository.countByStatus("AVAILABLE"));
-        m.put("adopted", petRepository.countByStatus("ADOPTED"));
-        m.put("review", petRepository.countByStatus("REVIEW"));
-        m.put("pendingRequests", adoptionRequestRepository.countByStatus("PENDING"));
-        m.put("visitRequests", adoptionRequestRepository.countByStatus("VISIT"));
-        m.put("approvedRequests", adoptionRequestRepository.countByStatus("APPROVED"));
+        long available = pets.getOrDefault("AVAILABLE", 0L);
+        long adopted = pets.getOrDefault("ADOPTED", 0L);
+        m.put("pets", available + adopted);   // only pets the public can see
+        m.put("available", available);
+        m.put("adopted", adopted);
+        m.put("review", pets.getOrDefault("REVIEW", 0L));
+        m.put("pendingRequests", requests.getOrDefault("PENDING", 0L));
+        m.put("visitRequests", requests.getOrDefault("VISIT", 0L));
+        m.put("approvedRequests", requests.getOrDefault("APPROVED", 0L));
         m.put("stories", storyRepository.count());
-        Map<String, Long> perCategory = new HashMap<>();
-        for (Category c : categoryRepository.findAll()) {
-            long n = petRepository.countByCategory(c);
-            if (n > 0) perCategory.put(c.getName(), n);   // hide types with no pets yet
-        }
+        Map<String, Long> perCategory = new HashMap<>();   // same pets as "pets" above, so the chart adds up to the total
+        for (Object[] row : petRepository.countVisiblePerCategory()) perCategory.put((String) row[0], (Long) row[1]);
         m.put("perCategory", perCategory);
         return m;
     }

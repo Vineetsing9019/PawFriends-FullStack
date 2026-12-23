@@ -8,11 +8,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
 // Table: notification (the bell icon messages)
 @Entity
+// indexes: the columns the lists and counts filter on
+@Table(name = "notification", indexes = {
+        @Index(name = "idx_notification_user_seen", columnList = "user_id, seen") })
 public class Notification {
 
     @Id

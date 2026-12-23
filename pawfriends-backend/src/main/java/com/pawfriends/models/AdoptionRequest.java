@@ -7,11 +7,18 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
 // Table: adoption_request (one row = one person asking for one pet)
 @Entity
+// indexes: the columns the lists and counts filter on
+@Table(name = "adoption_request", indexes = {
+        @Index(name = "idx_request_status", columnList = "status"),
+        @Index(name = "idx_request_pet_status", columnList = "pet_id, status"),
+        @Index(name = "idx_request_user", columnList = "user_id") })
 public class AdoptionRequest {
 
     @Id

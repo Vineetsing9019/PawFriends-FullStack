@@ -6,9 +6,14 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 
 // Table: otp_code (the 6-digit codes sent by email)
 @Entity
+// indexes: the columns the lists and counts filter on
+@Table(name = "otp_code", indexes = {
+        @Index(name = "idx_otp_email_purpose", columnList = "email, purpose") })
 public class OtpCode {
 
     @Id

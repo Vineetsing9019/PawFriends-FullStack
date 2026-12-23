@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.pawfriends.models.Notification;
 import com.pawfriends.models.User;
@@ -37,16 +38,21 @@ public class NotificationService {
     }
 
     public List<Notification> myNotifications(User user) {
-        return notificationRepository.findByUserOrderByIdDesc(user);
+        return notificationRepository.findTop100ByUserOrderByIdDesc(user);
     }
 
     public long unseenCount(User user) {
         return notificationRepository.countByUserAndSeenFalse(user);
     }
 
+    @Transactional
     public void markAllSeen(User user) {
-        List<Notification> list = notificationRepository.findByUserOrderByIdDesc(user);
-        list.forEach(n -> n.setSeen(true));
-        notificationRepository.saveAll(list);
+        notificationRepository.markAllSeen(user);
+    }
+
+    // "Clear all" on the bell page
+    @Transactional
+    public void clearAll(User user) {
+        notificationRepository.deleteAllOf(user);
     }
 }

@@ -259,8 +259,8 @@ cd pawfriends-backend
 **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request:
 back end build + tests (Java 17), front end build (Node 22), and a Docker Compose job that builds the images, starts MySQL + API + site and checks that they answer.
 
-**Postman:** [`docs/postman/PawFriends.postman_collection.json`](docs/postman/PawFriends.postman_collection.json) has 20 requests with tests
-(login saves `{{token}}`, register + OTP, validation errors, 401/403 rules). Import it in Postman, or run it with the Postman CLI while the API is running:
+**Postman:** [`docs/postman/PawFriends.postman_collection.json`](docs/postman/PawFriends.postman_collection.json) has 38 requests with 59 checks
+(login saves `{{token}}`, register + OTP, my listings, favourites, contact, visit step, log out everywhere, validation errors, 401/403 rules). Import it in Postman, or run it with the Postman CLI while the API is running:
 
 ```bash
 postman collection run docs/postman/PawFriends.postman_collection.json --env-var baseUrl=http://localhost:8085
@@ -356,7 +356,7 @@ All endpoints start with `/api`.
 | Pets | `GET pets`, `pets/{id}`, `pets/adopted`, `pets/mine`, `POST pets`, `PUT pets/{id}/mine`, `PUT pets/{id}/withdraw`, `POST upload`, `GET categories`, `stats` |
 | Requests | `POST requests`, `GET requests/my`, `requests/{id}`, `PUT requests/{id}/cancel` |
 | Favourites | `GET favorites`, `favorites/ids`, `POST favorites/{petId}` |
-| Others | `GET/POST stories`, `GET notifications`, `notifications/count`, `PUT notifications/seen`, `POST contact` |
+| Others | `GET/POST stories`, `GET/DELETE notifications`, `notifications/count`, `PUT notifications/seen`, `POST contact` |
 | Admin | `GET/POST admin/pets`, `PUT/DELETE admin/pets/{id}`, `PUT admin/pets/{id}/approve`, `/reject`, `GET admin/requests`, `PUT admin/requests/{id}/visit`, `/approve`, `/reject`, `GET admin/users`, `PUT admin/users/{id}/toggle-active`, `POST/PUT admin/categories`, `GET admin/messages`, `PUT admin/messages/{id}/seen`, `DELETE admin/messages/{id}`, `DELETE admin/stories/{id}` |
 
 ---

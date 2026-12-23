@@ -29,6 +29,14 @@ public interface PetRepository extends JpaRepository<Pet, Integer> {
 
     long countByCategory(Category category);
 
+    // [status, count] for the dashboard: one query instead of one per status
+    @Query("select p.status, count(p) from Pet p group by p.status")
+    List<Object[]> countPerStatus();
+
+    // [category name, count] of the pets people can see (available or adopted)
+    @Query("select p.category.name, count(p) from Pet p where p.status in ('AVAILABLE', 'ADOPTED') group by p.category.name")
+    List<Object[]> countVisiblePerCategory();
+
     // reads the pet and locks its row until the transaction ends, so two admins
     // approving two requests for the same pet at the same moment cannot both win
     @Lock(LockModeType.PESSIMISTIC_WRITE)

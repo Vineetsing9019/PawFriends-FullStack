@@ -10,12 +10,18 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Transient;
 
 // Table: pet (one row = one animal)
 @Entity
+// indexes: the columns the lists and counts filter on
+@Table(name = "pet", indexes = {
+        @Index(name = "idx_pet_status", columnList = "status"),
+        @Index(name = "idx_pet_posted_by", columnList = "posted_by") })
 public class Pet {
 
     @Id

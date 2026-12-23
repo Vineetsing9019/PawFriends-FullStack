@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -135,5 +136,12 @@ public class AdoptionController {
     public Map<String, String> markSeen(Principal p) {
         notificationService.markAllSeen(me(p));
         return Map.of("message", "ok");
+    }
+
+    @Operation(summary = "Clear all my notifications")
+    @DeleteMapping("/notifications")
+    public Map<String, String> clearNotifications(Principal p) {
+        notificationService.clearAll(me(p));
+        return Map.of("message", "Notifications cleared");
     }
 }

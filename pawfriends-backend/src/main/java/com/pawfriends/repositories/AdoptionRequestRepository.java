@@ -35,6 +35,10 @@ public interface AdoptionRequestRepository extends JpaRepository<AdoptionRequest
 
     long countByStatus(String status);
 
+    // [status, count] for the dashboard
+    @Query("select r.status, count(r) from AdoptionRequest r group by r.status")
+    List<Object[]> countPerStatus();
+
     long countByUserAndStatusIn(User user, Collection<String> statuses);
 
     // [petId, count] for every pet with open (PENDING or VISIT) requests, for the "Requested by 2" tag
