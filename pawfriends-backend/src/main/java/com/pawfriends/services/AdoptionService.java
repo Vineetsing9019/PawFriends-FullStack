@@ -6,8 +6,11 @@ import static com.pawfriends.services.EmailService.esc;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -21,13 +24,21 @@ import com.pawfriends.models.Pet;
 import com.pawfriends.models.User;
 import com.pawfriends.repositories.AdoptionRequestRepository;
 import com.pawfriends.repositories.PetRepository;
+import com.pawfriends.repositories.UserRepository;
 
 // Request a pet, cancel, and the admin's visit / approve / reject.
 // Request status: PENDING -> VISIT (meet-and-greet booked, optional) -> APPROVED, or REJECTED / CANCELLED.
+//
+// Two people doing things at the same moment (two admins, a double tap, an owner and an admin):
+// every method that changes something first LOCKS the rows it is about to change, always in the
+// same order: the person (only when sending a request) -> the pet -> the request. The second caller
+// waits for the first to finish, then reads the new state and gets a clear "already ..." message.
 @Service
 public class AdoptionService {
 
     private static final DateTimeFormatter VISIT_TIME = DateTimeFormatter.ofPattern("EEE d MMM yyyy, h:mm a", Locale.ENGLISH);
+
+    public static final String BLOCKED_NOTE = "This account was blocked";
 
     @Autowired
     private AdoptionRequestRepository requestRepository;
@@ -36,7 +47,7 @@ public class AdoptionService {
     private PetRepository petRepository;
 
     @Autowired
-    private PetService petService;
+    private UserRepository userRepository;
 
     @Autowired
     private EmailService emailService;
@@ -45,8 +56,14 @@ public class AdoptionService {
     private NotificationService notificationService;
 
     @Transactional
-    public AdoptionRequest sendRequest(AdoptionForm form, User user) {
-        Pet pet = petService.getPet(form.petId());
+    public AdoptionRequest sendRequest(AdoptionForm form, User caller) {
+        // lock the person: a double tap (or two phones) is handled one request after the other,
+        // so "already requested" and "at most 3" below cannot both be passed at once
+        User user = userRepository.lockById(caller.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in first"));
+        // lock the pet: it cannot be adopted or taken down while this request is being saved
+        Pet pet = petRepository.lockById(form.petId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found"));
 
         if (PetService.isOwner(pet, user)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This is your own listing");
@@ -86,13 +103,14 @@ public class AdoptionService {
         notificationService.notify(user, "Your request for " + pet.getName() + " was sent. We will reply soon.", "/my-requests/" + r.getId());
         notificationService.notifyAdmins(user.getName() + " wants to adopt " + pet.getName(), "/admin/requests/" + r.getId());
 
-        // a pet listed by a user: tell the owner too (no contact details until the shelter approves)
+        // a pet listed by a user: tell the owner too (first name and city only, no contact details until the shelter approves)
         User owner = pet.getPostedBy();
         if (owner != null) {
-            notificationService.notify(owner, user.getName() + " from " + user.getCity() + " asked to adopt " + pet.getName()
+            String who = User.firstName(user.getName());
+            notificationService.notify(owner, who + " from " + user.getCity() + " asked to adopt " + pet.getName()
                     + ". The shelter will check the request.", "/my-pets");
             emailService.sendToUser(owner, "Someone wants to adopt " + pet.getName(), "New adoption request",
-                    "<p>Hi " + esc(owner.getName()) + ", <b>" + esc(user.getName()) + "</b> from " + esc(user.getCity())
+                    "<p>Hi " + esc(owner.getName()) + ", <b>" + esc(who) + "</b> from " + esc(user.getCity())
                     + " asked to adopt <b>" + esc(pet.getName()) + "</b>.</p>"
                     + "<p>The shelter checks every request. We will tell you when " + esc(pet.getName()) + " is adopted.</p>"
                     + "<p><a href='" + emailService.link("/my-pets") + "'>Open My Pets</a></p>");
@@ -114,19 +132,93 @@ public class AdoptionService {
 
     @Transactional
     public AdoptionRequest cancel(Integer id, User user) {
-        AdoptionRequest r = myRequest(id, user);
+        AdoptionRequest r = locked(id);
+        if (!r.getUser().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is not your request");
+        }
         if (!OPEN.contains(r.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a pending request can be cancelled");
         }
+        Pet pet = r.getPet();
         r.setStatus("CANCELLED");
         r.setDecisionDate(LocalDateTime.now());
-        notificationService.notify(user, "You cancelled your request for " + r.getPet().getName() + ".", "/my-requests/" + r.getId());
+        notificationService.notify(user, "You cancelled your request for " + pet.getName() + ".", "/my-requests/" + r.getId());
+
+        // a pet listed by a user: the owner was told about the request, so they are told it is gone too
+        User owner = pet.getPostedBy();
+        if (owner != null) {
+            String who = User.firstName(r.getUser().getName());
+            notificationService.notify(owner, who + " cancelled their request for " + pet.getName() + ".", "/my-pets");
+            emailService.sendToUser(owner, "A request for " + pet.getName() + " was cancelled", "Request cancelled",
+                    "<p>Hi " + esc(owner.getName()) + ", <b>" + esc(who) + "</b> cancelled their request to adopt <b>"
+                    + esc(pet.getName()) + "</b>.</p><p>" + esc(pet.getName()) + " stays listed, and other people can still ask.</p>"
+                    + "<p><a href='" + emailService.link("/my-pets") + "'>Open My Pets</a></p>");
+        }
         return requestRepository.save(r);
     }
 
+    // ADMIN list. Booked visits come in visit order (the next visit first), the rest newest first.
     public List<AdoptionRequest> allRequests(String status) {
-        return status == null || status.isBlank() ? requestRepository.findAllByOrderByIdDesc()
+        if (status == null || status.isBlank()) {
+            return requestRepository.findAllByOrderByIdDesc();
+        }
+        return "VISIT".equals(status) ? requestRepository.findByStatusOrderByVisitDateAscIdAsc(status)
                 : requestRepository.findByStatusOrderByIdDesc(status);
+    }
+
+    // ADMIN: one request (GET /api/admin/requests/{id})
+    public AdoptionRequest adminRequest(Integer id) {
+        return get(id);
+    }
+
+    // booked visits that are still to come (admin dashboard)
+    public long upcomingVisits() {
+        return requestRepository.countByStatusAndVisitDateAfter("VISIT", LocalDateTime.now());
+    }
+
+    // OWNER (or admin): who asked for my pet. First name and city only: no phone, address or message before approval.
+    public List<Map<String, Object>> requestsForPet(Integer petId, User viewer) {
+        Pet pet = ownedOrAdmin(petId, viewer);
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (AdoptionRequest r : requestRepository.findByPetOrderByIdDesc(pet)) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", r.getId());
+            m.put("userName", User.firstName(r.getUser().getName()));
+            m.put("userCity", r.getUser().getCity());
+            m.put("status", r.getStatus());
+            m.put("requestDate", r.getRequestDate());
+            m.put("visitDate", r.getVisitDate());
+            m.put("visitPlace", r.getVisitPlace());
+            list.add(m);
+        }
+        return list;
+    }
+
+    // OWNER (or admin), after the adoption: who to call for the hand-over. 404 for anyone else and before the adoption.
+    public Map<String, Object> adopterOf(Integer petId, User viewer) {
+        Pet pet = ownedOrAdmin(petId, viewer);
+        if (!"ADOPTED".equals(pet.getStatus()) || pet.getAdoptedBy() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found");
+        }
+        User adopter = pet.getAdoptedBy();
+        // the phone typed in the adoption form (it may be newer than the one in the profile)
+        String phone = requestRepository.findFirstByPetAndStatusOrderByIdDesc(pet, "APPROVED")
+                .map(AdoptionRequest::getPhone).orElse(adopter.getPhone());
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", pet.getAdoptedByFullName() == null ? adopter.getName() : pet.getAdoptedByFullName());
+        m.put("phone", phone);
+        m.put("city", pet.getAdoptedByCity());
+        m.put("adoptedDate", pet.getAdoptedDate());
+        return m;
+    }
+
+    private Pet ownedOrAdmin(Integer petId, User viewer) {
+        Pet pet = petRepository.findById(petId).orElse(null);
+        boolean admin = viewer != null && "ROLE_ADMIN".equals(viewer.getRole());
+        if (pet == null || !(admin || PetService.isOwner(pet, viewer))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found");      // same answer as "no such pet"
+        }
+        return pet;
     }
 
     // ADMIN books (or moves) a meet-and-greet. The pet stays AVAILABLE.
@@ -137,6 +229,8 @@ public class AdoptionService {
         if (!"AVAILABLE".equals(pet.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, pet.getName() + " is not available any more");
         }
+        User adopter = r.getUser();
+        refuseBlocked(adopter);
         boolean moved = "VISIT".equals(r.getStatus());
         r.setStatus("VISIT");
         r.setVisitDate(visitDate);
@@ -146,7 +240,6 @@ public class AdoptionService {
         }
         requestRepository.save(r);
 
-        User adopter = r.getUser();
         String when = visitDate.format(VISIT_TIME);
         notificationService.notify(adopter, (moved ? "Your visit to meet " + pet.getName() + " moved to " : "Visit booked: meet " + pet.getName() + " on ")
                 + when + " at " + r.getVisitPlace() + ".", "/my-requests/" + r.getId());
@@ -156,19 +249,35 @@ public class AdoptionService {
                 + (note != null && !note.isBlank() ? "<p>Message from the shelter: " + esc(note) + "</p>" : "")
                 + "<p>After the visit the shelter will give you its answer.</p>"
                 + "<p><a href='" + emailService.link("/my-requests/" + r.getId()) + "'>See your request</a></p>");
+
+        // a pet listed by a user lives with that family: they must know that someone is coming, when and where
+        User owner = pet.getPostedBy();
+        if (owner != null) {
+            String who = User.firstName(adopter.getName());
+            notificationService.notify(owner, (moved ? "Visit moved: " : "Visit booked: ") + who + " from " + adopter.getCity()
+                    + " will meet " + pet.getName() + " on " + when + " at " + r.getVisitPlace() + ".", "/my-pets");
+            emailService.sendToUser(owner, (moved ? "New visit time for " : "A visit is booked for ") + pet.getName(),
+                    moved ? "Visit moved" : "Visit booked",
+                    "<p>Hi " + esc(owner.getName()) + ", the shelter booked a visit: <b>" + esc(who) + "</b> from "
+                    + esc(adopter.getCity()) + " will meet <b>" + esc(pet.getName()) + "</b>.</p>"
+                    + "<p><b>When:</b> " + esc(when) + "<br><b>Where:</b> " + esc(r.getVisitPlace()) + "</p>"
+                    + "<p>If the time or place does not suit you, please tell the shelter from the Contact page.</p>"
+                    + "<p><a href='" + emailService.link("/my-pets") + "'>Open My Pets</a></p>");
+        }
         return r;
     }
 
     @Transactional
     public AdoptionRequest approve(Integer id, String note) {
+        // open() locks the pet row and then the request row: two approvals for the same pet,
+        // or an approve and a reject of the same request, cannot both pass
         AdoptionRequest r = open(id);
-        // lock the pet row: two approvals for the same pet at once cannot both pass
-        Pet pet = petRepository.lockById(r.getPet().getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found"));
+        Pet pet = r.getPet();
         if (!"AVAILABLE".equals(pet.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, pet.getName() + " is not available any more");
         }
         User adopter = r.getUser();
+        refuseBlocked(adopter);
 
         r.setStatus("APPROVED");
         r.setAdminNote(note);
@@ -233,14 +342,58 @@ public class AdoptionService {
         return r;
     }
 
+    // ADMIN blocks or unblocks a person. Blocking also closes their open requests, so no pet can be handed to them.
+    @Transactional
+    public User toggleActive(Integer userId) {
+        User u = userRepository.lockById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if ("ROLE_ADMIN".equals(u.getRole())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An admin cannot be blocked");
+        }
+        u.setActive(!u.isActive());
+        u = userRepository.save(u);
+        if (u.isActive()) {
+            return u;
+        }
+        for (Object[] ids : requestRepository.openIdsOf(u)) {
+            petRepository.lockById((Integer) ids[1]);
+            AdoptionRequest r = requestRepository.lockById((Integer) ids[0]).orElse(null);
+            if (r == null || !OPEN.contains(r.getStatus())) continue;       // decided a moment ago by someone else
+            r.setStatus("REJECTED");
+            r.setAdminNote(BLOCKED_NOTE);
+            r.setDecisionDate(LocalDateTime.now());
+            requestRepository.save(r);
+            notificationService.notify(u, "Your request for " + r.getPet().getName() + " was closed.", "/my-requests/" + r.getId());
+        }
+        return u;
+    }
+
+    private static void refuseBlocked(User adopter) {
+        if (!adopter.isActive()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    User.firstName(adopter.getName()) + "'s account is blocked. Reject this request, or unblock the account first.");
+        }
+    }
+
     private AdoptionRequest get(Integer id) {
         return requestRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found"));
     }
 
+    // Reads a request for changing it: locks its pet first, then the request itself, and only then reads it.
+    // (The pet id comes from a small query, so the locked read is the first one and always shows the newest status.)
+    private AdoptionRequest locked(Integer id) {
+        Integer petId = requestRepository.petIdOf(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found"));
+        petRepository.lockById(petId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found"));
+        return requestRepository.lockById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found"));
+    }
+
     // a request the shelter can still act on: PENDING or VISIT
     private AdoptionRequest open(Integer id) {
-        AdoptionRequest r = get(id);
+        AdoptionRequest r = locked(id);
         if (!OPEN.contains(r.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This request is already " + r.getStatus().toLowerCase());
         }

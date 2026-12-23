@@ -29,6 +29,8 @@ public interface PetRepository extends JpaRepository<Pet, Integer> {
 
     long countByCategory(Category category);
 
+    long countByImageUrl(String imageUrl);
+
     // [status, count] for the dashboard: one query instead of one per status
     @Query("select p.status, count(p) from Pet p group by p.status")
     List<Object[]> countPerStatus();

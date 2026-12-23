@@ -51,6 +51,14 @@ public class User {
     public User() {
     }
 
+    // "Priya Sharma" -> "Priya": what other people see before the shelter approves anything
+    public static String firstName(String fullName) {
+        if (fullName == null) return null;
+        String name = fullName.trim();
+        int space = name.indexOf(' ');
+        return space > 0 ? name.substring(0, space) : name;
+    }
+
     // ---- getters and setters ----
 
     public Integer getId() {

@@ -52,6 +52,7 @@ public class Pet {
     @Column(length = 500)
     private String healthNotes;
 
+    @Column(length = 300)           // the form allows 300 characters
     private String imageUrl;        // "bella.jpg" (sample photo) or "/uploads/xyz.jpg" (uploaded)
 
     // REVIEW    = a user listed it, waiting for the admin
@@ -89,9 +90,14 @@ public class Pet {
     @Transient                      // not a column: filled in by PetService
     private long pendingRequests;   // how many people have already requested this pet
 
-    // extra value sent to React: name of the user who listed the pet
+    // extra value sent to React: FIRST name of the user who listed the pet (the full name stays private)
     public String getPostedByName() {
-        return postedBy == null ? null : postedBy.getName();
+        return postedBy == null ? null : User.firstName(postedBy.getName());
+    }
+
+    // same number as pendingRequests (PENDING + VISIT), under the name the My Pets page uses
+    public long getOpenRequests() {
+        return pendingRequests;
     }
 
     // id of the user who listed the pet (null = shelter pet). React: "my listing" = pet.postedById === user.id
@@ -248,7 +254,14 @@ public class Pet {
         this.adoptedBy = adoptedBy;
     }
 
+    // first name only: this is on public pages. The owner gets the full details from GET /api/pets/{id}/adopter
     public String getAdoptedByName() {
+        return User.firstName(adoptedByName);
+    }
+
+    // the name as saved, for the owner's hand-over details only
+    @JsonIgnore
+    public String getAdoptedByFullName() {
         return adoptedByName;
     }
 

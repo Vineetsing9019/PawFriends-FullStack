@@ -36,7 +36,7 @@ public class Story {
 
     // extra values sent to React (no columns)
     public String getUserName() {
-        return user == null ? null : user.getName();
+        return user == null ? null : User.firstName(user.getName());      // first name only on a public page
     }
 
     public String getUserCity() {

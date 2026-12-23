@@ -102,10 +102,16 @@ public class AdminController {
 
     // ---- adoption requests ----
 
-    @Operation(summary = "List adoption requests (optional status filter)")
+    @Operation(summary = "List adoption requests (optional status filter; VISIT comes in visit order)")
     @GetMapping("/requests")
     public List<AdoptionRequest> requests(@RequestParam(required = false) String status) {
         return adoptionService.allRequests(status);
+    }
+
+    @Operation(summary = "One adoption request")
+    @GetMapping("/requests/{id}")
+    public AdoptionRequest request(@PathVariable Integer id) {
+        return adoptionService.adminRequest(id);
     }
 
     @Operation(summary = "Book or move a meet-and-greet (PENDING or VISIT -> VISIT); the pet stays AVAILABLE")
@@ -134,16 +140,10 @@ public class AdminController {
         return userRepository.findAll();
     }
 
-    @Operation(summary = "Block or unblock a user")
+    @Operation(summary = "Block or unblock a user (blocking also rejects their open requests)")
     @PutMapping("/users/{id}/toggle-active")
     public User toggleActive(@PathVariable Integer id) {
-        User u = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        if ("ROLE_ADMIN".equals(u.getRole())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An admin cannot be blocked");
-        }
-        u.setActive(!u.isActive());
-        return userRepository.save(u);
+        return adoptionService.toggleActive(id);
     }
 
     // ---- categories ----

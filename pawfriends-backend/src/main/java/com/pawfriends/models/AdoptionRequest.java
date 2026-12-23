@@ -49,6 +49,7 @@ public class AdoptionRequest {
     // PENDING, VISIT (meet-and-greet booked), APPROVED, REJECTED, CANCELLED
     private String status = "PENDING";
 
+    @Column(length = 300)           // the forms allow 300 characters
     private String adminNote;
 
     private LocalDateTime visitDate;    // when status is VISIT: the meet-and-greet

@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,12 +19,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.pawfriends.config.RateLimiter;
 import com.pawfriends.dto.Forms.PetForm;
 import com.pawfriends.models.Category;
 import com.pawfriends.models.Pet;
 import com.pawfriends.models.User;
 import com.pawfriends.repositories.UserRepository;
+import com.pawfriends.services.AdoptionService;
 import com.pawfriends.services.AuthService;
 import com.pawfriends.services.FileStorageService;
 import com.pawfriends.services.PetService;
@@ -46,6 +51,12 @@ public class PetController {
 
     @Autowired
     private FileStorageService fileStorageService;
+
+    @Autowired
+    private AdoptionService adoptionService;
+
+    @Autowired
+    private RateLimiter rateLimiter;
 
     @Operation(summary = "Pets open for adoption")
     @GetMapping("/pets")
@@ -94,10 +105,30 @@ public class PetController {
     }
 
     // photo upload: returns { "url": "/uploads/xyz.jpg" } to put in the pet form
-    @Operation(summary = "Upload a pet photo (JPG, PNG or WEBP, max 5 MB)")
+    // The server checks the real bytes and saves a clean JPG (max 1600 px, no GPS or other hidden data).
+    @Operation(summary = "Upload a pet photo (JPG, PNG or WEBP, max 5 MB, max 20 a day): saved as a clean JPG")
     @PostMapping("/upload")
-    public Map<String, String> upload(@RequestParam("file") MultipartFile file) {
+    public Map<String, String> upload(@RequestParam("file") MultipartFile file, Principal principal) {
+        try {
+            rateLimiter.check("upload:" + principal.getName(), 20, 24 * 3600);
+        } catch (ResponseStatusException e) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "You can upload 20 photos a day. Please try again tomorrow.");
+        }
         return Map.of("url", fileStorageService.save(file));
+    }
+
+    // ---- the owner's view of their own listing ----
+
+    @Operation(summary = "Who asked for my pet (owner or admin): first name, city, status and visit only")
+    @GetMapping("/pets/{id}/requests")
+    public List<Map<String, Object>> requestsForMyPet(@PathVariable Integer id, Principal principal) {
+        return adoptionService.requestsForPet(id, authService.findUser(principal.getName()));
+    }
+
+    @Operation(summary = "Hand-over details after adoption (owner or admin): the adopter's name, phone, city and the date")
+    @GetMapping("/pets/{id}/adopter")
+    public Map<String, Object> adopter(@PathVariable Integer id, Principal principal) {
+        return adoptionService.adopterOf(id, authService.findUser(principal.getName()));
     }
 
     @Operation(summary = "Pet categories")
@@ -106,9 +137,11 @@ public class PetController {
         return petService.categories();
     }
 
-    @Operation(summary = "Public counts for the home page")
+    // review / request counts are added only when the caller is the admin
+    @Operation(summary = "Counts for the home page (the admin also gets review and request counts)")
     @GetMapping("/stats")
-    public Map<String, Object> stats() {
-        return petService.stats();
+    public Map<String, Object> stats(Authentication auth) {
+        boolean admin = auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        return petService.stats(admin);
     }
 }
