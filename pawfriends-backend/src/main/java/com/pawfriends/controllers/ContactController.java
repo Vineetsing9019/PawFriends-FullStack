@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.pawfriends.config.ClientIp;
 import com.pawfriends.config.RateLimiter;
 import com.pawfriends.dto.Forms.ContactForm;
 import com.pawfriends.services.ContactService;
@@ -29,10 +30,13 @@ public class ContactController {
     @Autowired
     private RateLimiter rateLimiter;
 
+    @Autowired
+    private ClientIp clientIp;
+
     @Operation(summary = "Send a message from the Contact page (max 5 an hour)")
     @PostMapping("/contact")
     public Map<String, String> send(@Valid @RequestBody ContactForm form, HttpServletRequest request) {
-        rateLimiter.check("contact:" + request.getRemoteAddr(), 5, 3600);
+        rateLimiter.check("contact:" + clientIp.of(request), 5, 3600);
         contactService.save(form);
         return Map.of("message", "Thank you, " + form.name() + "! We got your message and will reply by email.");
     }

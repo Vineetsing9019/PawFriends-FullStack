@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.pawfriends.config.ClientIp;
 import com.pawfriends.config.RateLimiter;
 import com.pawfriends.dto.Forms.ChangePasswordForm;
 import com.pawfriends.dto.Forms.EmailForm;
@@ -44,9 +45,13 @@ public class AuthController {
     @Autowired
     private RateLimiter rateLimiter;
 
-    @Operation(summary = "Register and email a 6-digit OTP")
+    @Autowired
+    private ClientIp clientIp;
+
+    @Operation(summary = "Register and email a 6-digit OTP (max 10 an hour from one place)")
     @PostMapping("/auth/register")
-    public Map<String, String> register(@Valid @RequestBody RegisterForm form) {
+    public Map<String, String> register(@Valid @RequestBody RegisterForm form, HttpServletRequest request) {
+        rateLimiter.check("register:" + clientIp.of(request), 10, 3600);
         return Map.of("message", authService.register(form), "email", form.email().trim().toLowerCase());
     }
 
@@ -58,20 +63,24 @@ public class AuthController {
 
     @Operation(summary = "Send a new verification code")
     @PostMapping("/auth/resend-code")
-    public Map<String, String> resendCode(@Valid @RequestBody EmailForm form) {
+    public Map<String, String> resendCode(@Valid @RequestBody EmailForm form, HttpServletRequest request) {
+        rateLimiter.check("resend:" + clientIp.of(request), 10, 3600);
         return Map.of("message", authService.resendCode(form.email(), OtpService.VERIFY_EMAIL));
     }
 
     @Operation(summary = "Log in and get a JWT token (max 10 tries a minute)")
     @PostMapping("/auth/login")
     public Map<String, Object> login(@Valid @RequestBody LoginForm form, HttpServletRequest request) {
-        rateLimiter.check("login:" + request.getRemoteAddr() + ":" + form.email().trim(), 10, 60);
+        String ip = clientIp.of(request);
+        rateLimiter.check("login:" + ip + ":" + form.email().trim(), 10, 60);
+        rateLimiter.check("login-ip:" + ip, 60, 60);        // one place trying many different emails
         return authService.login(form);
     }
 
     @Operation(summary = "Email a password reset code (off in the online demo)")
     @PostMapping("/auth/forgot-password")
-    public Map<String, String> forgotPassword(@Valid @RequestBody EmailForm form) {
+    public Map<String, String> forgotPassword(@Valid @RequestBody EmailForm form, HttpServletRequest request) {
+        rateLimiter.check("forgot:" + clientIp.of(request), 10, 3600);
         return Map.of("message", authService.forgotPassword(form.email()));
     }
 

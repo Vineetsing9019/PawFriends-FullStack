@@ -2,6 +2,7 @@ package com.pawfriends.models;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -33,6 +34,21 @@ public class OtpCode {
     private int attempts;           // wrong tries (max 5)
 
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // VERIFY_EMAIL only: the name, password (already hashed), phone and city typed in the register form
+    // that asked for THIS code. They go onto the user only when this exact code is entered, so a stranger
+    // who registers someone's email first cannot leave their own password on the account.
+    @Column(length = 60)
+    private String pendingName;
+
+    @Column(length = 100)
+    private String pendingPasswordHash;
+
+    @Column(length = 20)
+    private String pendingPhone;
+
+    @Column(length = 60)
+    private String pendingCity;
 
     public OtpCode() {
     }
@@ -101,5 +117,37 @@ public class OtpCode {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getPendingName() {
+        return pendingName;
+    }
+
+    public void setPendingName(String pendingName) {
+        this.pendingName = pendingName;
+    }
+
+    public String getPendingPasswordHash() {
+        return pendingPasswordHash;
+    }
+
+    public void setPendingPasswordHash(String pendingPasswordHash) {
+        this.pendingPasswordHash = pendingPasswordHash;
+    }
+
+    public String getPendingPhone() {
+        return pendingPhone;
+    }
+
+    public void setPendingPhone(String pendingPhone) {
+        this.pendingPhone = pendingPhone;
+    }
+
+    public String getPendingCity() {
+        return pendingCity;
+    }
+
+    public void setPendingCity(String pendingCity) {
+        this.pendingCity = pendingCity;
     }
 }

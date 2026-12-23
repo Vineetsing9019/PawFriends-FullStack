@@ -17,26 +17,27 @@ import jakarta.validation.constraints.Size;
 public class Forms {
 
     // ---- the rules, written once and used in many forms ----
-    // letters, spaces and dots, 2 to 40 characters
-    public static final String NAME = "^[A-Za-z][A-Za-z .]{1,39}$";
+    // letters of any language (Amit, D'Souza, Anne-Marie, अमित), spaces, dots, ' and -, 2 to 40 characters
+    // \p{L} = any letter, \p{M} = the marks Indian scripts put on letters. React uses the same pattern (src/rules.js).
+    public static final String NAME = "^[\\p{L}\\p{M}][\\p{L}\\p{M} .'\u2019-]{1,39}$";
     // something@something.domain
     public static final String EMAIL = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
     // 8 to 20 characters with a capital letter, a small letter, a number and a symbol
     public static final String PASSWORD = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,20}$";
     // Indian mobile: 10 digits starting with 6-9
     public static final String PHONE = "^[6-9][0-9]{9}$";
-    // letters and spaces, 2 to 30 characters
-    public static final String CITY = "^[A-Za-z][A-Za-z ]{1,29}$";
+    // the same letters as a name, 2 to 30 characters (Pune, पुणे, St. Thomas Mount)
+    public static final String CITY = "^[\\p{L}\\p{M}][\\p{L}\\p{M} .'\u2019-]{1,29}$";
     // the 6-digit OTP
     public static final String OTP = "^\\d{6}$";
     // pet age like "2 years" or "5 months"
     public static final String AGE = "^([1-9]|[1-2][0-9]) (year|years|month|months)$";
 
-    public static final String NAME_MSG = "Name: use only letters and spaces (2 to 40)";
+    public static final String NAME_MSG = "Name: use only letters, spaces, dots, ' and - (2 to 40)";
     public static final String EMAIL_MSG = "Please enter a valid email, like name@gmail.com";
     public static final String PASSWORD_MSG = "Password: 8 to 20 characters with a capital letter, a small letter, a number and a symbol (like Vineet@123)";
     public static final String PHONE_MSG = "Please enter a valid 10-digit mobile number starting with 6, 7, 8 or 9";
-    public static final String CITY_MSG = "City: use only letters (2 to 30)";
+    public static final String CITY_MSG = "City: use only letters, spaces, dots, ' and - (2 to 30)";
     public static final String OTP_MSG = "The code has 6 digits";
 
     public record RegisterForm(

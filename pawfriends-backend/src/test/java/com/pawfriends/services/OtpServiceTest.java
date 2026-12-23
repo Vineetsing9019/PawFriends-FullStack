@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -65,64 +66,99 @@ class OtpServiceTest {
                 .thenReturn(Optional.ofNullable(otp));
     }
 
+    // the codes that can still be entered (not used, not expired), newest first
+    private void liveCodesAre(OtpCode... codes) {
+        when(otpCodeRepository.findByEmailAndPurposeAndUsedFalseAndExpiresAtAfterOrderByIdDesc(eq(EMAIL), eq(OtpService.VERIFY_EMAIL), any()))
+                .thenReturn(List.of(codes));
+    }
+
     @Test
     void correctCodeIsAcceptedAndMarkedUsed() {
         OtpCode otp = code("123456", LocalDateTime.now().plusMinutes(5));
-        latestCodeIs(otp);
+        liveCodesAre(otp);
 
-        otpService.checkCode(EMAIL, OtpService.VERIFY_EMAIL, " 123456 ");
+        assertThat(otpService.checkCode(" Amit@Gmail.com ", OtpService.VERIFY_EMAIL, " 123456 ")).isSameAs(otp);
 
         assertThat(otp.isUsed()).isTrue();
         verify(otpCodeRepository).save(otp);
+        verify(otpCodeRepository).markAllUsed(EMAIL, OtpService.VERIFY_EMAIL);     // the other codes stop working
     }
 
     @Test
-    void wrongCodeCountsATryAndSaysHowManyAreLeft() {
+    void anEarlierCodeThatIsStillValidIsAcceptedAndItsOwnRowComesBack() {
+        OtpCode first = code("111111", LocalDateTime.now().plusMinutes(3));
+        first.setPendingName("Real Owner");
+        OtpCode second = code("222222", LocalDateTime.now().plusMinutes(9));
+        second.setPendingName("Someone Else");
+        liveCodesAre(second, first);
+
+        OtpCode used = otpService.checkCode(EMAIL, OtpService.VERIFY_EMAIL, "111111");
+
+        assertThat(used).isSameAs(first);
+        assertThat(used.getPendingName()).isEqualTo("Real Owner");
+        assertThat(second.isUsed()).isFalse();      // closed by markAllUsed in the database, not by this row
+    }
+
+    @Test
+    void wrongCodeCountsATryAndGivesTheSameMessageAsEveryOtherFailure() {
         OtpCode otp = code("123456", LocalDateTime.now().plusMinutes(5));
-        latestCodeIs(otp);
+        liveCodesAre(otp);
 
         assertThatThrownBy(() -> otpService.checkCode(EMAIL, OtpService.VERIFY_EMAIL, "000000"))
                 .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("Wrong code. 4 tries left.");
+                .hasMessageContaining(OtpService.WRONG_CODE);
         assertThat(otp.getAttempts()).isEqualTo(1);
         assertThat(otp.isUsed()).isFalse();
-    }
-
-    @Test
-    void expiredCodeIsRefused() {
-        latestCodeIs(code("123456", LocalDateTime.now().minusSeconds(1)));
-
-        assertThatThrownBy(() -> otpService.checkCode(EMAIL, OtpService.VERIFY_EMAIL, "123456"))
-                .hasMessageContaining("expired");
-    }
-
-    @Test
-    void usedCodeCannotBeUsedAgain() {
-        OtpCode otp = code("123456", LocalDateTime.now().plusMinutes(5));
-        otp.setUsed(true);
-        latestCodeIs(otp);
-
-        assertThatThrownBy(() -> otpService.checkCode(EMAIL, OtpService.VERIFY_EMAIL, "123456"))
-                .hasMessageContaining("already used");
     }
 
     @Test
     void afterFiveWrongTriesEvenTheRightCodeIsRefused() {
         OtpCode otp = code("123456", LocalDateTime.now().plusMinutes(5));
         otp.setAttempts(5);
-        latestCodeIs(otp);
+        liveCodesAre(otp);
 
         assertThatThrownBy(() -> otpService.checkCode(EMAIL, OtpService.VERIFY_EMAIL, "123456"))
-                .hasMessageContaining("Too many wrong tries");
+                .hasMessageContaining(OtpService.WRONG_CODE);
         assertThat(otp.isUsed()).isFalse();
     }
 
     @Test
-    void noCodeAtAll() {
-        latestCodeIs(null);
+    void noCodeAtAllOrOnlyUsedAndExpiredOnesGiveTheSameMessage() {
+        liveCodesAre();     // used and expired codes are never returned by the query
 
         assertThatThrownBy(() -> otpService.checkCode(EMAIL, OtpService.VERIFY_EMAIL, "123456"))
-                .hasMessageContaining("No code found");
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getReason()).isEqualTo("Wrong or expired code. Please check it, or ask for a new code.");
+                });
+    }
+
+    @Test
+    void theRegisterDetailsAreSavedOnTheCodeRow() {
+        latestCodeIs(null);
+        when(emailService.isConfigured()).thenReturn(true);
+
+        otpService.sendCode(EMAIL, "Amit", OtpService.VERIFY_EMAIL, new OtpService.Pending("Amit", "hash-of-password", "9876543201", "Pune"));
+
+        ArgumentCaptor<OtpCode> saved = ArgumentCaptor.forClass(OtpCode.class);
+        verify(otpCodeRepository).save(saved.capture());
+        assertThat(saved.getValue().getPendingName()).isEqualTo("Amit");
+        assertThat(saved.getValue().getPendingPasswordHash()).isEqualTo("hash-of-password");
+        assertThat(saved.getValue().getPendingPhone()).isEqualTo("9876543201");
+        assertThat(saved.getValue().getPendingCity()).isEqualTo("Pune");
+    }
+
+    @Test
+    void anUnknownEmailWaitsSixtySecondsLikeARealOne() {
+        when(rateLimiter.waitSeconds("otp-wait:RESET_PASSWORD:nobody@example.com", 60)).thenReturn(0L, 42L);
+
+        otpService.pretendSend("Nobody@example.com", OtpService.RESET_PASSWORD);
+        assertThatThrownBy(() -> otpService.pretendSend("nobody@example.com", OtpService.RESET_PASSWORD))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(e.getReason()).isEqualTo("Please wait 42 seconds before asking for a new code");
+                });
+        verify(otpCodeRepository, never()).save(any());
     }
 
     @Test

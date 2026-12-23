@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.pawfriends.repositories.NotificationRepository;
 import com.pawfriends.repositories.OtpCodeRepository;
+import com.pawfriends.repositories.UserRepository;
 
 // Housekeeping, once a day: tables that only ever grow are trimmed so they stay small and fast.
 @Component
@@ -24,12 +25,20 @@ public class CleanupJob {
     @Autowired
     private NotificationRepository notificationRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     // first run 10 minutes after start, then every 24 hours
     @Scheduled(initialDelay = 10 * 60 * 1000L, fixedDelay = 24 * 60 * 60 * 1000L)
     @Transactional
     public void clean() {
         int codes = otpCodeRepository.deleteCreatedBefore(LocalDateTime.now().minusDays(1));          // codes live 10 minutes
         int notes = notificationRepository.deleteSeenBefore(LocalDateTime.now().minusDays(90));       // already read, 3 months old
-        if (codes + notes > 0) log.info("Clean-up: removed {} old codes and {} old notifications", codes, notes);
+        // people who registered more than a day ago and never entered a code (their codes went in the line above):
+        // they cannot log in and own nothing, and the email is free for its real owner again
+        int users = userRepository.deleteNeverVerifiedBefore(LocalDateTime.now().minusDays(1));
+        if (codes + notes + users > 0) {
+            log.info("Clean-up: removed {} old codes, {} old notifications and {} never-verified sign-ups", codes, notes, users);
+        }
     }
 }

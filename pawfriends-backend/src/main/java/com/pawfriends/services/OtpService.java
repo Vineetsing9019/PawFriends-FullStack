@@ -3,6 +3,7 @@ package com.pawfriends.services;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,8 +54,19 @@ public class OtpService {
         return emailService.isConfigured() || !showCodeOnScreen;
     }
 
-    // Sends the code. Returns extra text for the screen: empty, or (VERIFY_EMAIL only) the code in the online demo
+    // what the register form asked for: saved on the code's own row and used only when that code is entered
+    public record Pending(String name, String passwordHash, String phone, String city) {
+    }
+
+    public static final String WRONG_CODE = "Wrong or expired code. Please check it, or ask for a new code.";
+
     public String sendCode(String email, String name, String purpose) {
+        return sendCode(email, name, purpose, null);
+    }
+
+    // Sends the code. Returns extra text for the screen: empty, or (VERIFY_EMAIL only) the code in the online demo
+    public String sendCode(String email, String name, String purpose, Pending pending) {
+        email = email.trim().toLowerCase();
 
         if (RESET_PASSWORD.equals(purpose) && !passwordResetAvailable()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -65,8 +77,7 @@ public class OtpService {
         otpCodeRepository.findFirstByEmailIgnoreCaseAndPurposeOrderByIdDesc(email, purpose).ifPresent(last -> {
             long seconds = Duration.between(last.getCreatedAt(), LocalDateTime.now()).getSeconds();
             if (seconds < resendSeconds) {
-                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Please wait " + (resendSeconds - seconds) + " seconds before asking for a new code");
+                throw tooSoon(resendSeconds - seconds);
             }
         });
         rateLimiter.check("otp-send:" + email, 5, 3600);          // at most 5 codes per email per hour
@@ -74,10 +85,16 @@ public class OtpService {
         String code = String.format("%06d", random.nextInt(1_000_000));   // 000000 to 999999
 
         OtpCode otp = new OtpCode();
-        otp.setEmail(email.toLowerCase());
+        otp.setEmail(email);
         otp.setCode(code);
         otp.setPurpose(purpose);
         otp.setExpiresAt(LocalDateTime.now().plusMinutes(validMinutes));
+        if (pending != null) {
+            otp.setPendingName(pending.name());
+            otp.setPendingPasswordHash(pending.passwordHash());
+            otp.setPendingPhone(pending.phone());
+            otp.setPendingCity(pending.city());
+        }
         otpCodeRepository.save(otp);
 
         String why = VERIFY_EMAIL.equals(purpose) ? "verify your email" : "reset your password";
@@ -104,30 +121,55 @@ public class OtpService {
         return "";
     }
 
-    // throws an error if the code is wrong, used or expired
-    public void checkCode(String email, String purpose, String code) {
+    // An email with no account asked for a code: nothing is sent, but the same waits and limits
+    // apply, so the answer looks exactly like the one for a real account (nobody can find out
+    // which emails are registered).
+    public void pretendSend(String email, String purpose) {
+        email = email.trim().toLowerCase();
+        long wait = rateLimiter.waitSeconds("otp-wait:" + purpose + ":" + email, resendSeconds);
+        if (wait > 0) {
+            throw tooSoon(wait);
+        }
+        rateLimiter.check("otp-send:" + email, 5, 3600);
+    }
+
+    private static ResponseStatusException tooSoon(long seconds) {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                "Please wait " + seconds + " seconds before asking for a new code");
+    }
+
+    // the newest code row for this email (to copy its register details into a re-sent code)
+    public OtpCode latest(String email, String purpose) {
+        return otpCodeRepository.findFirstByEmailIgnoreCaseAndPurposeOrderByIdDesc(email.trim().toLowerCase(), purpose).orElse(null);
+    }
+
+    // Returns the code's row, marked used. ANY code for this email that is not used and not expired
+    // is accepted (not only the newest), so the caller can apply what that exact code was sent for.
+    // Every failure has the same message: it must not tell whether the email has an account.
+    public OtpCode checkCode(String email, String purpose, String code) {
+        email = email.trim().toLowerCase();
         rateLimiter.check("otp-check:" + email, 10, 3600);        // at most 10 tries per email per hour
 
-        OtpCode otp = otpCodeRepository.findFirstByEmailIgnoreCaseAndPurposeOrderByIdDesc(email, purpose)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No code found. Please ask for a new code."));
-
-        if (otp.isUsed()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This code was already used. Please ask for a new code.");
+        List<OtpCode> live = otpCodeRepository
+                .findByEmailAndPurposeAndUsedFalseAndExpiresAtAfterOrderByIdDesc(email, purpose, LocalDateTime.now());
+        OtpCode match = null;
+        for (OtpCode otp : live) {
+            if (otp.getAttempts() < 5 && otp.getCode().equals(code.trim())) {      // 5 wrong tries close a code
+                match = otp;
+                break;
+            }
         }
-        if (otp.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This code has expired. Please ask for a new code.");
-        }
-        if (otp.getAttempts() >= 5) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many wrong tries. Please ask for a new code.");
-        }
-        if (!otp.getCode().equals(code.trim())) {
-            otp.setAttempts(otp.getAttempts() + 1);
-            otpCodeRepository.save(otp);
-            int left = 5 - otp.getAttempts();
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong code. " + left + " tries left.");
+        if (match == null) {
+            for (OtpCode otp : live) {
+                otp.setAttempts(otp.getAttempts() + 1);
+                otpCodeRepository.save(otp);
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, WRONG_CODE);
         }
 
-        otp.setUsed(true);
-        otpCodeRepository.save(otp);
+        match.setUsed(true);
+        otpCodeRepository.save(match);
+        otpCodeRepository.markAllUsed(email, purpose);            // the other codes stop working too
+        return match;
     }
 }

@@ -39,6 +39,21 @@ public class RateLimiter {
         }
     }
 
+    // "one every windowSeconds": 0 = allowed now (and remembered), otherwise how many seconds are left to wait
+    public long waitSeconds(String key, long windowSeconds) {
+        long now = System.currentTimeMillis();
+        Deque<Long> times = hits.computeIfAbsent(key.toLowerCase(), k -> new ArrayDeque<>());
+        synchronized (times) {
+            Long last = times.peekLast();
+            if (last != null && now - last < windowSeconds * 1000) {
+                return Math.max(1, windowSeconds - (now - last) / 1000);
+            }
+            times.clear();
+            times.addLast(now);
+            return 0;
+        }
+    }
+
     // forget keys with no try in the last hour, so the map does not grow forever
     private void cleanUp(long olderThan) {
         hits.entrySet().removeIf(e -> {

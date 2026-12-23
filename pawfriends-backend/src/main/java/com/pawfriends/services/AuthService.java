@@ -16,6 +16,7 @@ import com.pawfriends.dto.Forms.LoginForm;
 import com.pawfriends.dto.Forms.ProfileForm;
 import com.pawfriends.dto.Forms.RegisterForm;
 import com.pawfriends.dto.Forms.ResetPasswordForm;
+import com.pawfriends.models.OtpCode;
 import com.pawfriends.models.User;
 import com.pawfriends.repositories.UserRepository;
 
@@ -44,7 +45,17 @@ public class AuthService {
     @Autowired
     private NotificationService notificationService;
 
-    // Step 1 of register: save the user (not verified) and email the OTP
+    public static final String CODE_SENT_IF_WAITING = "If this email is waiting for a code, we sent a new one.";
+    public static final String RESET_SENT_IF_ACCOUNT = "If this email has an account, we sent a reset code to it.";
+
+    // a real BCrypt hash of a random text: login checks it when the email is unknown, so "no such
+    // email" takes as long as "wrong password" and the timing does not show which emails exist
+    private String dummyHash;
+
+    // Step 1 of register: save the user (not verified) and email the OTP.
+    // The name and password typed here are kept on the CODE's row (OtpCode.pending...), and are put on
+    // the account only when that exact code is entered. So if a stranger registers your email first,
+    // the code sent for YOUR form still sets YOUR password, and theirs is thrown away.
     public String register(RegisterForm form) {
         String email = form.email().trim().toLowerCase();
 
@@ -53,37 +64,40 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already registered. Please login.");
         }
 
-        if (existing != null) {
-            // already waiting for its code: never change the name or password here (a stranger could
-            // otherwise put their own password on someone else's email before they verify it).
-            // Just send a new code (the 60-second wait still applies).
-            String demo = otpService.sendCode(email, existing.getName(), OtpService.VERIFY_EMAIL);
-            return "This email is waiting for its code. We sent a new 6-digit code to " + email
-                    + ". Your first password stays: if you forgot it, use Forgot password after verifying." + demo;
+        OtpService.Pending pending = new OtpService.Pending(form.name().trim(), passwordEncoder.encode(form.password()),
+                form.phone(), form.city().trim());
+
+        if (existing == null) {
+            User user = new User();
+            user.setName(pending.name());
+            user.setEmail(email);
+            user.setPassword(pending.passwordHash());
+            user.setPhone(pending.phone());
+            user.setCity(pending.city());
+            user.setRole("ROLE_USER");
+            user.setVerified(false);
+            userRepository.save(user);
         }
+        // an email that is still waiting: its row is left alone; this form's details travel with this code only
 
-        User user = new User();
-        user.setName(form.name().trim());
-        user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(form.password()));
-        user.setPhone(form.phone());
-        user.setCity(form.city().trim());
-        user.setRole("ROLE_USER");
-        user.setVerified(false);
-        userRepository.save(user);
-
-        String demo = otpService.sendCode(email, user.getName(), OtpService.VERIFY_EMAIL);
+        String demo = otpService.sendCode(email, pending.name(), OtpService.VERIFY_EMAIL, pending);
         return "We sent a 6-digit code to " + email + ". Enter it to finish your registration." + demo;
     }
 
-    // Step 2 of register: check the OTP, mark verified, log in
+    // Step 2 of register: check the OTP, put that code's name and password on the account, mark verified, log in
+    // (no @Transactional: a wrong code must still save its "wrong tries" count)
     public Map<String, Object> verifyEmail(String email, String code) {
-        User user = findUser(email);
-        if (user.isVerified()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already verified. Please login.");
+        OtpCode otp = otpService.checkCode(email, OtpService.VERIFY_EMAIL, code);
+        User user = userRepository.findByEmailIgnoreCase(email.trim()).orElse(null);
+        if (user == null || user.isVerified()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, OtpService.WRONG_CODE);
         }
-        otpService.checkCode(user.getEmail(), OtpService.VERIFY_EMAIL, code);
-
+        if (otp.getPendingPasswordHash() != null) {
+            user.setName(otp.getPendingName());
+            user.setPassword(otp.getPendingPasswordHash());
+            user.setPhone(otp.getPendingPhone());
+            user.setCity(otp.getPendingCity());
+        }
         user.setVerified(true);
         userRepository.save(user);
 
@@ -96,19 +110,34 @@ public class AuthService {
         return loginResponse(user);
     }
 
+    // The answer is the same for an unknown email and for one that is already verified,
+    // so this cannot be used to find out who has an account.
     public String resendCode(String email, String purpose) {
-        User user = findUser(email);
-        if (OtpService.VERIFY_EMAIL.equals(purpose) && user.isVerified()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already verified. Please login.");
+        User user = userRepository.findByEmailIgnoreCase(email.trim()).orElse(null);
+        if (user == null || (OtpService.VERIFY_EMAIL.equals(purpose) && user.isVerified())) {
+            otpService.pretendSend(email, purpose);
+            return CODE_SENT_IF_WAITING;
         }
-        String demo = otpService.sendCode(user.getEmail(), user.getName(), purpose);
-        return "A new code was sent to " + user.getEmail() + demo;
+        String demo = otpService.sendCode(user.getEmail(), user.getName(), purpose, pendingFor(user));
+        return CODE_SENT_IF_WAITING + demo;
+    }
+
+    // a re-sent code carries the same register details as the newest code before it
+    private OtpService.Pending pendingFor(User user) {
+        OtpCode last = otpService.latest(user.getEmail(), OtpService.VERIFY_EMAIL);
+        if (last != null && last.getPendingPasswordHash() != null) {
+            return new OtpService.Pending(last.getPendingName(), last.getPendingPasswordHash(), last.getPendingPhone(), last.getPendingCity());
+        }
+        return null;
     }
 
     public Map<String, Object> login(LoginForm form) {
         String email = form.email().trim().toLowerCase();
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong email or password."));
+        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (user == null) {
+            passwordEncoder.matches(form.password(), dummyHash());      // same work as a real check
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong email or password.");
+        }
 
         if (!passwordEncoder.matches(form.password(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong email or password.");
@@ -117,35 +146,51 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is blocked. Please contact us.");
         }
         if (!user.isVerified()) {
-            String demo = otpService.sendCode(user.getEmail(), user.getName(), OtpService.VERIFY_EMAIL);
+            // they know the password on the row, so the new code keeps exactly that name and password
+            OtpService.Pending same = new OtpService.Pending(user.getName(), user.getPassword(), user.getPhone(), user.getCity());
+            String demo = otpService.sendCode(user.getEmail(), user.getName(), OtpService.VERIFY_EMAIL, same);
             throw new NotVerifiedException(user.getEmail(), "Your email is not verified yet. We sent you a new code." + demo);
         }
         return loginResponse(user);
     }
 
-    // Forgot password step 1: email a reset code
+    private String dummyHash() {
+        if (dummyHash == null) {
+            dummyHash = passwordEncoder.encode(java.util.UUID.randomUUID().toString());
+        }
+        return dummyHash;
+    }
+
+    // Forgot password step 1: email a reset code. An unknown email gets the same answer as a real one.
     public String forgotPassword(String email) {
         if (!otpService.passwordResetAvailable()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Password reset is off in the online demo. Use the demo accounts.");
         }
-        User user = userRepository.findByEmailIgnoreCase(email.trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No account with this email."));
+        User user = userRepository.findByEmailIgnoreCase(email.trim()).orElse(null);
+        if (user == null) {
+            otpService.pretendSend(email, OtpService.RESET_PASSWORD);
+            return RESET_SENT_IF_ACCOUNT;
+        }
         if (user.isDemoAccount()) {
+            // the sample accounts are public anyway (they are listed on the login page)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, DEMO_PASSWORD_LOCKED);
         }
-        String demo = otpService.sendCode(user.getEmail(), user.getName(), OtpService.RESET_PASSWORD);
-        return "We sent a reset code to " + user.getEmail() + demo;
+        otpService.sendCode(user.getEmail(), user.getName(), OtpService.RESET_PASSWORD);
+        return RESET_SENT_IF_ACCOUNT;
     }
 
     // Forgot password step 2: check the code and set the new password
     // (no @Transactional: a wrong code must still save its "wrong tries" count)
     public String resetPassword(ResetPasswordForm form) {
-        User user = findUser(form.email());
+        otpService.checkCode(form.email(), OtpService.RESET_PASSWORD, form.code());
+        User user = userRepository.findByEmailIgnoreCase(form.email().trim()).orElse(null);
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, OtpService.WRONG_CODE);
+        }
         if (user.isDemoAccount()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, DEMO_PASSWORD_LOCKED);
         }
-        otpService.checkCode(user.getEmail(), OtpService.RESET_PASSWORD, form.code());
         user.setPassword(passwordEncoder.encode(form.newPassword()));
         user.setVerified(true);   // they proved they own the email
         user.setTokenVersion(user.getTokenVersion() + 1);     // log out every device
