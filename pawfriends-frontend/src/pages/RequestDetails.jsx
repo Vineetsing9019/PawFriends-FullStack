@@ -57,7 +57,10 @@ export default function RequestDetails() {
     try {
       setR(await api('/requests/' + id + '/cancel', { method: 'PUT' }));
       toast.show('Request cancelled');
-    } catch (e) { if (!e.expired) toast.show(e.message, 'danger'); }
+    } catch (e) {
+      if (!e.expired) toast.show(e.message, 'danger');
+      if (e.status === 409) api('/requests/' + id).then(setR).catch(() => {});
+    }
     finally { setBusy(false); setAsk(false); }
   }
 

@@ -31,7 +31,7 @@ export default function AdminListings() {
       toast.show(p.name + (ok ? ' is now live' : ' rejected. The owner can see your reason.'));
       setRejecting(null);
       load();
-    } catch (e) { if (e.expired) return; if (ok) toast.show(e.message, 'danger'); else setError(e.message); }
+    } catch (e) { if (e.expired) return; if (ok) toast.show(e.message, 'danger'); else setError(e.message); if (e.status === 409) load(); }
     finally { setBusyId(null); }
   }
 

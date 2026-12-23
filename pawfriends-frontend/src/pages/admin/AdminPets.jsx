@@ -30,7 +30,7 @@ export default function AdminPets() {
       toast.show(del.name + ' deleted');
       setDel(null);
       load();
-    } catch (e) { setError(e.message); }
+    } catch (e) { setError(e.message); if (e.status === 409) load(); }
     finally { setBusy(false); }
   }
 

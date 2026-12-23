@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, niceDate } from '../../api'
 import StatusBadge from '../StatusBadge'
-import { firstName, niceVisit } from './flow'
+import { firstName, niceVisit, OPEN_STATUSES } from './flow'
 
 // For the owner of a listing: who asked for the pet (first name, city, status, visit date).
 // The list is asked for only when the owner opens it.
@@ -13,7 +13,8 @@ export function WhoAsked({ petId, petName, count }) {
   useEffect(() => {
     if (!open || list) return;
     setError('');
-    api('/pets/' + petId + '/requests').then(l => setList(Array.isArray(l) ? l : []))
+    // the server sends every request, newest first: the owner sees the ones still open (waiting or visit booked)
+    api('/pets/' + petId + '/requests').then(l => setList((Array.isArray(l) ? l : []).filter(r => OPEN_STATUSES.includes(r.status))))
       .catch(e => setError(e.status === 404 || e.status === 405 ? 'The list is not ready yet. The shelter will tell you when a visit is booked.' : e.message));
   }, [open, petId, list]);
 

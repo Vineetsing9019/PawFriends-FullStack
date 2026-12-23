@@ -43,7 +43,7 @@ export default function MyPets() {
       toast.show(removing.name + ' is no longer listed');
       setRemoving(null);
       load();
-    } catch (e) { setRemoveError(e.message); }
+    } catch (e) { setRemoveError(e.message); if (e.status === 409) load(); }
     finally { setBusy(false); }
   }
 

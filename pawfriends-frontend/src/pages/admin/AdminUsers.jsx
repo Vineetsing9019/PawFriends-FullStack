@@ -26,7 +26,7 @@ export default function AdminUsers() {
       toast.show(ask.name + (ask.active ? ' blocked' : ' unblocked'));
       setAsk(null);
       load();
-    } catch (e) { setError(e.message); }
+    } catch (e) { setError(e.message); if (e.status === 409) load(); }
     finally { setBusy(false); }
   }
 

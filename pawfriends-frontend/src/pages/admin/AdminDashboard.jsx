@@ -23,7 +23,8 @@ export default function AdminDashboard() {
   }, []);
 
   const st = stats || {};
-  const show = v => (v ?? '-');
+  // "-" only while loading; a number the server left out (it sends the admin numbers to admins only) counts as 0
+  const show = v => (v ?? (stats ? 0 : '-'));
   const unread = messages ? messages.filter(m => !m.seen).length : null;
   const upcoming = st.upcomingVisits ?? (visits ? visits.length : null);
   const per = st.perCategory || {};

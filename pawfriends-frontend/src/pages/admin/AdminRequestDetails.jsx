@@ -37,6 +37,7 @@ export default function AdminRequestDetails() {
   const [visit, setVisit] = useState({ date: '', place: '' });
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [again, setAgain] = useState(0);        // +1 = read the request again
   useTabTitle(r ? 'Request #' + r.id + ' for ' + r.pet.name : r === null ? 'Request not found' : 'Request');
 
   // One request from GET /admin/requests/{id}. An older server has no such address (404 / 405):
@@ -72,7 +73,7 @@ export default function AdminRequestDetails() {
       }
     })();
     return () => { stale = true; };
-  }, [id]);
+  }, [id, again]);
 
   function open(kind) {
     setFormError('');
@@ -107,7 +108,10 @@ export default function AdminRequestDetails() {
         toast.show(ask === 'approve' ? r.pet.name + ' is adopted by ' + r.user.name + '. Email sent.' : 'Request rejected. Email sent.');
         navigate('/admin/requests');
       }
-    } catch (e) { setFormError(e.message); }
+    } catch (e) {
+      setFormError(e.message);
+      if (e.status === 409) setAgain(n => n + 1);     // someone else changed it: show the message and read it again
+    }
     finally { setBusy(false); }
   }
 
