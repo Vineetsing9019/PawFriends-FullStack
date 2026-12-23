@@ -4,10 +4,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.util.HtmlUtils;
 
 import com.pawfriends.models.User;
@@ -22,6 +25,11 @@ public class EmailService {
 
     @Autowired
     private JavaMailSender mailSender;
+
+    // this same service, through Spring: calling sendInBackground on it runs on the background thread
+    @Autowired
+    @Lazy
+    private EmailService self;
 
     @Value("${spring.mail.username:}")
     private String fromEmail;
@@ -60,14 +68,41 @@ public class EmailService {
     }
 
     // Send in the background (the click does not wait for Gmail), and never break the action
-    // if the email fails (approve, reject, welcome ...)
-    @Async
+    // if the email fails (approve, reject, welcome ...).
+    // Inside a database transaction the email waits until the change is really saved (after the
+    // commit). If the action fails or loses a race and is rolled back, no email goes out at all.
     public void sendToUser(User user, String subject, String heading, String bodyHtml) {
         if (user == null || user.isDemoAccount()) {
             return;     // sample accounts have made-up emails: nothing is sent
         }
+        String to = user.getEmail();
+        if (TransactionSynchronizationManager.isSynchronizationActive()
+                && TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    queue(to, subject, heading, bodyHtml);
+                }
+            });
+        } else {
+            queue(to, subject, heading, bodyHtml);
+        }
+    }
+
+    private void queue(String to, String subject, String heading, String bodyHtml) {
         try {
-            send(user.getEmail(), subject, heading, bodyHtml);
+            self.sendInBackground(to, subject, heading, bodyHtml);
+        } catch (RuntimeException e) {
+            // the background queue is full: the action itself is already saved, only this email is skipped
+            log.warn("[EMAIL SKIPPED] To: {} | {} | {}", to, subject, e.getMessage());
+        }
+    }
+
+    // runs on a background thread (called through "self" so that @Async applies)
+    @Async
+    public void sendInBackground(String to, String subject, String heading, String bodyHtml) {
+        try {
+            send(to, subject, heading, bodyHtml);
         } catch (RuntimeException e) {
             // already in the log
         }
