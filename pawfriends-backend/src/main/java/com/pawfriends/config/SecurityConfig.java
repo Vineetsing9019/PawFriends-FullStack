@@ -14,7 +14,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -57,10 +57,21 @@ public class SecurityConfig {
                 // everything else: any logged-in user
                 .anyRequest().authenticated())
             // not logged in -> 401 (React then opens the login page)
-            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint((req, res, ex) -> json(res, HttpStatus.UNAUTHORIZED, "Please log in first"))
+                // logged in, but not allowed (e.g. a user opening /api/admin) -> 403
+                .accessDeniedHandler((req, res, ex) -> json(res, HttpStatus.FORBIDDEN, "You are not allowed to do this")))
             .addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    // security errors are JSON too: { "message": "..." }
+    private static void json(HttpServletResponse res, HttpStatus status, String message) throws java.io.IOException {
+        res.setStatus(status.value());
+        res.setContentType("application/json");
+        res.setCharacterEncoding("UTF-8");
+        res.getWriter().write("{\"message\":\"" + message + "\"}");
     }
 
     // CORS: allow the React app (another port) to call this API
