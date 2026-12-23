@@ -5,21 +5,25 @@ import { useAuth } from '../auth'
 import PageTitle from '../components/PageTitle'
 import Icon from '../components/Icon'
 import { NAME, EMAIL, text } from '../rules'
+import { useBusy } from '../components/core/useBusy'
 
 export default function Contact() {
   const { user } = useAuth();
   const { register, handleSubmit, reset, formState: { errors } } = useForm({ defaultValues: { name: user?.name || '', email: user?.email || '' } });
   const [done, setDone] = useState('');
   const [error, setError] = useState('');
+  const [busy, run] = useBusy();
 
-  async function send(form) {
+  // one message per tap: a second tap while the first is being sent is ignored
+  const send = form => run(async () => {
     setError('');
+    setDone('');
     try {
       const d = await api('/contact', { method: 'POST', body: form });
       setDone(d.message);
       reset({ name: user?.name || '', email: user?.email || '', subject: '', message: '' });
     } catch (e) { setError(e.message); }
-  }
+  });
 
   return (
     <div className="container">
@@ -37,7 +41,7 @@ export default function Contact() {
         </div>
         <div className="col-md-7">
           <form onSubmit={handleSubmit(send)} className="pf-box">
-            {done && <div className="alert alert-success">{done}</div>}
+            {done && <div className="alert alert-success" role="status">{done}</div>}
             {error && <div className="alert alert-danger py-2 small">{error}</div>}
             <div className="row g-2">
               <div className="col-md-6"><label className="form-label" htmlFor="c-name">Name</label><input id="c-name" autoComplete="name" className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
@@ -45,7 +49,7 @@ export default function Contact() {
               <div className="col-12"><label className="form-label" htmlFor="c-subject">Subject</label><input id="c-subject" className="form-control" {...register('subject', text('subject', 3, 100))} />{errors.subject && <small className="text-danger">{errors.subject.message}</small>}</div>
               <div className="col-12"><label className="form-label" htmlFor="c-message">Message</label><textarea id="c-message" className="form-control" rows={5} {...register('message', text('message', 10, 1000))} />{errors.message && <small className="text-danger">{errors.message.message}</small>}</div>
             </div>
-            <button className="btn btn-primary mt-3">Send message</button>
+            <button className="btn btn-primary mt-3" disabled={busy}>{busy ? 'Sending...' : 'Send message'}</button>
           </form>
         </div>
       </div>

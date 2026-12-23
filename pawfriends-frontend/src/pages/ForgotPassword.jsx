@@ -3,12 +3,13 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { isEmail } from '../rules'
 import { usePageTitle } from '../components/PageTitle'
+import { useBusy } from '../components/core/useBusy'
 
 // Step 1 of forgot password: ask for the email, the API sends a reset code
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, run] = useBusy();
   const navigate = useNavigate();
   usePageTitle('Forgot password');
 
@@ -16,15 +17,14 @@ export default function ForgotPassword() {
     e.preventDefault();
     setError('');
     if (!isEmail(email)) { setError('Please enter a valid email, like name@gmail.com'); return; }
-    setBusy(true);
-    try {
-      const data = await api('/auth/forgot-password', { method: 'POST', body: { email } });
-      navigate('/reset-password', { state: { email, message: data.message } });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+    run(async () => {
+      try {
+        const data = await api('/auth/forgot-password', { method: 'POST', body: { email: email.trim() } });
+        navigate('/reset-password', { state: { email: email.trim(), message: data.message } });
+      } catch (err) {
+        setError(err.message);
+      }
+    });
   }
 
   return (
