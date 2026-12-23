@@ -1,28 +1,68 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, imageUrl } from '../api'
 import { NAME, CITY, AGE, text, optional } from '../rules'
 import { shrinkPhoto, MAX_UPLOAD } from './flow/shrinkPhoto'
+import { loadDraft, saveDraft, clearDraft } from './flow/flow'
 
 const FIELDS = ['name', 'categoryId', 'breed', 'age', 'gender', 'size', 'color', 'city', 'description', 'healthNotes'];
+const DRAFT_FIELDS = [...FIELDS, 'vaccinated', 'neutered'];
+const STATUSES = ['AVAILABLE', 'REVIEW', 'ADOPTED', 'REJECTED'];
+const EMPTY = { name: '', categoryId: '', breed: '', age: '', gender: '', size: '', color: '', city: '', description: '', healthNotes: '', vaccinated: false, neutered: false };
 
-// Shared pet form: used by the admin (add / edit) and by users (rehome)
-export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = false }) {
+// Shared pet form: used by the admin (add / edit) and by users (rehome).
+// draftKey (new listings only): what is typed is kept in this browser tab until the form is sent.
+export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = false, draftKey }) {
+  const [draft] = useState(() => (draftKey && !pet ? loadDraft(draftKey) : null));
+  const [restored, setRestored] = useState(() => !!draft && (!!draft.photo || FIELDS.some(f => String(draft[f] || '').trim())));
   const [categories, setCategories] = useState([]);
-  const [photo, setPhoto] = useState(pet?.imageUrl || '');
+  const [photo, setPhoto] = useState(pet?.imageUrl || draft?.photo || '');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { register, handleSubmit, setValue, setError: setFieldError, formState: { errors } } = useForm({
-    defaultValues: pet ? { ...pet, categoryId: pet.category?.id } : { gender: '', size: '', categoryId: '' }
+  const sending = useRef(false);     // stops a double tap from creating two listings
+  const sent = useRef(false);        // after a good save nothing is written to the draft any more
+  const photoNow = useRef(photo);
+  const { register, handleSubmit, setValue, getValues, reset, watch, setError: setFieldError, formState: { errors } } = useForm({
+    defaultValues: pet ? { ...pet, categoryId: pet.category?.id } : { ...EMPTY, ...(draft || {}), photo: undefined }
   });
 
   useEffect(() => { api('/categories').then(setCategories).catch(() => {}); }, []);
 
   // the type list arrives after the form is drawn: once its options exist, choose the pet's type
   useEffect(() => {
-    if (categories.length && pet?.category?.id) setValue('categoryId', String(pet.category.id));
-  }, [categories, pet, setValue]);
+    const wanted = pet?.category?.id || draft?.categoryId;
+    if (categories.length && wanted) setValue('categoryId', String(wanted));
+  }, [categories, pet, draft, setValue]);
+
+  function remember() {
+    if (!draftKey || pet || sent.current) return;
+    const v = getValues();
+    const d = { photo: photoNow.current };
+    DRAFT_FIELDS.forEach(f => { d[f] = v[f]; });
+    saveDraft(draftKey, d);
+  }
+
+  // keep a draft of a NEW listing while the user types
+  useEffect(() => {
+    if (!draftKey || pet) return;
+    const sub = watch((values, info) => { if (info.name) remember(); });
+    return () => sub.unsubscribe();
+  }, [draftKey, pet, watch]);
+
+  function choosePhoto(url) {
+    photoNow.current = url;
+    setPhoto(url);
+    remember();
+  }
+
+  function startAgain() {
+    photoNow.current = '';
+    setPhoto('');
+    reset(EMPTY);
+    clearDraft(draftKey);
+    setRestored(false);
+  }
 
   async function upload(e) {
     const chosen = e.target.files[0];
@@ -31,39 +71,52 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
     setUploading(true);
     setError('');
     try {
-      const file = await shrinkPhoto(chosen);
+      const file = await shrinkPhoto(chosen);       // always a new JPEG: no GPS location inside
       if (file.size > MAX_UPLOAD) throw new Error('This photo is still bigger than 5 MB after making it smaller. Please choose another photo.');
       const fd = new FormData();
       fd.append('file', file);
       const d = await api('/upload', { method: 'POST', body: fd });
-      setPhoto(d.url);
+      choosePhoto(d.url);
     } catch (err) { setError(err.message); }
     finally { setUploading(false); }
   }
 
   async function submit(form) {
+    if (sending.current) return;
+    sending.current = true;
     setError('');
     setBusy(true);
     try {
-      await onSave({ ...form, categoryId: Number(form.categoryId), imageUrl: photo, vaccinated: !!form.vaccinated, neutered: !!form.neutered });
+      // imageUrl "" in an edit means "remove the photo"
+      await onSave({ ...form, photo: undefined, categoryId: Number(form.categoryId), imageUrl: photo || '', vaccinated: !!form.vaccinated, neutered: !!form.neutered });
+      sent.current = true;
+      if (draftKey) clearDraft(draftKey);
     } catch (err) {
       const fieldErrors = err.data && err.data.errors ? Object.entries(err.data.errors) : [];
       let shown = false;
       fieldErrors.forEach(([field, msg]) => { if (FIELDS.includes(field)) { setFieldError(field, { type: 'server', message: msg }); shown = true; } });
       setError(shown ? 'Please fix the marked fields.' : err.message);
     }
-    finally { setBusy(false); }
+    finally { sending.current = false; setBusy(false); }
   }
 
+  const hadPhoto = !!pet?.imageUrl;
+  const statuses = pet?.status && !STATUSES.includes(pet.status) ? [...STATUSES, pet.status] : STATUSES;
+
   return (
-    <form onSubmit={handleSubmit(submit)} className="pf-box">
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+    <form onSubmit={handleSubmit(submit)} className="pf-box pf-flow">
+      {restored && <div className="alert alert-info py-2 small d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>We kept what you typed before.</span>
+        <button type="button" className="btn btn-link btn-sm p-0" onClick={startAgain}>Start again</button>
+      </div>}
+      {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
       <div className="row g-3">
         <div className="col-md-4 text-center">
           <img src={imageUrl(photo)} className="rounded w-100 mb-2" style={{ height: 220, objectFit: 'cover' }} alt="" />
           <input type="file" className="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={uploading} aria-label="Pet photo" />
-          <small className="text-muted d-block">{uploading ? 'Making the photo smaller and uploading...' : 'JPG, PNG or WEBP. Big phone photos are made smaller for you.'}</small>
-          {photo && !uploading && <button type="button" className="btn btn-link btn-sm text-danger p-0" onClick={() => setPhoto('')}>Remove photo</button>}
+          <small className="text-muted d-block">{uploading ? 'Making the photo smaller and uploading...' : 'JPG, PNG or WEBP. Big phone photos are made smaller, and the place where the photo was taken is removed.'}</small>
+          {photo && !uploading && <button type="button" className="btn btn-link btn-sm text-danger p-0" onClick={() => choosePhoto('')}>Remove photo</button>}
+          {!photo && hadPhoto && !uploading && <small className="d-block mt-1">The photo will be removed when you save. <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => choosePhoto(pet.imageUrl)}>Keep it</button></small>}
         </div>
         <div className="col-md-8">
           <div className="row g-2">
@@ -89,7 +142,7 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
             <div className="col-12"><label className="form-label" htmlFor="f-description">Description</label><textarea id="f-description" className="form-control" rows={3} {...register('description', text('description', 10, 500))} />{errors.description && <small className="text-danger">{errors.description.message}</small>}</div>
             <div className="col-12"><label className="form-label" htmlFor="f-healthNotes">Health notes</label><input id="f-healthNotes" className="form-control" {...register('healthNotes', optional(200))} />{errors.healthNotes && <small className="text-danger">{errors.healthNotes.message}</small>}</div>
             {showStatus && <div className="col-md-6"><label className="form-label" htmlFor="f-status">Status</label>
-              <select id="f-status" className="form-select" {...register('status')}><option>AVAILABLE</option><option>REVIEW</option><option>ADOPTED</option><option>REJECTED</option></select></div>}
+              <select id="f-status" className="form-select" {...register('status')}>{statuses.map(st => <option key={st}>{st}</option>)}</select></div>}
           </div>
         </div>
       </div>
