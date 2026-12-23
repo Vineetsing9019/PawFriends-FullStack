@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api, imageUrl } from '../../api'
+import { api, thumbUrl } from '../../api'
+import { usePageTitle } from '../../components/PageTitle'
 import { useToast } from '../../toast'
 import StatusBadge from '../../components/StatusBadge'
 import ConfirmModal from '../../components/ConfirmModal'
@@ -12,6 +13,7 @@ export default function AdminPets() {
   const [status, setStatus] = useState('');
   const [del, setDel] = useState(null);
   const toast = useToast();
+  usePageTitle('Admin · Pets');
 
   function load() { api('/admin/pets').then(setPets).catch(e => toast.show(e.message, 'danger')); }
   useEffect(load, []);
@@ -32,25 +34,25 @@ export default function AdminPets() {
   return (
     <>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h3 className="mb-0">Pets ({pets.length})</h3>
+        <h1 className="h3 mb-0">Pets ({pets.length})</h1>
         <NavLink to="/admin/pets/new" className="btn btn-primary btn-sm">+ Add a pet</NavLink>
       </div>
       <div className="row g-2 mb-3">
-        <div className="col-md-8"><input className="form-control" placeholder="Search name or breed" value={text} onChange={e => setText(e.target.value)} /></div>
-        <div className="col-md-4"><select className="form-select" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>AVAILABLE</option><option>REVIEW</option><option>ADOPTED</option><option>REJECTED</option></select></div>
+        <div className="col-md-8"><label htmlFor="ap-search" className="visually-hidden">Search name or breed</label><input id="ap-search" type="search" className="form-control" placeholder="Search name or breed" value={text} onChange={e => setText(e.target.value)} /></div>
+        <div className="col-md-4"><label htmlFor="ap-status" className="visually-hidden">Status</label><select id="ap-status" className="form-select" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>AVAILABLE</option><option>REVIEW</option><option>ADOPTED</option><option>REJECTED</option><option>WITHDRAWN</option></select></div>
       </div>
       <div className="pf-box p-0">
-        <table className="table table-hover table-sm mb-0">
+        <table className="table table-hover table-sm mb-0 pf-table-cards">
           <thead><tr><th>Pet</th><th className="d-none d-md-table-cell">Type</th><th className="d-none d-md-table-cell">City</th><th>Requests</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {shown.map(p =>
               <tr key={p.id}>
-                <td><div className="d-flex align-items-center gap-2"><img src={imageUrl(p.imageUrl)} className="pf-thumb" style={{ width: 40, height: 40 }} alt="" /><div><b>{p.name}</b><small className="text-muted d-block">{p.breed}</small></div></div></td>
+                <td><div className="d-flex align-items-center gap-2"><img src={thumbUrl(p.imageUrl)} className="pf-thumb" style={{ width: 40, height: 40 }} width="40" height="40" loading="lazy" alt="" /><div><b>{p.name}</b><small className="text-muted d-block">{p.breed}</small></div></div></td>
                 <td className="d-none d-md-table-cell">{p.category?.name}</td>
                 <td className="d-none d-md-table-cell">{p.city}</td>
-                <td>{p.pendingRequests}</td>
-                <td><StatusBadge status={p.status} /></td>
-                <td className="text-end text-nowrap">
+                <td data-label="Requests">{p.pendingRequests}</td>
+                <td data-label="Status"><StatusBadge status={p.status} /></td>
+                <td className="text-end text-nowrap pf-actions">
                   <NavLink to={'/pets/' + p.id} className="btn btn-outline-secondary btn-sm me-1">View</NavLink>
                   <NavLink to={'/admin/pets/' + p.id + '/edit'} className="btn btn-outline-primary btn-sm me-1">Edit</NavLink>
                   <button className="btn btn-outline-danger btn-sm" onClick={() => setDel(p)}>Delete</button>
