@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePageTitle } from '../../components/PageTitle'
 import { NavLink, useSearchParams } from 'react-router-dom'
 import { api, imageUrl, niceDate } from '../../api'
 import StatusBadge from '../../components/StatusBadge'
@@ -6,6 +7,7 @@ import Loading from '../../components/Loading'
 import Empty from '../../components/Empty'
 
 export default function AdminRequests() {
+  usePageTitle('Admin · Requests');
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || 'PENDING';
   const [list, setList] = useState(null);
@@ -14,7 +16,7 @@ export default function AdminRequests() {
 
   return (
     <>
-      <h3 className="mb-3">Adoption requests</h3>
+      <h1 className="h3 mb-3">Adoption requests</h1>
       <ul className="nav nav-pills pf-pills mb-3 flex-nowrap overflow-auto text-nowrap">
         {['PENDING', 'VISIT', 'APPROVED', 'REJECTED', 'CANCELLED', 'ALL'].map(s =>
           <li key={s} className="nav-item"><button className={'nav-link ' + (status === s ? 'active' : '')} onClick={() => setParams({ status: s })}>{s === 'VISIT' ? 'Visit booked' : s[0] + s.slice(1).toLowerCase()}</button></li>)}

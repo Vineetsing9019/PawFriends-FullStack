@@ -203,8 +203,9 @@ There are two ways: **A. on your PC** (STS + MySQL + npm) or **B. with Docker Co
 2. Copy `secret.properties.example` to `secret.properties` (same folder as `pom.xml`) and fill in your MySQL password
    (and the Gmail details if you want real emails, see below).
 3. Right-click `PawFriendsApplication.java` → **Run As → Spring Boot App**.
-4. On the first start the app creates the `pawfriends_db` database, all 9 tables and the sample data. The console shows:
-   `Paw Friends: sample data ready. Admin login: vineet@gmail.com / Vineet@123`
+4. On the first start the app creates the `pawfriends_db` database and all tables. To also load the sample pets and the
+   demo accounts below, keep `app.seed-demo-data=true` in `secret.properties` (it is off by default, so a real database
+   never gets a known admin password). Without `app.jwt.secret` the app makes a random key and logins end on restart.
 
 Without STS: `cd pawfriends-backend` and then `mvnw spring-boot:run`.
 
@@ -231,7 +232,7 @@ docker compose up --build
 | API | http://localhost:8085/api/ping |
 | Swagger UI | http://localhost:8085/swagger-ui/index.html |
 
-The first start creates the tables and the sample data. MySQL data and uploaded photos are kept in Docker volumes;
+The first start creates the tables. Add `SEED_DEMO_DATA=true` to `.env` if you want the sample data. MySQL data and uploaded photos are kept in Docker volumes;
 `docker compose down -v` removes them. Passwords are read only from `.env`, which git ignores.
 The CI pipeline builds these images and starts the whole stack on every push, so the setup is checked automatically.
 
@@ -244,7 +245,7 @@ cd pawfriends-backend
 ./mvnw test          # Windows: mvnw test
 ```
 
-31 tests with JUnit 5, Mockito and MockMvc (no MySQL needed: the app tests use an in-memory H2 database with the sample data):
+49 tests with JUnit 5, Mockito and MockMvc (no MySQL needed: the app tests use an in-memory H2 database with the sample data):
 
 | Test class | What it checks |
 |---|---|

@@ -28,7 +28,7 @@ export function NotFoundCard({ title = 'Not found', text, linkTo = '/pets', link
     <div className="container">
       <div className="pf-box text-center mx-auto mt-5" style={{ maxWidth: 460 }}>
         <div style={{ fontSize: 48 }}>🐾</div>
-        <h4 className="mt-2">{title}</h4>
+        <h1 className="h4 mt-2">{title}</h1>
         {text && <p className="text-muted">{text}</p>}
         <NavLink to={linkTo} className="btn btn-primary">{linkText}</NavLink>
       </div>

@@ -44,10 +44,10 @@ export default function WriteStory() {
       {adopted.length === 0 ? <Empty title="No pet is waiting for a story" text="You can write one story for each pet you adopt." linkTo="/pets" linkText="Find a pet" /> :
         <form onSubmit={save} className="pf-box" style={{ maxWidth: 640 }}>
           {error && <div className="alert alert-danger py-2 small">{error}</div>}
-          <div className="mb-3"><label className="form-label">Which pet?</label>
-            <select className="form-select" value={petId} onChange={e => setPetId(e.target.value)}>{adopted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-          <div className="mb-3"><label className="form-label">Your story</label>
-            <textarea className="form-control" rows={6} value={text} onChange={e => setText(e.target.value)} minLength={20} maxLength={1000} required placeholder="How did your pet settle in? What do you love about them?" /></div>
+          <div className="mb-3"><label className="form-label" htmlFor="f-story-pet">Which pet?</label>
+            <select id="f-story-pet" className="form-select" value={petId} onChange={e => setPetId(e.target.value)}>{adopted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          <div className="mb-3"><label className="form-label" htmlFor="f-story-text">Your story</label>
+            <textarea id="f-story-text" className="form-control" rows={6} value={text} onChange={e => setText(e.target.value)} minLength={20} maxLength={1000} required placeholder="How did your pet settle in? What do you love about them?" /></div>
           <button className="btn btn-primary">Publish story</button>
         </form>}
     </div>

@@ -74,20 +74,20 @@ export default function AdoptForm() {
             <div><b>{pet.name}</b><small className="text-muted d-block">{[pet.breed, pet.age, pet.city].filter(Boolean).join(' · ')}</small></div>
           </div>
           <div className="pf-adopt-form">
-            <h4 className="mb-1">Adopt {pet.name}</h4>
+            <h1 className="h4 mb-1">Adopt {pet.name}</h1>
             <p className="small mb-3">Adoption is free. Please tell us a little about your home.</p>
             {error && <div className="alert alert-danger py-2 small">{error}</div>}
             <form onSubmit={handleSubmit(onSubmit)}>
               <div className="mb-3">
-                <label className="form-label">Why do you want to adopt {pet.name}?</label>
-                <textarea className="form-control" rows={4} placeholder="Tell us about your family, your home and why you chose this pet"
+                <label className="form-label" htmlFor="f-message">Why do you want to adopt {pet.name}?</label>
+                <textarea id="f-message" className="form-control" rows={4} placeholder="Tell us about your family, your home and why you chose this pet"
                   {...register('message', text('reason', 10, 500))} />
                 {errors.message && <small className="text-warning">{errors.message.message}</small>}
               </div>
               <div className="row">
                 <div className="col-md-6 mb-3">
-                  <label className="form-label">Your home</label>
-                  <select className="form-select" {...register('homeType', { required: 'Please choose' })}>
+                  <label className="form-label" htmlFor="f-homeType">Your home</label>
+                  <select id="f-homeType" className="form-select" {...register('homeType', { required: 'Please choose' })}>
                     <option value="">Choose...</option>
                     <option>Flat</option>
                     <option>House with yard</option>
@@ -96,8 +96,8 @@ export default function AdoptForm() {
                   {errors.homeType && <small className="text-warning">{errors.homeType.message}</small>}
                 </div>
                 <div className="col-md-6 mb-3">
-                  <label className="form-label">Experience with pets</label>
-                  <select className="form-select" {...register('experience', { required: 'Please choose' })}>
+                  <label className="form-label" htmlFor="f-experience">Experience with pets</label>
+                  <select id="f-experience" className="form-select" {...register('experience', { required: 'Please choose' })}>
                     <option value="">Choose...</option>
                     <option>First pet</option>
                     <option>Had pets before</option>
@@ -113,13 +113,13 @@ export default function AdoptForm() {
               </div>
               <div className="row">
                 <div className="col-md-5 mb-3">
-                  <label className="form-label">Mobile (we will call you)</label>
-                  <input className="form-control" maxLength={10} {...register('phone', PHONE)} />
+                  <label className="form-label" htmlFor="f-phone">Mobile (we will call you)</label>
+                  <input id="f-phone" className="form-control" maxLength={10} {...register('phone', PHONE)} />
                   {errors.phone && <small className="text-warning">{errors.phone.message}</small>}
                 </div>
                 <div className="col-md-7 mb-3">
-                  <label className="form-label">Address</label>
-                  <input className="form-control" {...register('address', text('address', 10, 200))} />
+                  <label className="form-label" htmlFor="f-address">Address</label>
+                  <input id="f-address" className="form-control" {...register('address', text('address', 10, 200))} />
                   {errors.address && <small className="text-warning">{errors.address.message}</small>}
                 </div>
               </div>

@@ -83,7 +83,7 @@ export default function RequestDetails() {
         <div className="col-md-7">
           <div className="pf-box">
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <h4 className="mb-0">Request #{r.id}</h4>
+              <h1 className="h4 mb-0">Request #{r.id}</h1>
               <StatusBadge status={r.status} />
             </div>
 

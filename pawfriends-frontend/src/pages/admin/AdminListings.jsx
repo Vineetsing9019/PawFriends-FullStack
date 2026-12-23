@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePageTitle } from '../../components/PageTitle'
 import { NavLink } from 'react-router-dom'
 import { api, imageUrl, niceDate } from '../../api'
 import { useToast } from '../../toast'
@@ -10,6 +11,7 @@ const NOTE_MAX = 300;
 
 // Pets listed by users, waiting for approval
 export default function AdminListings() {
+  usePageTitle('Admin · Listings');
   const [pets, setPets] = useState(null);
   const [rejecting, setRejecting] = useState(null);   // the pet in the "Reject?" box
   const [note, setNote] = useState('');
@@ -33,7 +35,7 @@ export default function AdminListings() {
   if (!pets) return <Loading />;
   return (
     <>
-      <h3 className="mb-3">Listings to review ({pets.length})</h3>
+      <h1 className="h3 mb-3">Listings to review ({pets.length})</h1>
       {pets.length === 0 ? <Empty title="Nothing to review" /> :
         pets.map(p =>
           <div key={p.id} className="pf-box d-flex flex-wrap gap-3 align-items-center mb-3">

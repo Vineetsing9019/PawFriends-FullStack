@@ -88,7 +88,7 @@ export default function AdminRequestDetails() {
   if (r === undefined) return <Loading />;
   if (r === null) return (
     <div className="pf-box text-center mt-3">
-      <h5>Request not found</h5>
+      <h1 className="h5">Request not found</h1>
       <p className="text-muted">There is no request #{id}. It may have been typed wrong.</p>
       <NavLink to="/admin/requests" className="btn btn-primary btn-sm">All requests</NavLink>
     </div>
@@ -121,7 +121,7 @@ export default function AdminRequestDetails() {
         </div>
         <div className="col-md-7">
           <div className="pf-box">
-            <div className="d-flex justify-content-between align-items-center"><h5 className="mb-0">Request #{r.id}</h5><StatusBadge status={r.status} /></div>
+            <div className="d-flex justify-content-between align-items-center"><h1 className="h5 mb-0">Request #{r.id}</h1><StatusBadge status={r.status} /></div>
             <hr />
             {r.visitDate &&
               <div className="border rounded-3 p-2 mb-3 small" style={{ background: '#eaf2ff' }}>

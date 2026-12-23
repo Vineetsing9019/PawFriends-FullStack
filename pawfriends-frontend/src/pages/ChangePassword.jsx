@@ -17,6 +17,7 @@ export default function ChangePassword() {
     setError('');
     try {
       const d = await api('/me/password', { method: 'PUT', body: { oldPassword: form.oldPassword, newPassword: form.newPassword } });
+      if (d.token) localStorage.setItem('token', d.token); // stay logged in here; other devices are logged out
       toast.show(d.message);
       navigate('/profile');
     } catch (e) { setError(e.message); }
