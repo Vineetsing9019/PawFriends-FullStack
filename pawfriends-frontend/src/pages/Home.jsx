@@ -1,27 +1,36 @@
-import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
-import { api, BASE } from '../api'
+import { useState } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { BASE } from '../api'
 import PetCard from '../components/PetCard'
+import Icon from '../components/Icon'
+import CardSkeleton from '../components/core/CardSkeleton'
+import { useLive } from '../components/core/useLive'
 import { usePageTitle } from '../components/PageTitle'
 
 // "Dog" -> "Dogs", but "Cattle" stays "Cattle"
 const plural = name => (/(cattle|sheep|fish|deer)$/i.test(name) || /s$/i.test(name) ? name : name + 's');
 
 export default function Home() {
-  const [pets, setPets] = useState([]);
-  const [stats, setStats] = useState({});
-  const [categories, setCategories] = useState([]);
-  const [stories, setStories] = useState([]);
+  // The same saved lists the pet page uses (the API has no "first 4 pets" call): they show at once on a
+  // second visit and the server's answer replaces them when it arrives.
+  const [pets, petsError] = useLive('/pets');
+  const [statsNow] = useLive('/stats');
+  const [categoryList] = useLive('/categories');
+  const [storyList] = useLive('/stories');
+  const stats = statsNow || {};
+  const categories = categoryList || [];
+  const stories = storyList || [];
+  const [q, setQ] = useState('');
+  const navigate = useNavigate();
   usePageTitle();
 
-  useEffect(() => {
-    api('/pets').then(setPets).catch(() => {});
-    api('/stats').then(setStats).catch(() => {});
-    api('/categories').then(setCategories).catch(() => {});
-    api('/stories').then(setStories).catch(() => {});
-  }, []);
+  const available = (pets || []).filter(p => p.status === 'AVAILABLE');
 
-  const available = pets.filter(p => p.status === 'AVAILABLE');
+  function search(e) {
+    e.preventDefault();
+    const text = q.trim();
+    navigate(text ? '/pets?q=' + encodeURIComponent(text) : '/pets');
+  }
 
   return (
     <>
@@ -33,39 +42,52 @@ export default function Home() {
         <div className="text-center px-3 pf-hero-text">
           <h1>Find Your Best Friend</h1>
           <p className="pf-tagline">GIVE HOME - MAKE HOME</p>
-          <NavLink to="/pets" className="btn btn-warning btn-lg px-5 fw-semibold">Adopt Now</NavLink>
+          {/* the one main action: search (an empty search opens the whole list) */}
+          <form className="input-group pf-hero-search" role="search" onSubmit={search}>
+            <input type="search" className="form-control" placeholder="Search: dog, Pune, Labrador…" aria-label="Search pets by animal, city or breed"
+              enterKeyHint="search" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+            <button className="btn btn-warning fw-semibold px-3" aria-label="Search pets"><Icon name="search" /><span className="d-none d-md-inline ms-2">Find a pet</span></button>
+          </form>
           <p className="mt-3 mb-0 small">Adoption is always free</p>
         </div>
       </section>
 
-      <div className="container">
-        <div className="row text-center g-3 pf-stats">
+      {/* phones: animal types, then the first pets, then the numbers. Bigger screens: the numbers first. */}
+      <div className="container d-flex flex-column">
+        <div className="row text-center g-3 pf-stats order-3 order-md-1">
           <div className="col-4"><div className="pf-stat"><h3>{stats.pets ?? '-'}</h3><span>Pets</span></div></div>
           <div className="col-4"><div className="pf-stat"><h3>{stats.available ?? '-'}</h3><span>Available</span></div></div>
           <div className="col-4"><div className="pf-stat"><h3>{stats.adopted ?? '-'}</h3><span>Adopted</span></div></div>
         </div>
 
-        <h2 className="text-center mt-5 mb-4">Who are you looking for?</h2>
-        <div className="row g-3 justify-content-center">
-          {categories.map(c =>
-            <div key={c.id} className="col-6 col-md-4 col-lg">
-              <NavLink to={'/pets?category=' + c.name} className="pf-reason">
-                <span className="fs-1">{c.icon}</span>
-                <h3 className="h5 mt-2 mb-1">{plural(c.name)}</h3>
-                <p className="small text-muted mb-0">{c.description}</p>
-              </NavLink>
-            </div>
-          )}
+        <div className="order-1 order-md-2">
+          <h2 className="text-center mt-5 mb-4 d-none d-md-block">Who are you looking for?</h2>
+          <nav className="row g-3 justify-content-center pf-cats mt-2 mt-md-0" aria-label="Animal types">
+            {categories.map(c =>
+              <div key={c.id} className="col-6 col-md-4 col-lg">
+                <NavLink to={'/pets?category=' + encodeURIComponent(c.name)} className="pf-reason">
+                  <span className="fs-1" aria-hidden="true">{c.icon}</span>
+                  <h3 className="h5 mt-2 mb-1">{plural(c.name)}</h3>
+                  <p className="small text-muted mb-0">{c.description}</p>
+                </NavLink>
+              </div>
+            )}
+          </nav>
         </div>
 
-        <div className="d-flex justify-content-between align-items-center mt-5 mb-3">
-          <h2 className="h3 mb-0">Waiting for a home</h2>
-          <NavLink to="/pets" className="py-2">See all pets</NavLink>
-        </div>
-        <div className="row g-3">
-          {available.slice(0, 4).map(p => <PetCard key={p.id} pet={p} />)}
+        <div className="order-2 order-md-3">
+          <div className="d-flex justify-content-between align-items-center mt-2 mt-md-5 mb-2 mb-md-3">
+            <h2 className="h3 mb-0">Waiting for a home</h2>
+            <NavLink to="/pets" className="py-2">See all pets</NavLink>
+          </div>
+          {!pets && !petsError
+            ? <CardSkeleton count={4} />
+            : <div className="row g-3">
+              {available.slice(0, 4).map(p => <PetCard key={p.id} pet={p} />)}
+            </div>}
         </div>
 
+        <div className="order-4">
         <h2 className="h3 mt-4 mb-3">How adoption works</h2>
         <div className="row g-3">
           <div className="col-md-3"><div className="pf-step"><b>1. Find</b><p>Search pets by type, city or name.</p></div></div>
@@ -85,7 +107,7 @@ export default function Home() {
               <div key={s.id} className="col-md-4">
                 <div className="pf-story">
                   <p className="mb-2">“{s.text.length > 140 ? s.text.slice(0, s.text.lastIndexOf(' ', 140)) + '…' : s.text}”</p>
-                  <small className="text-muted">{s.userName} adopted <NavLink to={'/pets/' + s.pet.id}>{s.pet.name}</NavLink></small>
+                  <small className="text-muted">{s.userName}{s.pet && <> adopted <NavLink to={'/pets/' + s.pet.id}>{s.pet.name}</NavLink></>}</small>
                 </div>
               </div>
             )}
@@ -96,6 +118,7 @@ export default function Home() {
           <h2 className="h4">Can't keep your pet?</h2>
           <p className="text-muted">List it with us and we will find it a safe, loving home. No charge.</p>
           <NavLink to="/rehome" className="btn btn-outline-primary">Rehome a pet</NavLink>
+        </div>
         </div>
       </div>
     </>

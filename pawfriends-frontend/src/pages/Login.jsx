@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
@@ -6,6 +6,8 @@ import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import { EMAIL } from '../rules'
 import { usePageTitle } from '../components/PageTitle'
+import { useBusy } from '../components/core/useBusy'
+import { rememberVerify } from '../components/core/verifyStore'
 
 // The two demo accounts: one tap logs in, so a visitor can try both sides without typing
 const DEMO = [
@@ -15,34 +17,37 @@ const DEMO = [
 
 export default function Login() {
   const { register, handleSubmit, formState: { errors } } = useForm();
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, run] = useBusy();
   usePageTitle('Login');
 
-  async function onSubmit(form) {
+  // already logged in (an old /login link, or Back after logging in): go on to the page, do not show the form
+  useEffect(() => {
+    if (user) navigate(location.state?.from || (user.role === 'ROLE_ADMIN' ? '/admin' : '/'), { replace: true });
+  }, []);
+
+  const onSubmit = form => run(async () => {
     setError('');
-    setBusy(true);
     try {
       const data = await api('/auth/login', { method: 'POST', body: form });
       login(data);
       toast.show('Welcome back, ' + data.user.name.split(' ')[0] + '!');
-      // go back to the page they wanted, or home
-      navigate(location.state?.from || (data.user.role === 'ROLE_ADMIN' ? '/admin' : '/'));
+      // go back to the page they wanted, or home. replace: Back does not open the login form again.
+      navigate(location.state?.from || (data.user.role === 'ROLE_ADMIN' ? '/admin' : '/'), { replace: true });
     } catch (e) {
       if (e.data?.code === 'NOT_VERIFIED') {
-        navigate('/verify-email', { state: { email: e.data.email, message: e.message } });
+        rememberVerify(e.data.email, e.message);
+        navigate('/verify-email', { state: { email: e.data.email, message: e.message, from: location.state?.from } });
         return;
       }
       setError(e.message);
-    } finally {
-      setBusy(false);
     }
-  }
+  });
 
   return (
     <div className="container d-flex justify-content-center mt-5">

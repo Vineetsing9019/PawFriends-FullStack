@@ -5,6 +5,7 @@ import { api } from '../api'
 import { useToast } from '../toast'
 import { EMAIL, OTP, PASSWORD } from '../rules'
 import { usePageTitle } from '../components/PageTitle'
+import { useBusy } from '../components/core/useBusy'
 
 // Step 2 of forgot password: the code from the email + the new password
 export default function ResetPassword() {
@@ -13,21 +14,19 @@ export default function ResetPassword() {
   const toast = useToast();
   const { register, handleSubmit, watch, formState: { errors } } = useForm({ defaultValues: { email: location.state?.email || '' } });
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, run] = useBusy();
   usePageTitle('Set a new password');
 
-  async function onSubmit(form) {
+  const onSubmit = form => run(async () => {
     setError('');
-    setBusy(true);
     try {
-      const data = await api('/auth/reset-password', { method: 'POST', body: { email: form.email, code: form.code, newPassword: form.newPassword } });
-      navigate('/login', { state: { notice: 'Password changed. Please log in with your new password.' } });
+      await api('/auth/reset-password', { method: 'POST', body: { email: form.email, code: form.code, newPassword: form.newPassword } });
+      // replace: Back from the login page does not return to this used-up form
+      navigate('/login', { replace: true, state: { notice: 'Password changed. Please log in with your new password.' } });
     } catch (err) {
       setError(err.message);
-    } finally {
-      setBusy(false);
     }
-  }
+  });
 
   return (
     <div className="container d-flex justify-content-center mt-5">

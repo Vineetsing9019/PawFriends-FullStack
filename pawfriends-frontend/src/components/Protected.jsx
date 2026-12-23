@@ -7,7 +7,9 @@ export default function Protected({ children, adminOnly = false }) {
   const location = useLocation();
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    // remember the whole link (with its ?filters) so login brings the visitor back to exactly this page;
+    // replace: Back from the login page does not bounce here and back again
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
   if (adminOnly && !isAdmin) {
     return <Navigate to="/" state={{ notice: 'That page is for admins only.' }} replace />;

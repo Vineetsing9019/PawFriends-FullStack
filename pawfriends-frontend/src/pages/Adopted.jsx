@@ -1,19 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api, niceDate } from '../api'
+import { niceDate } from '../api'
 import PetPhoto from '../components/PetPhoto'
 import PageTitle from '../components/PageTitle'
-import Loading from '../components/Loading'
+import CardSkeleton from '../components/core/CardSkeleton'
+import { useLive } from '../components/core/useLive'
 import Empty from '../components/Empty'
 
 // Pets that already found a home
 export default function Adopted() {
-  const [pets, setPets] = useState(null);
+  const [list, error] = useLive('/pets/adopted');
   const [type, setType] = useState('');
 
-  useEffect(() => { api('/pets/adopted').then(setPets).catch(() => setPets([])); }, []);
-
-  if (!pets) return <Loading />;
+  if (!list && !error) return (
+    <div className="container">
+      <PageTitle tabTitle="Adopted pets" title="Pets that found a home" text="Every one of them was adopted for free through Paw Friends." />
+      <CardSkeleton count={8} cols="col-12 col-sm-6 col-lg-4 col-xl-3" />
+    </div>
+  );
+  const pets = list || [];
   const types = [...new Set(pets.map(p => p.category?.name))];
   const shown = type ? pets.filter(p => p.category?.name === type) : pets;
 
@@ -25,7 +30,7 @@ export default function Adopted() {
           {types.map(t => <option key={t}>{t}</option>)}
         </select>
       </PageTitle>
-      {shown.length === 0 ? <Empty title="No adopted pets yet" /> :
+      {shown.length === 0 ? <Empty title={error && !list ? 'Could not load the adopted pets' : 'No adopted pets yet'} text={error && !list ? error.message : undefined} /> :
         <div className="row">
           {shown.map(p =>
             <div key={p.id} className="col-12 col-sm-6 col-lg-4 col-xl-3 mb-4">

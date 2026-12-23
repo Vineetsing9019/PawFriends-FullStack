@@ -5,21 +5,23 @@ import { api, niceDate } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import PageTitle from '../components/PageTitle'
-import { NAME, PHONE, CITY, optional } from '../rules'
+import { NAME, PHONE, PHONE_INPUT, CITY, optional, cleanPhone } from '../rules'
+import { useBusy } from '../components/core/useBusy'
 
 export default function Profile() {
   const { user, updateUser, isAdmin } = useAuth();
   const toast = useToast();
   const [edit, setEdit] = useState(false);
+  const [busy, run] = useBusy();
   const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: { name: user.name, phone: user.phone, city: user.city || '', address: user.address || '' } });
 
-  async function save(form) {
+  const save = form => run(async () => {
     try {
-      updateUser(await api('/me', { method: 'PUT', body: form }));
+      updateUser(await api('/me', { method: 'PUT', body: { ...form, phone: cleanPhone(form.phone) } }));
       toast.show('Profile saved');
       setEdit(false);
-    } catch (e) { toast.show(e.message, 'danger'); }
-  }
+    } catch (e) { if (!e.expired) toast.show(e.message, 'danger'); }
+  });
 
   return (
     <div className="container">
@@ -29,7 +31,7 @@ export default function Profile() {
       <div className="row g-4">
         <div className="col-md-4">
           <div className="pf-box text-center">
-            <div className="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style={{ width: 80, height: 80, fontSize: 32 }}>{user.name[0]}</div>
+            <div className="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style={{ width: 80, height: 80, fontSize: 32 }}>{(user.name || '?')[0]}</div>
             <h4 className="mt-3 mb-0">{user.name}</h4>
             <p className="text-muted small">{isAdmin ? 'Administrator' : 'Member'} since {niceDate(user.createdAt)}</p>
             <span className={'badge ' + (user.verified ? 'text-bg-success' : 'text-bg-warning')}>{user.verified ? 'Email verified' : 'Email not verified'}</span>
@@ -49,12 +51,12 @@ export default function Profile() {
               <button className="btn btn-primary" onClick={() => setEdit(true)}>Edit profile</button>
             </> :
               <form onSubmit={handleSubmit(save)}>
-                <div className="mb-3"><label className="form-label">Name</label><input className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
-                <div className="mb-3"><label className="form-label">Mobile</label><input className="form-control" maxLength={10} {...register('phone', PHONE)} />{errors.phone && <small className="text-danger">{errors.phone.message}</small>}</div>
-                <div className="mb-3"><label className="form-label">City</label><input className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}</div>
-                <div className="mb-3"><label className="form-label">Address</label><input className="form-control" {...register('address', optional(200))} />{errors.address && <small className="text-danger">{errors.address.message}</small>}</div>
-                <button className="btn btn-primary me-2">Save</button>
-                <button type="button" className="btn btn-outline-secondary" onClick={() => setEdit(false)}>Cancel</button>
+                <div className="mb-3"><label className="form-label" htmlFor="p-name">Name</label><input id="p-name" autoComplete="name" className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
+                <div className="mb-3"><label className="form-label" htmlFor="p-phone">Mobile</label><input id="p-phone" className="form-control" {...PHONE_INPUT} {...register('phone', PHONE)} />{errors.phone && <small className="text-danger">{errors.phone.message}</small>}</div>
+                <div className="mb-3"><label className="form-label" htmlFor="p-city">City</label><input id="p-city" autoComplete="address-level2" className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}</div>
+                <div className="mb-3"><label className="form-label" htmlFor="p-address">Address</label><input id="p-address" autoComplete="street-address" className="form-control" {...register('address', optional(200))} />{errors.address && <small className="text-danger">{errors.address.message}</small>}</div>
+                <button className="btn btn-primary me-2" disabled={busy}>{busy ? 'Saving...' : 'Save'}</button>
+                <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => setEdit(false)}>Cancel</button>
               </form>}
           </div>
         </div>

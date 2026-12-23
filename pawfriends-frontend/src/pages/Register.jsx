@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { NAME, EMAIL, PHONE, CITY, PASSWORD } from '../rules'
+import { NAME, EMAIL, PHONE, PHONE_INPUT, CITY, PASSWORD, cleanPhone } from '../rules'
+import { useBusy } from '../components/core/useBusy'
+import { rememberVerify } from '../components/core/verifyStore'
 import { usePageTitle } from '../components/PageTitle'
 
 // Step 1: fill the form. The API emails a 6-digit code, then we go to /verify-email.
@@ -10,27 +12,25 @@ export default function Register() {
   const { register, handleSubmit, watch, formState: { errors } } = useForm();
   const navigate = useNavigate();
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, run] = useBusy();
   usePageTitle('Create an account');
 
-  async function onSubmit(form) {
+  const onSubmit = form => run(async () => {
     setError('');
-    setBusy(true);
     try {
-      const data = await api('/auth/register', { method: 'POST', body: form });
+      const data = await api('/auth/register', { method: 'POST', body: { ...form, phone: cleanPhone(form.phone) } });
+      rememberVerify(data.email, data.message);   // a refresh or a new tab on the next page still knows the email
       navigate('/verify-email', { state: { email: data.email, message: data.message } });
     } catch (e) {
       setError(e.message);
-    } finally {
-      setBusy(false);
     }
-  }
+  });
 
   return (
     <div className="container d-flex justify-content-center mt-5">
       <div className="pf-form-box w-100">
         <h1 className="h3 text-center mb-1">Create your account</h1>
-        <p className="text-center text-muted small mb-3">We will send a code to your email to verify it</p>
+        <p className="text-center text-muted small mb-3">Free, and it takes a minute</p>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -40,15 +40,16 @@ export default function Register() {
             {errors.name && <small className="text-danger">{errors.name.message}</small>}
           </div>
           <div className="mb-3">
-            <label className="form-label" htmlFor="reg-email">Email (a real one, the code goes here)</label>
-            <input id="reg-email" type="email" autoComplete="email" className="form-control" {...register('email', EMAIL)} />
-            {errors.email && <small className="text-danger">{errors.email.message}</small>}
+            <label className="form-label" htmlFor="reg-email">Email</label>
+            <input id="reg-email" type="email" autoComplete="email" className="form-control" aria-describedby="reg-email-hint" {...register('email', EMAIL)} />
+            {errors.email
+              ? <small className="text-danger">{errors.email.message}</small>
+              : <small className="text-muted" id="reg-email-hint">We'll send a 6-digit code to verify it</small>}
           </div>
           <div className="row">
             <div className="col-6 mb-3">
               <label className="form-label" htmlFor="reg-phone">Mobile</label>
-              <input id="reg-phone" type="tel" inputMode="numeric" autoComplete="tel-national" className="form-control" maxLength={10}
-                {...register('phone', PHONE)} />
+              <input id="reg-phone" className="form-control" {...PHONE_INPUT} placeholder="10 digits" {...register('phone', PHONE)} />
               {errors.phone && <small className="text-danger">{errors.phone.message}</small>}
             </div>
             <div className="col-6 mb-3">

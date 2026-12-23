@@ -2,10 +2,10 @@
 // The Spring Boot API checks the same rules again in dto/Forms.java,
 // so wrong data is stopped in the browser AND on the server.
 
-// name: letters, spaces and dots, 2 to 40 characters (e.g. "Vineet Girase")
+// name: letters of any language (D'Souza, Anne-Marie, मराठी नाव), spaces, dots, apostrophes and hyphens, 2 to 40 characters
 export const NAME = {
   required: 'Please enter the name',
-  pattern: { value: /^[A-Za-z][A-Za-z .]{1,39}$/, message: 'Use only letters and spaces (2 to 40)' },
+  pattern: { value: /^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,39}$/u, message: 'Use only letters, spaces, dots, - and \' (2 to 40)' },
   setValueAs: v => (v || '').trim(),
 };
 
@@ -26,16 +26,36 @@ export const PASSWORD = {
   },
 };
 
-// Indian mobile number: 10 digits starting with 6, 7, 8 or 9
+// "+91 98765 43210", "098765-43210", "91 9876543210" -> "9876543210"
+// Takes out spaces, dashes, dots and brackets, then a leading +91 / 91 / 0. Anything else is left as typed
+// (and then fails the 10-digit check), so a wrong number is never "repaired" into a different one.
+export function cleanPhone(value) {
+  let v = String(value ?? '').trim().replace(/[\s\-.()]/g, '');
+  if (v.startsWith('+91')) v = v.slice(3);
+  else if (/^0091\d{10}$/.test(v)) v = v.slice(4);
+  else if (/^91[6-9]\d{9}$/.test(v)) v = v.slice(2);
+  if (/^0[6-9]\d{9}$/.test(v)) v = v.slice(1);
+  return v;
+}
+
+// Indian mobile number: 10 digits starting with 6, 7, 8 or 9. A pasted "+91 98765 43210" is fine:
+// the form gets 9876543210 (setValueAs) and the box shows the tidy number when it is left (onBlur).
+// Do NOT put maxLength={10} on the input: it cuts a pasted number before it can be cleaned.
 export const PHONE = {
   required: 'Please enter your mobile number',
-  pattern: { value: /^[6-9][0-9]{9}$/, message: 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9' },
+  setValueAs: cleanPhone,
+  validate: v => /^[6-9][0-9]{9}$/.test(cleanPhone(v)) || 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9',
+  onBlur: e => { const tidy = cleanPhone(e.target.value); if (tidy !== e.target.value) e.target.value = tidy; },
 };
 
-// city: letters and spaces, 2 to 30 characters
+// the same on every mobile-number box: number keys on phones, and the browser offers the saved number
+// <input className="form-control" {...PHONE_INPUT} {...register('phone', PHONE)} />
+export const PHONE_INPUT = { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', placeholder: '10-digit mobile number' };
+
+// city: letters of any language (Pimpri-Chinchwad, पुणे), spaces, dots, apostrophes and hyphens, 2 to 30 characters
 export const CITY = {
   required: 'Please enter the city',
-  pattern: { value: /^[A-Za-z][A-Za-z ]{1,29}$/, message: 'Use only letters (2 to 30)' },
+  pattern: { value: /^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,29}$/u, message: 'Use only letters, spaces and - (2 to 30)' },
   setValueAs: v => (v || '').trim(),
 };
 
