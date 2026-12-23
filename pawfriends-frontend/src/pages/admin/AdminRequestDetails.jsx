@@ -39,13 +39,39 @@ export default function AdminRequestDetails() {
   const [busy, setBusy] = useState(false);
   useTabTitle(r ? 'Request #' + r.id + ' for ' + r.pet.name : r === null ? 'Request not found' : 'Request');
 
+  // One request from GET /admin/requests/{id}. An older server has no such address (404 / 405):
+  // then the whole list is read and the request is picked from it, as before.
   useEffect(() => {
-    setR(undefined);
-    api('/admin/requests').then(list => {
-      const me = list.find(x => x.id === Number(id)) || null;
+    let stale = false;
+    setR(undefined); setOthers([]);
+    (async () => {
+      let me = null, list = null;
+      try {
+        const one = await api('/admin/requests/' + id);
+        me = one && one.id ? one : null;
+      } catch (e) {
+        try {
+          list = await api('/admin/requests');
+          me = list.find(x => x.id === Number(id)) || null;
+        } catch (e2) { if (!e2.expired) toast.show(e2.message, 'danger'); }
+      }
+      if (stale) return;
       setR(me);
-      if (me) setOthers(list.filter(x => x.pet.id === me.pet.id && x.id !== me.id && OPEN_STATUSES.includes(x.status)));
-    }).catch(e => { toast.show(e.message, 'danger'); setR(null); });
+      if (!me || !OPEN_STATUSES.includes(me.status)) return;
+      // the other people waiting for the same pet (approving this one rejects them)
+      try {
+        const rows = list
+          ? list.filter(x => x.pet.id === me.pet.id).map(x => ({ id: x.id, status: x.status, name: x.user.name }))
+          : (await api('/pets/' + me.pet.id + '/requests')).map(x => ({ id: x.id, status: x.status, name: x.userName }));
+        if (!stale) setOthers(rows.filter(x => x.id !== me.id && OPEN_STATUSES.includes(x.status)));
+      } catch {
+        try {
+          const l = await api('/admin/requests');
+          if (!stale) setOthers(l.filter(x => x.pet.id === me.pet.id && x.id !== me.id && OPEN_STATUSES.includes(x.status)).map(x => ({ id: x.id, status: x.status, name: x.user.name })));
+        } catch { /* the page still works without this hint */ }
+      }
+    })();
+    return () => { stale = true; };
   }, [id]);
 
   function open(kind) {
@@ -108,7 +134,7 @@ export default function AdminRequestDetails() {
   const buttons = { approve: 'Approve', reject: 'Reject', visit: r.status === 'VISIT' ? 'Save new time' : 'Book visit' };
 
   return (
-    <>
+    <div className="pf-flow pf-toast-room">
       <NavLink to="/admin/requests" className="small">&larr; All requests</NavLink>
       <div className="row g-3 mt-1">
         <div className="col-md-5">
@@ -116,7 +142,7 @@ export default function AdminRequestDetails() {
             <PetPhoto image={r.pet.imageUrl} alt={r.pet.name} className="rounded" height={220} />
             <h5 className="mt-2 mb-0">{r.pet.name}</h5>
             <p className="text-muted small">{r.pet.breed} · <StatusBadge status={r.pet.status} /></p>
-            {canAct && others.length > 0 && <div className="alert alert-warning small py-2 mb-0">{others.length} other open request(s) for {r.pet.name}: {others.map(o => o.user.name).join(', ')}. Approving this one rejects them automatically.</div>}
+            {canAct && others.length > 0 && <div className="alert alert-warning small py-2 mb-0">{others.length} other open request(s) for {r.pet.name}: {others.map(o => o.name).join(', ')}. Approving this one rejects them automatically.</div>}
           </div>
         </div>
         <div className="col-md-7">
@@ -128,7 +154,8 @@ export default function AdminRequestDetails() {
                 📅 <b>Visit:</b> {niceVisit(r.visitDate)}{r.visitPlace ? ' · ' + r.visitPlace : ''}
               </div>}
             <h6>Applicant</h6>
-            <p className="mb-1"><b>{r.user.name}</b> · {r.user.email} · 📞 {r.phone}</p>
+            <p className="mb-1"><b>{r.user.name}</b> · {r.user.email} · 📞 <a href={'tel:+91' + String(r.phone || '').replace(/\D/g, '').slice(-10)}>{r.phone}</a></p>
+            {r.user.active === false && <div className="alert alert-warning small py-2">This account is blocked. A blocked person's request cannot be approved.</div>}
             <p className="small text-muted">{r.address}</p>
             <h6>Their message</h6>
             <p style={{ overflowWrap: 'anywhere' }}>{r.message}</p>
@@ -149,7 +176,7 @@ export default function AdminRequestDetails() {
         </div>
       </div>
       <ConfirmModal show={!!ask} title={titles[ask]} text={texts[ask]}
-        confirmText={busy ? 'Saving...' : buttons[ask]} danger={ask === 'reject'} onConfirm={decide} onCancel={() => !busy && setAsk(null)}>
+        confirmText={busy ? 'Saving...' : buttons[ask]} busy={busy} danger={ask === 'reject'} onConfirm={decide} onCancel={() => !busy && setAsk(null)}>
         {ask === 'visit' && <>
           <label className="form-label small mb-1" htmlFor="pf-visit-date">Date and time</label>
           <input id="pf-visit-date" type="datetime-local" className="form-control mb-2" min={localInput(new Date())}
@@ -162,6 +189,6 @@ export default function AdminRequestDetails() {
           placeholder={ask === 'visit' ? 'e.g. Please bring an ID card' : ''} value={note} onChange={setNote} />}
         {formError && <div className="alert alert-danger small py-2 mt-2 mb-0">{formError}</div>}
       </ConfirmModal>
-    </>
+    </div>
   )
 }
