@@ -26,12 +26,16 @@ public class EmailService {
     @Value("${spring.mail.username:}")
     private String fromEmail;
 
+    // false = never send (the tests turn this off: their made-up addresses would only bounce back)
+    @Value("${app.mail.enabled:true}")
+    private boolean mailEnabled;
+
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
     // false = MAIL_USERNAME / MAIL_PASSWORD are not set yet
     public boolean isConfigured() {
-        return fromEmail != null && !fromEmail.isBlank();
+        return mailEnabled && fromEmail != null && !fromEmail.isBlank();
     }
 
     // Send now. If it fails, the error goes back to the user (used for OTP codes).
