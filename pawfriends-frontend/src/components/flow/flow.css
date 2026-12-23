@@ -1,0 +1,47 @@
+/* Adoption flow + admin pages (flow.jsx imports this) */
+
+/* long words, links and "aaaaaaa..." wrap instead of making the phone scroll sideways */
+.pf-flow { overflow-wrap: anywhere; }
+.pf-flow .badge { overflow-wrap: normal; }
+
+/* phones: room under the last button, so a toast or the tab bar never covers it */
+@media (max-width: 767.98px) { .pf-toast-room { padding-bottom: 84px; } }
+
+/* pet page: the photo opens full screen */
+.pf-zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.pf-lightbox { position: fixed; inset: 0; z-index: 2100; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; padding: 12px; cursor: zoom-out; }
+.pf-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.pf-lightbox-close { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 24px; line-height: 1; }
+
+/* small round icon button beside the heart */
+.pf-icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #dee2e6; background: #fff; color: #495057; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pf-icon-btn:hover { background: #f1f3f5; }
+
+/* "See who asked" rows and the adopter card */
+.pf-asked { border-top: 1px solid #e5e7eb; margin-top: 10px; padding-top: 8px; }
+.pf-asked-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 6px 0; font-size: 14px; }
+.pf-asked-row + .pf-asked-row { border-top: 1px dashed #e5e7eb; }
+.pf-adopter { background: #eaf2ff; border: 1px solid #cfe0ff; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+
+/* new user: three steps instead of four zeros */
+.pf-steps { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.pf-steps li { display: flex; align-items: center; gap: 12px; text-align: left; }
+.pf-step-n { width: 32px; height: 32px; border-radius: 50%; background: #eaf2ff; color: #0a58ca; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+@media (min-width: 768px) { .pf-steps { grid-template-columns: repeat(3, 1fr); } }
+
+/* admin: the numbers that are not work to do are smaller */
+.pf-kpi-sm { padding: 10px 14px; }
+.pf-kpi-sm h3 { font-size: 1.15rem; color: #1f2937; }
+.pf-kpi-todo { border-color: #0d6efd; }
+.pf-day { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 20px; background: #e7f1ff; color: #0a58ca; }
+.pf-day.today { background: #fff3cd; color: #664d03; }
+
+/* admin menu on phones: a fade at the right edge shows the row scrolls; counts where work is waiting */
+.pf-nav-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 10px; background: #dc3545; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.pf-admin-nav .nav-link { display: flex; align-items: center; justify-content: space-between; }
+@media (max-width: 767.98px) {
+  .pf-box.pf-admin-menu { position: relative; }
+  .pf-admin-menu::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 36px; pointer-events: none; border-radius: 0 15px 15px 0; background: linear-gradient(to right, rgba(255,255,255,0), #fff 85%); }
+  .pf-admin-menu.at-end::after { display: none; }
+  .pf-admin-nav { padding-right: 28px; }
+}

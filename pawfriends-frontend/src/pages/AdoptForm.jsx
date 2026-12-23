@@ -7,7 +7,7 @@ import { useToast } from '../toast'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
 import { PHONE, text } from '../rules'
-import { NotFoundCard, useTabTitle } from '../components/flow/flow'
+import { NotFoundCard, useTabTitle, freshApi, cleanPhone, loadDraft, saveDraft, clearDraft, OPEN_STATUSES } from '../components/flow/flow'
 
 const FIELDS = ['message', 'homeType', 'experience', 'hasOtherPets', 'phone', 'address'];
 
@@ -18,16 +18,40 @@ export default function AdoptForm() {
   const toast = useToast();
   const navigate = useNavigate();
   const [pet, setPet] = useState(null);
+  const [mine, setMine] = useState(null);      // my open request for this pet: undefined = none, null = still loading
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);   // stops a double tap from sending two requests
-  const { register, handleSubmit, setError: setFieldError, formState: { errors } } = useForm({
-    defaultValues: { phone: user?.phone || '', address: user?.address || '' }
+  const sent = useRef(false);
+  // what was typed is kept in this tab per pet, so a refresh or an expired login does not lose it
+  const draftKey = 'adopt:' + id + ':' + (user?.id ?? '');
+  const blank = { message: '', homeType: '', experience: '', hasOtherPets: 'no', phone: user?.phone || '', address: user?.address || '' };
+  const [draft] = useState(() => loadDraft(draftKey));
+  const [restored, setRestored] = useState(() => !!draft && !!(draft.message || draft.homeType || draft.experience));
+  const { register, handleSubmit, watch, getValues, reset, setError: setFieldError, formState: { errors } } = useForm({
+    defaultValues: { ...blank, ...(draft || {}) }
   });
 
   useTabTitle(pet ? 'Adopt ' + pet.name : 'Adopt a pet');
 
-  useEffect(() => { api('/pets/' + id).then(setPet).catch(e => setError(e.message)); }, [id]);
+  // always the server's copy: a pet that was adopted or removed must not show the form from an old saved copy
+  useEffect(() => {
+    setPet(null); setMine(null); setError('');
+    freshApi('/pets/' + id).then(setPet).catch(e => setError(e.message));
+    api('/requests/my').then(list => setMine((list || []).find(r => r.pet?.id === Number(id) && OPEN_STATUSES.includes(r.status))))
+      .catch(() => setMine(undefined));
+  }, [id]);
+
+  useEffect(() => {
+    const sub = watch((values, info) => { if (info.name && !sent.current) saveDraft(draftKey, getValues()); });
+    return () => sub.unsubscribe();
+  }, [watch, getValues, draftKey]);
+
+  function startAgain() {
+    reset(blank);
+    clearDraft(draftKey);
+    setRestored(false);
+  }
 
   async function onSubmit(form) {
     if (sending.current) return;
@@ -35,7 +59,9 @@ export default function AdoptForm() {
     setError('');
     setBusy(true);
     try {
-      const r = await api('/requests', { method: 'POST', body: { ...form, petId: Number(id), hasOtherPets: form.hasOtherPets === 'yes' } });
+      const r = await api('/requests', { method: 'POST', body: { ...form, phone: cleanPhone(form.phone), petId: Number(id), hasOtherPets: form.hasOtherPets === 'yes' } });
+      sent.current = true;
+      clearDraft(draftKey);
       toast.show('Request sent! We emailed you a confirmation.');
       navigate('/my-requests/' + r.id);
     } catch (e) {
@@ -53,10 +79,21 @@ export default function AdoptForm() {
   }
 
   if (error && !pet) return <NotFoundCard title="We couldn't find this pet" text="It may have found a home already. Many other pets are waiting for you." />;
-  if (!pet) return <Loading />;
+  if (!pet || mine === null) return <Loading />;
+
+  // cases where sending would only fail: say so now, with the right link
+  if (mine) return <NotFoundCard icon="✅" title={'You already asked for ' + pet.name}
+    text={mine.status === 'VISIT' ? 'Your visit is booked. You can see the date and place in your request.' : 'The shelter is checking your request. You do not need to send it again.'}
+    linkTo={'/my-requests/' + mine.id} linkText="See your request" />;
+  if (pet.postedById != null && pet.postedById === user?.id) return <NotFoundCard title={pet.name + ' is your own listing'}
+    text="You listed this pet, so you cannot ask to adopt it. You can see who asked in Pets I listed."
+    linkTo="/my-pets" linkText="Pets I listed" />;
+  if (pet.status !== 'AVAILABLE') return <NotFoundCard icon={pet.status === 'ADOPTED' ? '🏡' : '🐾'}
+    title={pet.status === 'ADOPTED' ? pet.name + ' already found a home' : pet.name + ' is not open for adoption right now'}
+    text="Many other pets are waiting for a family like yours." linkTo="/pets" linkText="See other pets" />;
 
   return (
-    <div className="container mt-4">
+    <div className="container mt-4 pf-flow pf-toast-room">
       <NavLink to={'/pets/' + id} className="small">&larr; Back to {pet.name}</NavLink>
       <div className="row g-4 mt-1">
         <div className="col-md-4 d-none d-md-block">
@@ -76,7 +113,11 @@ export default function AdoptForm() {
           <div className="pf-adopt-form">
             <h1 className="h4 mb-1">Adopt {pet.name}</h1>
             <p className="small mb-3">Adoption is free. Please tell us a little about your home.</p>
-            {error && <div className="alert alert-danger py-2 small">{error}</div>}
+            {restored && <div className="alert alert-info py-2 small d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span>We kept what you typed before.</span>
+              <button type="button" className="btn btn-link btn-sm p-0" onClick={startAgain}>Start again</button>
+            </div>}
+            {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
             <form onSubmit={handleSubmit(onSubmit)}>
               <div className="mb-3">
                 <label className="form-label" htmlFor="f-message">Why do you want to adopt {pet.name}?</label>
@@ -108,13 +149,14 @@ export default function AdoptForm() {
               </div>
               <div className="mb-3">
                 <label className="form-label d-block">Do you have other pets at home?</label>
-                <div className="form-check form-check-inline"><input className="form-check-input" type="radio" value="no" id="np" defaultChecked {...register('hasOtherPets')} /><label className="form-check-label" htmlFor="np">No</label></div>
+                <div className="form-check form-check-inline"><input className="form-check-input" type="radio" value="no" id="np" {...register('hasOtherPets')} /><label className="form-check-label" htmlFor="np">No</label></div>
                 <div className="form-check form-check-inline"><input className="form-check-input" type="radio" value="yes" id="yp" {...register('hasOtherPets')} /><label className="form-check-label" htmlFor="yp">Yes</label></div>
               </div>
               <div className="row">
                 <div className="col-md-5 mb-3">
                   <label className="form-label" htmlFor="f-phone">Mobile (we will call you)</label>
-                  <input id="f-phone" className="form-control" maxLength={10} {...register('phone', PHONE)} />
+                  <input id="f-phone" className="form-control" type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number"
+                    {...register('phone', { ...PHONE, setValueAs: cleanPhone })} />
                   {errors.phone && <small className="text-danger">{errors.phone.message}</small>}
                 </div>
                 <div className="col-md-7 mb-3">
