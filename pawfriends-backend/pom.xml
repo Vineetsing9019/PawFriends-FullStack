@@ -77,6 +77,13 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Lets Java open WEBP photos (free, BSD licence), so every upload can be re-saved as a clean JPG -->
+		<dependency>
+			<groupId>com.twelvemonkeys.imageio</groupId>
+			<artifactId>imageio-webp</artifactId>
+			<version>3.12.0</version>
+		</dependency>
+
 		<!-- API docs: Swagger UI at /swagger-ui/index.html, OpenAPI JSON at /v3/api-docs -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
