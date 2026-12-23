@@ -5,25 +5,71 @@ import PageTitle from '../components/PageTitle'
 import Loading from '../components/Loading'
 import Empty from '../components/Empty'
 
+// Tell the bell in the top bar that everything is read now
+function tellBell() { window.dispatchEvent(new Event('pf-notif-read')); }
+
+function isToday(value) {
+  const d = new Date(value), now = new Date();
+  return d.toDateString() === now.toDateString();
+}
+
 export default function Notifications() {
   const [list, setList] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  // Opening the page marks everything read on the server (the bell clears); NEW stays shown until "Mark all read"
   useEffect(() => {
-    api('/notifications').then(l => { setList(l); api('/notifications/seen', { method: 'PUT' }).catch(() => {}); }).catch(() => setList([]));
+    api('/notifications')
+      .then(l => {
+        setList(l);
+        if (l.some(n => !n.seen)) api('/notifications/seen', { method: 'PUT' }).then(tellBell).catch(() => {});
+      })
+      .catch(() => setList([]));
   }, []);
+
+  async function markAll() {
+    setBusy(true);
+    try {
+      await api('/notifications/seen', { method: 'PUT' });
+      setList(l => l.map(n => ({ ...n, seen: true })));
+      tellBell();
+    } catch { /* stays as it is */ }
+    finally { setBusy(false); }
+  }
+
   if (!list) return <Loading />;
+  const unseen = list.filter(n => !n.seen).length;
+  const groups = [
+    { title: 'Today', items: list.filter(n => isToday(n.createdAt)) },
+    { title: 'Earlier', items: list.filter(n => !isToday(n.createdAt)) },
+  ].filter(g => g.items.length);
+
   return (
     <div className="container">
-      <PageTitle title="Notifications" text="New ones are marked NEW. Opening this page marks them as read." />
-      {list.length === 0 ? <Empty icon="🔔" title="Nothing yet" /> :
-        <div className="pf-box p-0">
-          <ul className="list-group list-group-flush">
-            {list.map(n =>
-              <li key={n.id} className={'list-group-item d-flex justify-content-between align-items-center gap-2 ' + (n.seen ? '' : 'fw-semibold')}>
-                <div>{!n.seen && <span className="badge text-bg-primary me-2">NEW</span>}{n.message}<small className="text-muted d-block fw-normal">{niceDateTime(n.createdAt)}</small></div>
-                {n.link && <NavLink to={n.link} className="btn btn-outline-primary btn-sm">Open</NavLink>}
-              </li>)}
-          </ul>
-        </div>}
+      <PageTitle title="Notifications" text={unseen ? unseen + ' new' : 'You are all caught up.'}>
+        {unseen > 0 && <button className="btn btn-outline-primary btn-sm" onClick={markAll} disabled={busy}>{busy ? 'Marking...' : 'Mark all read'}</button>}
+      </PageTitle>
+      {list.length === 0 ? <Empty icon="🔔" title="Nothing yet" text="We will tell you here when the shelter answers your requests." /> :
+        groups.map(g =>
+          <section key={g.title} className="mb-4">
+            <h6 className="text-muted text-uppercase small mb-2">{g.title}</h6>
+            <div className="pf-box p-0 overflow-hidden">
+              {g.items.map((n, i) => {
+                const body = <>
+                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                    {!n.seen && <span className="badge text-bg-primary me-2">NEW</span>}
+                    <span className={n.seen ? '' : 'fw-semibold'}>{n.message}</span>
+                    <small className="text-muted d-block">{niceDateTime(n.createdAt)}</small>
+                  </div>
+                  {n.link && <span className="text-muted" aria-hidden="true">›</span>}
+                </>;
+                const cls = 'd-flex align-items-center gap-2 p-3 text-body text-decoration-none ' + (i < g.items.length - 1 ? 'border-bottom ' : '') + (n.seen ? '' : 'bg-light');
+                return n.link
+                  ? <NavLink key={n.id} to={n.link} className={cls}>{body}</NavLink>
+                  : <div key={n.id} className={cls}>{body}</div>;
+              })}
+            </div>
+          </section>)}
     </div>
   )
 }
