@@ -18,7 +18,7 @@ export default function AdminStories() {
     if (busy) return;
     setBusy(true);
     try { await api('/admin/stories/' + ask.id, { method: 'DELETE' }); toast.show('Deleted'); load(); }
-    catch (e) { toast.show(e.message); }
+    catch (e) { if (!e.expired) toast.show(e.message, 'danger'); }
     finally { setBusy(false); setAsk(null); }
   }
 
@@ -33,7 +33,7 @@ export default function AdminStories() {
             <div className="flex-grow-1" style={{ minWidth: 0, flexBasis: 180 }}><p className="mb-1">“{s.text}”</p><small className="text-muted">{s.userName} about {s.pet.name} · {niceDate(s.createdAt)}</small></div>
             <button className="btn btn-outline-danger btn-sm align-self-start" onClick={() => setAsk(s)}>Delete</button>
           </div>)}
-      <ConfirmModal show={!!ask} title="Delete this story?" text="This cannot be undone." confirmText={busy ? 'Deleting...' : 'Delete'} danger onConfirm={remove} onCancel={() => !busy && setAsk(null)} />
+      <ConfirmModal show={!!ask} title="Delete this story?" text="This cannot be undone." confirmText={busy ? 'Deleting...' : 'Delete'} busy={busy} danger onConfirm={remove} onCancel={() => !busy && setAsk(null)} />
     </>
   )
 }
