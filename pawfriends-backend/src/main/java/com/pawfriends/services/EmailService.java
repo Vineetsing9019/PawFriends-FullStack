@@ -1,10 +1,14 @@
 package com.pawfriends.services;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import com.pawfriends.models.User;
 
@@ -13,6 +17,8 @@ import jakarta.mail.internet.MimeMessage;
 // Sends real emails through Gmail (settings in application.properties / secret.properties)
 @Service
 public class EmailService {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
     @Autowired
     private JavaMailSender mailSender;
@@ -31,7 +37,7 @@ public class EmailService {
     // Send now. If it fails, the error goes back to the user (used for OTP codes).
     public void send(String to, String subject, String heading, String bodyHtml) {
         if (!isConfigured()) {
-            System.out.println("[EMAIL NOT SET UP] To: " + to + " | " + subject + " | " + bodyHtml.replaceAll("<[^>]+>", " "));
+            log.info("[EMAIL NOT SET UP] To: {} | {}", to, subject);
             return;
         }
         try {
@@ -42,14 +48,16 @@ public class EmailService {
             helper.setSubject(subject);
             helper.setText(template(heading, bodyHtml), true);   // true = HTML email
             mailSender.send(message);
-            System.out.println("[EMAIL SENT] To: " + to + " | " + subject);
+            log.info("[EMAIL SENT] To: {} | {}", to, subject);
         } catch (Exception e) {
-            System.out.println("[EMAIL FAILED] To: " + to + " | " + e.getMessage());
+            log.warn("[EMAIL FAILED] To: {} | {}", to, e.getMessage());
             throw new RuntimeException("Could not send the email. Please try again in a minute.");
         }
     }
 
-    // Send, but never break the action if the email fails (approve, reject, welcome ...)
+    // Send in the background (the click does not wait for Gmail), and never break the action
+    // if the email fails (approve, reject, welcome ...)
+    @Async
     public void sendToUser(User user, String subject, String heading, String bodyHtml) {
         if (user == null || user.isDemoAccount()) {
             return;     // sample accounts have made-up emails: nothing is sent
@@ -57,8 +65,13 @@ public class EmailService {
         try {
             send(user.getEmail(), subject, heading, bodyHtml);
         } catch (RuntimeException e) {
-            // already printed in the console
+            // already in the log
         }
+    }
+
+    // makes text typed by people (names, notes, addresses) safe to put inside an email's HTML
+    public static String esc(String text) {
+        return text == null ? "" : HtmlUtils.htmlEscape(text);
     }
 
     public String link(String path) {
