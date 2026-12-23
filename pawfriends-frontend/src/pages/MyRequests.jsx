@@ -6,7 +6,7 @@ import PageTitle from '../components/PageTitle'
 import Loading from '../components/Loading'
 import Empty from '../components/Empty'
 import PetPhoto from '../components/PetPhoto'
-import { niceVisit } from '../components/flow/flow'
+import { niceVisit, isFuture } from '../components/flow/flow'
 
 // Filter chips. ?status= can be a chip name or a request status (the dashboard links to ?status=PENDING).
 const CHIPS = [
@@ -31,7 +31,7 @@ export default function MyRequests() {
   const shown = list.filter(r => chip.has(r.status));
 
   return (
-    <div className="container">
+    <div className="container pf-flow pf-toast-room">
       <PageTitle title="My adoption requests" text="Follow what the shelter decided." />
       {list.length === 0 ? <Empty title="You have not requested any pet yet" linkTo="/pets" linkText="Find a pet" /> : <>
         <div className="d-flex gap-2 mb-3 overflow-auto pb-1" role="tablist">
@@ -40,7 +40,7 @@ export default function MyRequests() {
             const on = c.key === chip.key;
             return <button key={c.key} role="tab" aria-selected={on}
               className={'btn btn-sm rounded-pill text-nowrap ' + (on ? 'btn-primary' : 'btn-outline-secondary')}
-              onClick={() => setParams(c.key === 'ALL' ? {} : { status: c.key }, { replace: true })}>{c.label} ({n})</button>;
+              onClick={() => setParams(c.key === 'ALL' ? {} : { status: c.key }, { replace: true, preventScrollReset: true })}>{c.label} ({n})</button>;
           })}
         </div>
         {shown.length === 0 ? <Empty title={'No ' + chip.label.toLowerCase() + ' requests'} /> :
@@ -55,7 +55,7 @@ export default function MyRequests() {
                     <StatusBadge status={r.status} />
                   </div>
                   <small className="text-muted d-block">Requested {niceDate(r.requestDate)}</small>
-                  {r.status === 'VISIT' && r.visitDate && <small className="d-block">📅 Visit {niceVisit(r.visitDate)}</small>}
+                  {r.visitDate && (r.status === 'VISIT' || (r.status === 'APPROVED' && isFuture(r.visitDate))) && <small className="d-block">📅 Visit {niceVisit(r.visitDate)}</small>}
                   {r.status === 'REJECTED' && r.adminNote &&
                     <small className="text-muted d-block text-truncate">“{r.adminNote}”</small>}
                 </div>

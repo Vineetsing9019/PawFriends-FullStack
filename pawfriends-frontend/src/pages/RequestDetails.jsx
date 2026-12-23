@@ -6,7 +6,7 @@ import StatusBadge from '../components/StatusBadge'
 import ConfirmModal from '../components/ConfirmModal'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
-import { NotFoundCard, calendarLink, niceVisit, useTabTitle, OPEN_STATUSES } from '../components/flow/flow'
+import { NotFoundCard, calendarLink, niceVisit, useTabTitle, OPEN_STATUSES, isFuture, firstName } from '../components/flow/flow'
 
 // The steps of one request, like an order tracking page.
 // Each step is 'done', 'now' (the current one), 'next' (still to come) or 'stop' (ended here).
@@ -20,11 +20,19 @@ function buildSteps(r) {
     ? { label: 'Shelter is checking your request', hint: 'Usually answered within 3 days', state: 'now' }
     : { label: 'Shelter checked your request', state: s === 'CANCELLED' && !r.visitDate ? 'next' : 'done' });
 
+  // a visit that is still in the future is never shown as done
+  const ahead = !!r.visitDate && isFuture(r.visitDate);
   if (s === 'VISIT') steps.push({ label: visitText, hint: 'Meet ' + name + ' before you take them home', state: 'now' });
+  else if (r.visitDate && s === 'APPROVED' && ahead) { /* shown after "Approved" below */ }
+  else if (r.visitDate && ahead) steps.push({ label: visitText, hint: 'Not needed any more', state: 'next' });
   else if (r.visitDate) steps.push({ label: visitText, state: 'done' });
   else if (s === 'PENDING') steps.push({ label: 'Visit to meet ' + name, state: 'next' });
 
-  if (s === 'APPROVED') steps.push({ label: 'Adopted! ' + name + ' is going home with you', date: r.decisionDate, state: 'done' });
+  if (s === 'APPROVED' && ahead) {
+    steps.push({ label: 'Approved! ' + name + ' can come home with you', date: r.decisionDate, state: 'done' });
+    steps.push({ label: visitText, hint: 'Still to come: meet ' + name + ' and take them home', state: 'now' });
+  }
+  else if (s === 'APPROVED') steps.push({ label: 'Adopted! ' + name + ' is going home with you', date: r.decisionDate, state: 'done' });
   else if (s === 'REJECTED') steps.push({ label: 'Not approved', date: r.decisionDate, state: 'stop' });
   else if (s === 'CANCELLED') steps.push({ label: 'Cancelled by you', date: r.decisionDate, state: 'stop' });
   else steps.push({ label: 'Take ' + name + ' home', state: 'next' });
@@ -49,7 +57,7 @@ export default function RequestDetails() {
     try {
       setR(await api('/requests/' + id + '/cancel', { method: 'PUT' }));
       toast.show('Request cancelled');
-    } catch (e) { toast.show(e.message, 'danger'); }
+    } catch (e) { if (!e.expired) toast.show(e.message, 'danger'); }
     finally { setBusy(false); setAsk(false); }
   }
 
@@ -58,13 +66,15 @@ export default function RequestDetails() {
 
   const steps = buildSteps(r);
   const open = OPEN_STATUSES.includes(r.status);
-  const cal = r.status === 'VISIT' && calendarLink({
+  const visitAhead = r.status === 'VISIT' || (r.status === 'APPROVED' && isFuture(r.visitDate));
+  const owner = firstName(r.pet.postedByName);
+  const cal = visitAhead && calendarLink({
     title: 'Meet ' + r.pet.name + ' (Paw Friends)', visitDate: r.visitDate, place: r.visitPlace,
     details: 'Your visit to meet ' + r.pet.name + '. Request #' + r.id + '.' + (r.adminNote ? ' Note: ' + r.adminNote : ''),
   });
 
   return (
-    <div className="container mt-4">
+    <div className="container mt-4 pf-flow pf-toast-room">
       <NavLink to="/my-requests" className="small">&larr; My requests</NavLink>
       <div className="row g-4 mt-1">
         <div className="col-md-5">
@@ -100,17 +110,26 @@ export default function RequestDetails() {
                 </li>)}
             </ol>
 
-            {r.status === 'VISIT' &&
+            {visitAhead &&
               <div className="border rounded-3 p-3 mb-3" style={{ background: '#eaf2ff' }}>
                 <h6 className="mb-2">📅 Your visit</h6>
                 <div><b>When:</b> {niceVisit(r.visitDate) || 'The shelter will tell you the time'}</div>
                 {r.visitPlace && <div><b>Where:</b> {r.visitPlace}</div>}
-                {r.adminNote && <div className="mt-1"><b>Note:</b> {r.adminNote}</div>}
+                {r.adminNote && r.status === 'VISIT' && <div className="mt-1"><b>Note:</b> {r.adminNote}</div>}
                 {cal && <a href={cal} target="_blank" rel="noreferrer" className="btn btn-outline-primary btn-sm mt-2">Add to Google Calendar</a>}
               </div>}
 
             {r.adminNote && r.status !== 'VISIT' &&
               <div className={'alert ' + (r.status === 'APPROVED' ? 'alert-success' : 'alert-secondary')}><b>Message from the shelter:</b> {r.adminNote}</div>}
+
+            {r.status === 'APPROVED' &&
+              <div className="border rounded-3 p-3 mb-3 bg-light">
+                <h6 className="mb-1">📞 Who will call you</h6>
+                {owner
+                  ? <div>{owner}, the current owner, will contact you on {r.phone} to plan the hand-over.</div>
+                  : <div>The Paw Friends shelter team will call you on {r.phone} from the number on our <NavLink to="/contact">Contact page</NavLink>.</div>}
+                <small className="text-muted d-block mt-1">Adoption is free. If anyone asks for money, do not pay and tell us on the Contact page.</small>
+              </div>}
 
             <h6>What you wrote</h6>
             <p style={{ overflowWrap: 'anywhere' }}>{r.message}</p>
@@ -127,7 +146,7 @@ export default function RequestDetails() {
         </div>
       </div>
       <ConfirmModal show={ask} title="Cancel your request?" text={'The shelter will not consider you for ' + r.pet.name + ' any more.'}
-        confirmText={busy ? 'Cancelling...' : 'Yes, cancel it'} danger onConfirm={() => !busy && cancel()} onCancel={() => setAsk(false)} />
+        confirmText={busy ? 'Cancelling...' : 'Yes, cancel it'} busy={busy} danger onConfirm={() => !busy && cancel()} onCancel={() => setAsk(false)} />
     </div>
   )
 }
