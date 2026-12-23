@@ -11,20 +11,24 @@ export default function Dashboard() {
   const [requests, setRequests] = useState([]);
   const [favs, setFavs] = useState([]);
   const [mine, setMine] = useState([]);
+  const [storyPetIds, setStoryPetIds] = useState(null);   // pets that already have a happy story
 
   useEffect(() => {
     api('/requests/my').then(list => setRequests([...list].sort((a, b) => new Date(b.requestDate) - new Date(a.requestDate)))).catch(() => {});
     api('/favorites').then(setFavs).catch(() => {});
     api('/pets/mine').then(setMine).catch(() => {});
+    api('/stories').then(list => setStoryPetIds((list || []).map(st => st.pet?.id))).catch(() => setStoryPetIds([]));
   }, []);
 
   const approved = requests.filter(r => r.status === 'APPROVED');
+  const open = requests.filter(r => r.status === 'PENDING' || r.status === 'VISIT');
+  const needsStory = storyPetIds !== null && approved.some(r => !storyPetIds.includes(r.pet.id));
   return (
     <div className="container">
       <PageTitle title={'Hi, ' + user.name + ' 👋'} text="Here is what is happening with your adoptions." />
       <div className="row g-3 mb-4">
-        <div className="col-6 col-md-3"><NavLink to="/my-requests" className="pf-kpi d-block text-decoration-none"><h3>{requests.filter(r => r.status === 'PENDING').length}</h3><span>Pending requests</span></NavLink></div>
-        <div className="col-6 col-md-3"><NavLink to="/my-requests" className="pf-kpi d-block text-decoration-none"><h3>{approved.length}</h3><span>Pets adopted</span></NavLink></div>
+        <div className="col-6 col-md-3"><NavLink to="/my-requests?status=PENDING" className="pf-kpi d-block text-decoration-none"><h3>{open.length}</h3><span>Open requests</span></NavLink></div>
+        <div className="col-6 col-md-3"><NavLink to="/my-requests?status=APPROVED" className="pf-kpi d-block text-decoration-none"><h3>{approved.length}</h3><span>Pets adopted</span></NavLink></div>
         <div className="col-6 col-md-3"><NavLink to="/favorites" className="pf-kpi d-block text-decoration-none"><h3>{favs.length}</h3><span>Favourites</span></NavLink></div>
         <div className="col-6 col-md-3"><NavLink to="/my-pets" className="pf-kpi d-block text-decoration-none"><h3>{mine.length}</h3><span>Pets I listed</span></NavLink></div>
       </div>
@@ -47,7 +51,7 @@ export default function Dashboard() {
             <div className="d-grid gap-2">
               <NavLink to="/pets" className="btn btn-warning fw-semibold">Find a pet to adopt</NavLink>
               <NavLink to="/rehome" className="btn btn-outline-primary">List a pet for rehoming</NavLink>
-              {approved.length > 0 && <NavLink to="/write-story" className="btn btn-outline-primary">Write your happy story</NavLink>}
+              {needsStory && <NavLink to="/write-story" className="btn btn-outline-primary">Write your happy story</NavLink>}
               <NavLink to="/profile" className="btn btn-outline-secondary">Edit my profile</NavLink>
             </div>
           </div>

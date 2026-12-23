@@ -15,9 +15,9 @@ export default function AdminRequests() {
   return (
     <>
       <h3 className="mb-3">Adoption requests</h3>
-      <ul className="nav nav-pills pf-pills mb-3">
-        {['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'ALL'].map(s =>
-          <li key={s} className="nav-item"><button className={'nav-link ' + (status === s ? 'active' : '')} onClick={() => setParams({ status: s })}>{s[0] + s.slice(1).toLowerCase()}</button></li>)}
+      <ul className="nav nav-pills pf-pills mb-3 flex-nowrap overflow-auto text-nowrap">
+        {['PENDING', 'VISIT', 'APPROVED', 'REJECTED', 'CANCELLED', 'ALL'].map(s =>
+          <li key={s} className="nav-item"><button className={'nav-link ' + (status === s ? 'active' : '')} onClick={() => setParams({ status: s })}>{s === 'VISIT' ? 'Visit booked' : s[0] + s.slice(1).toLowerCase()}</button></li>)}
       </ul>
       {!list ? <Loading /> : list.length === 0 ? <Empty title="No requests here" /> :
         <div className="pf-box p-0">
@@ -29,7 +29,7 @@ export default function AdminRequests() {
                   <td><div className="d-flex align-items-center gap-2"><img src={imageUrl(r.pet.imageUrl)} className="pf-thumb" style={{ width: 40, height: 40 }} alt="" /><b>{r.pet.name}</b></div></td>
                   <td>{r.user.name}<small className="text-muted d-block">{r.user.city}</small></td>
                   <td className="d-none d-md-table-cell">{niceDate(r.requestDate)}</td>
-                  <td><StatusBadge status={r.status} /></td>
+                  <td><StatusBadge status={r.status} />{r.status === 'VISIT' && r.visitDate && <small className="text-muted d-block">{niceDate(r.visitDate)}</small>}</td>
                   <td className="text-end"><NavLink to={'/admin/requests/' + r.id} className="btn btn-outline-primary btn-sm">Open</NavLink></td>
                 </tr>)}
             </tbody>

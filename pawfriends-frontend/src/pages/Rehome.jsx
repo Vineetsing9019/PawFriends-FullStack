@@ -1,36 +1,73 @@
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import PetForm from '../components/PetForm'
 import PageTitle from '../components/PageTitle'
+import Loading from '../components/Loading'
+import { NotFoundCard } from '../components/flow/flow'
 
 // A user lists their own pet. The admin reviews it before it shows on the site.
+// /rehome?edit=30 edits the user's own listing 30 (it goes back to review).
 export default function Rehome() {
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const editId = params.get('edit');
+  const [pet, setPet] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setPet(null); setError('');
+    if (editId && user) api('/pets/' + editId).then(setPet).catch(e => setError(e.message));
+  }, [editId, user]);
 
   async function save(form) {
-    await api('/pets', { method: 'POST', body: form });
-    toast.show('Thank you! We will review your listing and tell you when it is live.');
+    if (editId) {
+      const { status, ...body } = form;          // the owner cannot set the status
+      await api('/pets/' + editId + '/mine', { method: 'PUT', body: { ...body, id: undefined } });
+      toast.show('Saved. Our team will check the changes and put ' + form.name + ' back online.');
+    } else {
+      await api('/pets', { method: 'POST', body: form });
+      toast.show('Thank you! We will review your listing and tell you when it is live.');
+    }
     navigate('/my-pets');
+  }
+
+  if (!user) return (
+    <div className="container">
+      <PageTitle title="Rehome a pet" text="Can't keep your pet? List it here and we will find it a safe home. It is free." />
+      <div className="pf-box text-center">
+        <p>Please login or register to list a pet.</p>
+        <button className="btn btn-primary" onClick={() => navigate('/login', { state: { from: '/rehome' } })}>Login</button>
+      </div>
+    </div>
+  );
+
+  if (editId) {
+    if (error) return <NotFoundCard title="We couldn't find this listing" text={error} linkTo="/my-pets" linkText="Pets I listed" />;
+    if (!pet) return <Loading />;
+    if (pet.postedById != null && pet.postedById !== user.id)
+      return <NotFoundCard title="This is not your listing" text="You can only edit pets you listed." linkTo="/my-pets" linkText="Pets I listed" />;
+    if (['ADOPTED', 'WITHDRAWN'].includes(pet.status))
+      return <NotFoundCard title={pet.name + ' can no longer be edited'} text={pet.status === 'ADOPTED' ? pet.name + ' already has a new home.' : 'This listing was removed.'} linkTo="/my-pets" linkText="Pets I listed" />;
+    return (
+      <div className="container">
+        <NavLink to="/my-pets" className="small d-inline-block mt-3">&larr; Pets I listed</NavLink>
+        <PageTitle title={'Edit ' + pet.name} text="Change the details or the photo of your listing." />
+        <div className="alert alert-info small">Edits go back to review: {pet.name} is hidden until our team checks the changes (usually within a day).</div>
+        <PetForm key={pet.id} pet={pet} onSave={save} saveText="Save and send for review" />
+      </div>
+    );
   }
 
   return (
     <div className="container">
       <PageTitle title="Rehome a pet" text="Can't keep your pet? List it here and we will find it a safe home. It is free." />
-      {!user ? (
-        <div className="pf-box text-center">
-          <p>Please login or register to list a pet.</p>
-          <button className="btn btn-primary" onClick={() => navigate('/login', { state: { from: '/rehome' } })}>Login</button>
-        </div>
-      ) : (
-        <>
-          <div className="alert alert-info small">Your listing goes to our team first. Once approved, it shows to everyone and people can request it.</div>
-          <PetForm onSave={save} saveText="Submit for review" />
-        </>
-      )}
+      <div className="alert alert-info small">Your listing goes to our team first. Once approved, it shows to everyone and people can request it.</div>
+      <PetForm key="new" onSave={save} saveText="Submit for review" />
     </div>
   )
 }
