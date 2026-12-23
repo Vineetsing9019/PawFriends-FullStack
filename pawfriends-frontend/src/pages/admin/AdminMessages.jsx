@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, niceDateTime } from '../../api'
 import { useToast } from '../../toast'
 import Loading from '../../components/Loading'
+import ConfirmModal from '../../components/ConfirmModal'
 import Empty from '../../components/Empty'
 import { usePageTitle } from '../../components/PageTitle'
 
@@ -13,7 +14,15 @@ export default function AdminMessages() {
   useEffect(load, []);
 
   async function seen(m) { await api('/admin/messages/' + m.id + '/seen', { method: 'PUT' }); load(); }
-  async function remove(m) { await api('/admin/messages/' + m.id, { method: 'DELETE' }); toast.show('Deleted'); load(); }
+  const [ask, setAsk] = useState(null);   // the row waiting for "Yes, delete"
+  const [busy, setBusy] = useState(false);
+  async function remove() {
+    if (busy) return;
+    setBusy(true);
+    try { await api('/admin/messages/' + ask.id, { method: 'DELETE' }); toast.show('Deleted'); load(); }
+    catch (e) { toast.show(e.message); }
+    finally { setBusy(false); setAsk(null); }
+  }
 
   if (!list) return <Loading />;
   return (
@@ -27,11 +36,12 @@ export default function AdminMessages() {
               <div className="d-flex flex-wrap gap-2">
                 <a className="btn btn-outline-primary btn-sm" href={'mailto:' + m.email + '?subject=Re: ' + m.subject}>Reply</a>
                 {!m.seen && <button className="btn btn-outline-secondary btn-sm" onClick={() => seen(m)}>Mark read</button>}
-                <button className="btn btn-outline-danger btn-sm" onClick={() => remove(m)}>Delete</button>
+                <button className="btn btn-outline-danger btn-sm" onClick={() => setAsk(m)}>Delete</button>
               </div>
             </div>
             <p className="mt-2 mb-0 text-break">{m.message}</p>
           </div>)}
+      <ConfirmModal show={!!ask} title="Delete this message?" text="This cannot be undone." confirmText={busy ? 'Deleting...' : 'Delete'} danger onConfirm={remove} onCancel={() => !busy && setAsk(null)} />
     </>
   )
 }

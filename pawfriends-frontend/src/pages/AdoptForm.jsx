@@ -132,6 +132,7 @@ export default function AdoptForm() {
                 <li>If it looks like a good match, they book a visit so you can meet {pet.name}.</li>
                 <li>After the visit you take {pet.name} home. Everything is free.</li>
               </ol>
+              <p className="mb-0 mt-2"><b>Never pay anyone.</b> No fee, no token money, no transport charge. If someone asks for money, tell us on the Contact page.</p>
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { api, thumbUrl, niceDate } from '../../api'
 import { usePageTitle } from '../../components/PageTitle'
 import { useToast } from '../../toast'
 import Loading from '../../components/Loading'
+import ConfirmModal from '../../components/ConfirmModal'
 import Empty from '../../components/Empty'
 
 export default function AdminStories() {
@@ -11,7 +12,15 @@ export default function AdminStories() {
   usePageTitle('Admin · Stories');
   function load() { api('/stories').then(setList).catch(() => setList([])); }
   useEffect(load, []);
-  async function remove(s) { await api('/admin/stories/' + s.id, { method: 'DELETE' }); toast.show('Story deleted'); load(); }
+  const [ask, setAsk] = useState(null);   // the row waiting for "Yes, delete"
+  const [busy, setBusy] = useState(false);
+  async function remove() {
+    if (busy) return;
+    setBusy(true);
+    try { await api('/admin/stories/' + ask.id, { method: 'DELETE' }); toast.show('Deleted'); load(); }
+    catch (e) { toast.show(e.message); }
+    finally { setBusy(false); setAsk(null); }
+  }
 
   if (!list) return <Loading />;
   return (
@@ -22,8 +31,9 @@ export default function AdminStories() {
           <div key={s.id} className="pf-box d-flex flex-wrap flex-sm-nowrap gap-3 mb-3">
             <img src={thumbUrl(s.pet.imageUrl)} className="pf-thumb" width="72" height="72" loading="lazy" alt="" />
             <div className="flex-grow-1" style={{ minWidth: 0, flexBasis: 180 }}><p className="mb-1">“{s.text}”</p><small className="text-muted">{s.userName} about {s.pet.name} · {niceDate(s.createdAt)}</small></div>
-            <button className="btn btn-outline-danger btn-sm align-self-start" onClick={() => remove(s)}>Delete</button>
+            <button className="btn btn-outline-danger btn-sm align-self-start" onClick={() => setAsk(s)}>Delete</button>
           </div>)}
+      <ConfirmModal show={!!ask} title="Delete this story?" text="This cannot be undone." confirmText={busy ? 'Deleting...' : 'Delete'} danger onConfirm={remove} onCancel={() => !busy && setAsk(null)} />
     </>
   )
 }

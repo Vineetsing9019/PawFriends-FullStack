@@ -3,6 +3,8 @@ import { NavLink } from 'react-router-dom'
 import { api, niceDateTime } from '../api'
 import PageTitle from '../components/PageTitle'
 import Loading from '../components/Loading'
+import ConfirmModal from '../components/ConfirmModal'
+import { useToast } from '../toast'
 import Empty from '../components/Empty'
 
 // Tell the bell in the top bar that everything is read now
@@ -16,6 +18,8 @@ function isToday(value) {
 export default function Notifications() {
   const [list, setList] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const toast = useToast();
 
   // Opening the page marks everything read on the server (the bell clears); NEW stays shown until "Mark all read"
   useEffect(() => {
@@ -37,6 +41,17 @@ export default function Notifications() {
     finally { setBusy(false); }
   }
 
+  async function clearAll() {
+    setBusy(true);
+    try {
+      await api('/notifications', { method: 'DELETE' });
+      setList([]);
+      tellBell();
+      toast.show('Notifications cleared');
+    } catch (e) { toast.show(e.message || 'Could not clear. Please try again.', 'danger'); }
+    finally { setBusy(false); setAsk(false); }
+  }
+
   if (!list) return <Loading />;
   const unseen = list.filter(n => !n.seen).length;
   const groups = [
@@ -47,7 +62,11 @@ export default function Notifications() {
   return (
     <div className="container">
       <PageTitle title="Notifications" text={unseen ? unseen + ' new' : 'You are all caught up.'}>
-        {unseen > 0 && <button className="btn btn-outline-primary btn-sm" onClick={markAll} disabled={busy}>{busy ? 'Marking...' : 'Mark all read'}</button>}
+        <div className="d-flex gap-2">
+          {unseen > 0 && <button className="btn btn-outline-primary btn-sm" onClick={markAll} disabled={busy}>{busy ? 'Marking...' : 'Mark all read'}</button>}
+          {list.length > 0 && <button className="btn btn-outline-secondary btn-sm" onClick={() => setAsk(true)} disabled={busy}>Clear all</button>}
+        </div>
+        <ConfirmModal show={ask} title="Clear all notifications?" text="They will be removed for good." confirmText={busy ? 'Clearing...' : 'Clear all'} danger onConfirm={clearAll} onCancel={() => !busy && setAsk(false)} />
       </PageTitle>
       {list.length === 0 ? <Empty icon="🔔" title="Nothing yet" text="We will tell you here when the shelter answers your requests." /> :
         groups.map(g =>

@@ -83,7 +83,8 @@ export default function PetDetails() {
           <h6>About {pet.name}</h6>
           <p>{pet.description}</p>
           {pet.healthNotes && <><h6>Health</h6><p className="text-muted">{pet.healthNotes}</p></>}
-          {pet.postedByName && <p className="small text-muted">Listed by {pet.postedByName} (rehoming)</p>}
+          <p className="small text-muted mb-1">{pet.postedByName ? 'Listed by ' + pet.postedByName + ' (rehoming)' : 'Listed by the Paw Friends shelter'}{pet.createdAt ? ' on ' + niceDate(pet.createdAt) : ''}{pet.neutered ? ' · Neutered' : ''}</p>
+          {pet.status === 'AVAILABLE' && <div className="alert alert-warning small mt-3 mb-0"><b>Adoption here is always free.</b> Never pay anyone for a pet, "token money", transport or a booking. If someone asks for money, do not pay and <NavLink to="/contact">tell us</NavLink>.</div>}
 
 
           {mine &&

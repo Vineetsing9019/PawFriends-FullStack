@@ -19,6 +19,14 @@ export function About() {
               <li>Check every adoption request so each pet goes to the right family.</li>
               <li>Help families who can no longer keep their pet to rehome it safely.</li>
             </ul>
+            <h5 className="mt-4">Your safety</h5>
+            <ul>
+              <li>Adoption is always free. Never pay anyone for a pet, a booking or transport.</li>
+              <li>Your phone number and address are seen only by the shelter team, and by a pet's owner only after your request is approved.</li>
+              <li>Every listing from a pet owner is checked by our team before it is shown.</li>
+            </ul>
+            <h5 className="mt-4">About this website</h5>
+            <p className="mb-0">Paw Friends is a free demo project built by Vineetsing Girase with React and Spring Boot. The pets, people and stories on the online demo are sample data, and it resets from time to time. The code is open on <a href="https://github.com/Vineetsing9019/PawFriends-FullStack" target="_blank" rel="noreferrer">GitHub</a>.</p>
           </div>
         </div>
         <div className="col-md-5">
