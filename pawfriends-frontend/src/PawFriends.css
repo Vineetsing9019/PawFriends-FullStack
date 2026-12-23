@@ -53,7 +53,7 @@ a { color: #0a58ca; }
 .pf-form-box { max-width: 450px; background: #fff; border-radius: 15px; padding: 30px; box-shadow: 0 0 15px rgba(0,0,0,.15); }
 .pf-hint { background: var(--pf-soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; }
 
-.pf-adopt-form { background: var(--pf-main); color: #fff; border-radius: 15px; padding: 22px; }
+.pf-adopt-form { background: #fff; border-radius: 15px; padding: 22px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
 .pf-adopt-form .form-control { border-radius: 10px; }
 
 .pf-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; }
@@ -171,3 +171,10 @@ a { color: #0a58ca; }
 @media (max-width: 767.98px) {
   .pf-table-cards td[data-label] { display: inline-block; width: auto; margin-right: 16px; }
 }
+
+/* phones: bottom tab bar (Layout.jsx) */
+.pf-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; display: flex; background: #fff; border-top: 1px solid #dee2e6; padding-bottom: env(safe-area-inset-bottom); }
+.pf-tab { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: #495057; text-decoration: none; }
+.pf-tab .pf-icon { font-size: 20px; line-height: 1; }
+.pf-tab.active { color: #0a58ca; font-weight: 700; }
+@media (max-width: 767.98px) { .pf-has-tabs { padding-bottom: calc(56px + env(safe-area-inset-bottom)); } }

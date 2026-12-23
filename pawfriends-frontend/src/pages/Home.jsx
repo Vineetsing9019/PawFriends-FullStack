@@ -41,7 +41,7 @@ export default function Home() {
       <div className="container">
         <div className="row text-center g-3 pf-stats">
           <div className="col-4"><div className="pf-stat"><h3>{stats.pets ?? '-'}</h3><span>Pets</span></div></div>
-          <div className="col-4"><div className="pf-stat"><h3>{stats.available ?? '-'}</h3><span>Waiting for a home</span></div></div>
+          <div className="col-4"><div className="pf-stat"><h3>{stats.available ?? '-'}</h3><span>Available</span></div></div>
           <div className="col-4"><div className="pf-stat"><h3>{stats.adopted ?? '-'}</h3><span>Adopted</span></div></div>
         </div>
 
@@ -69,7 +69,7 @@ export default function Home() {
         <h2 className="h3 mt-4 mb-3">How adoption works</h2>
         <div className="row g-3">
           <div className="col-md-3"><div className="pf-step"><b>1. Find</b><p>Search pets by type, city or name.</p></div></div>
-          <div className="col-md-3"><div className="pf-step"><b>2. Request</b><p>Login and tell us about your home.</p></div></div>
+          <div className="col-md-3"><div className="pf-step"><b>2. Request</b><p>Log in and tell us about your home.</p></div></div>
           <div className="col-md-3"><div className="pf-step"><b>3. Approval</b><p>The shelter checks and emails you.</p></div></div>
           <div className="col-md-3"><div className="pf-step"><b>4. Take home</b><p>Pick up your new friend, for free.</p></div></div>
         </div>
@@ -84,7 +84,7 @@ export default function Home() {
             {stories.slice(0, 3).map(s =>
               <div key={s.id} className="col-md-4">
                 <div className="pf-story">
-                  <p className="mb-2">“{s.text.length > 140 ? s.text.slice(0, 140) + '…' : s.text}”</p>
+                  <p className="mb-2">“{s.text.length > 140 ? s.text.slice(0, s.text.lastIndexOf(' ', 140)) + '…' : s.text}”</p>
                   <small className="text-muted">{s.userName} adopted <NavLink to={'/pets/' + s.pet.id}>{s.pet.name}</NavLink></small>
                 </div>
               </div>

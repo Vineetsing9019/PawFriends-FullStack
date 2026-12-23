@@ -21,7 +21,7 @@ export default function ResetPassword() {
     setBusy(true);
     try {
       const data = await api('/auth/reset-password', { method: 'POST', body: { email: form.email, code: form.code, newPassword: form.newPassword } });
-      navigate('/login', { state: { notice: 'Password changed. Please login with your new password.' } });
+      navigate('/login', { state: { notice: 'Password changed. Please log in with your new password.' } });
     } catch (err) {
       setError(err.message);
     } finally {

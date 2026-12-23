@@ -92,7 +92,8 @@ public class Forms {
             @NotBlank(message = "Please enter the city") @Pattern(regexp = CITY, message = CITY_MSG) String city,
             @NotBlank(message = "Please write a short description") @Size(min = 10, max = 500, message = "Description: 10 to 500 characters") String description,
             @Size(max = 200, message = "Health notes: please keep it under 200 characters") String healthNotes,
-            @Size(max = 300, message = "Photo link is too long") String imageUrl,
+            @Size(max = 300, message = "Photo link is too long")
+            @Pattern(regexp = "|/uploads/[A-Za-z0-9._-]+|(/?images/)?[A-Za-z0-9_-]+\\.(jpg|jpeg|png|webp)|https://[^\\s<>]+", message = "Photo: please upload a JPG, PNG or WEBP photo") String imageUrl,
             @NotNull(message = "Please choose a category") @Positive(message = "Please choose a category") Integer categoryId,
             @Pattern(regexp = "|AVAILABLE|REVIEW|ADOPTED|REJECTED|WITHDRAWN", message = "Unknown status") String status) {
     }

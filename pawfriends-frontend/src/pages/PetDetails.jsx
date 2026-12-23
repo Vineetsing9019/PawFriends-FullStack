@@ -7,6 +7,7 @@ import StatusBadge from '../components/StatusBadge'
 import ShareButtons from '../components/ShareButtons'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
+import Icon from '../components/Icon'
 import { NotFoundCard, useTabTitle, OPEN_STATUSES } from '../components/flow/flow'
 
 export default function PetDetails() {
@@ -44,7 +45,7 @@ export default function PetDetails() {
   const mine = !!user && pet.postedById != null && pet.postedById === user.id;
   const showAdopt = available && !mine && !myRequest && !isAdmin;
   const goAdopt = () => navigate(user ? '/adopt/' + pet.id : '/login', { state: { from: '/adopt/' + pet.id } });
-  const adoptText = user ? 'Adopt ' + pet.name + ' (free)' : 'Login to adopt ' + pet.name;
+  const adoptText = user ? 'Adopt ' + pet.name + ' (free)' : 'Log in to adopt ' + pet.name;
 
   return (
     <div className="container mt-4">
@@ -67,7 +68,7 @@ export default function PetDetails() {
             </div>
             <div className="d-flex gap-2 align-items-center">
               <StatusBadge status={pet.status} />
-              {user && !isAdmin && !mine && <button className={'pf-heart position-static ' + (saved ? 'on' : '')} onClick={toggleFavorite} aria-label={saved ? 'Remove from favourites' : 'Add to favourites'} title={saved ? 'Remove from favourites' : 'Add to favourites'}>{saved ? '♥' : '♡'}</button>}
+              {!isAdmin && !mine && <button className={'pf-heart position-static ' + (saved ? 'on' : '')} onClick={user ? toggleFavorite : () => navigate('/login', { state: { from: '/pets/' + pet.id, notice: 'Log in to save pets you like.' } })} aria-label={saved ? 'Remove from favourites' : 'Add to favourites'} title={saved ? 'Remove from favourites' : 'Add to favourites'}><Icon name={saved ? 'heartFill' : 'heart'} /></button>}
             </div>
           </div>
 

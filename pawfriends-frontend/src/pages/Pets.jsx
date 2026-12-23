@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
@@ -15,6 +15,7 @@ export default function Pets() {
   const [params, setParams] = useSearchParams();
   const { user, isAdmin } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
   const [allPets, setAllPets] = useState(null);
   const [categories, setCategories] = useState([]);
   const [favIds, setFavIds] = useState([]);
@@ -48,6 +49,10 @@ export default function Pets() {
   }
 
   async function toggleFavorite(pet) {
+    if (!user) {   // guests see the heart too: it takes them to log in and back
+      navigate('/login', { state: { from: '/pets/' + pet.id, notice: 'Log in to save pets you like.' } });
+      return;
+    }
     try {
       const d = await api('/favorites/' + pet.id, { method: 'POST' });
       setFavIds(d.saved ? [...favIds, pet.id] : favIds.filter(id => id !== pet.id));
@@ -131,7 +136,7 @@ export default function Pets() {
         </div>
         : <>
           <div className="row g-3">
-            {shown.slice(0, count).map(p => <PetCard key={p.id} pet={p} saved={favIds.includes(p.id)} onToggleFavorite={user && !isAdmin ? toggleFavorite : null} />)}
+            {shown.slice(0, count).map(p => <PetCard key={p.id} pet={p} saved={favIds.includes(p.id)} onToggleFavorite={isAdmin ? null : toggleFavorite} />)}
           </div>
           {shown.length > count &&
             <div className="text-center mt-4">

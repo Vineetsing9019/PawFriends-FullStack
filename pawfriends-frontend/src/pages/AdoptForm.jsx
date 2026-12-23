@@ -82,7 +82,7 @@ export default function AdoptForm() {
                 <label className="form-label" htmlFor="f-message">Why do you want to adopt {pet.name}?</label>
                 <textarea id="f-message" className="form-control" rows={4} placeholder="Tell us about your family, your home and why you chose this pet"
                   {...register('message', text('reason', 10, 500))} />
-                {errors.message && <small className="text-warning">{errors.message.message}</small>}
+                {errors.message && <small className="text-danger">{errors.message.message}</small>}
               </div>
               <div className="row">
                 <div className="col-md-6 mb-3">
@@ -93,7 +93,7 @@ export default function AdoptForm() {
                     <option>House with yard</option>
                     <option>Farm</option>
                   </select>
-                  {errors.homeType && <small className="text-warning">{errors.homeType.message}</small>}
+                  {errors.homeType && <small className="text-danger">{errors.homeType.message}</small>}
                 </div>
                 <div className="col-md-6 mb-3">
                   <label className="form-label" htmlFor="f-experience">Experience with pets</label>
@@ -103,7 +103,7 @@ export default function AdoptForm() {
                     <option>Had pets before</option>
                     <option>Have pets now</option>
                   </select>
-                  {errors.experience && <small className="text-warning">{errors.experience.message}</small>}
+                  {errors.experience && <small className="text-danger">{errors.experience.message}</small>}
                 </div>
               </div>
               <div className="mb-3">
@@ -115,17 +115,17 @@ export default function AdoptForm() {
                 <div className="col-md-5 mb-3">
                   <label className="form-label" htmlFor="f-phone">Mobile (we will call you)</label>
                   <input id="f-phone" className="form-control" maxLength={10} {...register('phone', PHONE)} />
-                  {errors.phone && <small className="text-warning">{errors.phone.message}</small>}
+                  {errors.phone && <small className="text-danger">{errors.phone.message}</small>}
                 </div>
                 <div className="col-md-7 mb-3">
                   <label className="form-label" htmlFor="f-address">Address</label>
                   <input id="f-address" className="form-control" {...register('address', text('address', 10, 200))} />
-                  {errors.address && <small className="text-warning">{errors.address.message}</small>}
+                  {errors.address && <small className="text-danger">{errors.address.message}</small>}
                 </div>
               </div>
               <button className="btn btn-warning btn-lg fw-semibold w-100" disabled={busy}>{busy ? 'Sending...' : 'Send adoption request'}</button>
             </form>
-            <div className="bg-white text-body rounded-3 p-3 mt-3 small">
+            <div className="bg-light text-body rounded-3 p-3 mt-3 small">
               <b>What happens next</b>
               <ol className="mb-0 ps-3 mt-1">
                 <li>The shelter reads your request, usually in 2 to 3 days.</li>

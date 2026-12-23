@@ -59,13 +59,20 @@ export default function Layout() {
 
   function doLogout() {
     logout();
+    toast.show('You are logged out');
     navigate('/login');
   }
 
   const paw = <img src={BASE + 'paw.svg'} alt="" width="26" height="26" className="pf-logo" />;
 
+  // phones: the main places are one tap away in a bottom bar, like an app (not on the pet / adopt pages, which have their own bottom button)
+  const tabs = /^\/(pets\/\d+|adopt\/)/.test(location.pathname) ? null
+    : isAdmin ? [['/', 'home', 'Home'], ['/pets', 'search', 'Pets'], ['/admin/requests', 'requests', 'Requests'], ['/admin', 'admin', 'Admin']]
+    : user ? [['/', 'home', 'Home'], ['/pets', 'search', 'Adopt'], ['/favorites', 'heart', 'Saved'], ['/my-requests', 'requests', 'Requests'], ['/dashboard', 'person', 'Me']]
+    : [['/', 'home', 'Home'], ['/pets', 'search', 'Adopt'], ['/stories', 'stories', 'Stories'], ['/login', 'login', 'Log in']];
+
   return (
-    <div className="d-flex flex-column min-vh-100">
+    <div className={'d-flex flex-column min-vh-100' + (tabs ? ' pf-has-tabs' : '')}>
       <a href="#main" className="visually-hidden-focusable pf-skip">Skip to content</a>
       <nav className="navbar navbar-expand-lg navbar-dark pf-navbar sticky-top">
         <div className="container">
@@ -86,7 +93,7 @@ export default function Layout() {
           <div className="collapse navbar-collapse" id="menu">
             {!user &&
               <div className="d-flex gap-2 pt-2 pb-1 d-lg-none">
-                <NavLink className="btn btn-light flex-fill fw-semibold" to="/login">Login</NavLink>
+                <NavLink className="btn btn-light flex-fill fw-semibold" to="/login">Log in</NavLink>
                 <NavLink className="btn btn-outline-light flex-fill" to="/register">Register</NavLink>
               </div>}
             <ul className="navbar-nav me-auto">
@@ -129,7 +136,7 @@ export default function Layout() {
                   </ul>
                 </div>
                 : <div className="d-none d-lg-flex gap-2">
-                  <NavLink className="btn btn-outline-light btn-sm" to="/login">Login</NavLink>
+                  <NavLink className="btn btn-outline-light btn-sm" to="/login">Log in</NavLink>
                   <NavLink className="btn btn-light btn-sm fw-semibold" to="/register">Register</NavLink>
                 </div>}
             </div>
@@ -139,7 +146,7 @@ export default function Layout() {
 
       {waking &&
         <div className="alert alert-warning text-center rounded-0 mb-0 py-2 small d-flex justify-content-center align-items-center gap-2" role="status">
-          <Icon name="hourglass" /> Waking the free server… this can take up to 2–3 minutes ({seconds}s)
+          <Icon name="hourglass" /> {seconds < 25 ? 'Getting the latest pets…' : 'Taking longer than usual: the server was asleep and can need 2 to 3 minutes.'} ({seconds}s)
         </div>}
 
       <main id="main" className="flex-grow-1">
@@ -172,6 +179,12 @@ export default function Layout() {
           <p className="text-center small mb-0">&copy; 2026 Paw Friends · Adopt · Love · Care</p>
         </div>
       </footer>
+
+      {tabs &&
+        <nav className="pf-tabs d-md-none" aria-label="Main">
+          {tabs.map(([to, icon, label]) =>
+            <NavLink key={to} to={to} end={to === '/' || to === '/admin'} className="pf-tab"><Icon name={icon} /><span>{label}</span></NavLink>)}
+        </nav>}
     </div>
   )
 }

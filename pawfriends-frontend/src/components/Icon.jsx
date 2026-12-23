@@ -15,7 +15,13 @@ import logout from 'bootstrap-icons/icons/box-arrow-right.svg?raw'
 import hourglass from 'bootstrap-icons/icons/hourglass-split.svg?raw'
 import github from 'bootstrap-icons/icons/github.svg?raw'
 
-const ICONS = { bell, geo, phone, mail, clock, person, heart, heartFill, whatsapp, link, share, search, logout, hourglass, github };
+import home from 'bootstrap-icons/icons/house-door.svg?raw'
+import requests from 'bootstrap-icons/icons/card-checklist.svg?raw'
+import stories from 'bootstrap-icons/icons/chat-heart.svg?raw'
+import login from 'bootstrap-icons/icons/box-arrow-in-right.svg?raw'
+import admin from 'bootstrap-icons/icons/speedometer2.svg?raw'
+
+const ICONS = { home, requests, stories, login, admin, bell, geo, phone, mail, clock, person, heart, heartFill, whatsapp, link, share, search, logout, hourglass, github };
 
 // <Icon name="bell" />  (1em, takes the text colour)
 export default function Icon({ name, className = '', label }) {

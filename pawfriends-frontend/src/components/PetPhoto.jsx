@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { imageUrl, sampleWebp } from '../api'
+import { imageUrl, sampleWebp, BASE } from '../api'
 
 // A pet photo in a fixed frame.
 // Wide photos fill the frame. Tall photos (most phone uploads) are shown whole, so a head or
@@ -9,8 +9,9 @@ import { imageUrl, sampleWebp } from '../api'
 export default function PetPhoto({ image, alt, className = '', height, sizes, eager = false }) {
   const [tall, setTall] = useState(false);
   const [webpFailed, setWebpFailed] = useState(false);
-  const src = imageUrl(image);
-  const webp = webpFailed ? null : sampleWebp(image);
+  const [broken, setBroken] = useState(false);   // a dead link shows the paw placeholder, never the browser's broken icon
+  const src = broken ? BASE + 'images/no-photo.svg' : imageUrl(image);
+  const webp = webpFailed || broken ? null : sampleWebp(image);
   const big = className.includes('pf-photo-detail') || height;
   const size = sizes || (big ? '(max-width: 767px) 100vw, 600px' : '(max-width: 575px) 50vw, (max-width: 991px) 33vw, 300px');
 
@@ -20,7 +21,7 @@ export default function PetPhoto({ image, alt, className = '', height, sizes, ea
   }
 
   const img = <img src={src} alt={alt} width={600} height={400} loading={eager ? 'eager' : 'lazy'} decoding="async"
-    onLoad={measure} onError={() => webp && setWebpFailed(true)} />;
+    onLoad={measure} onError={() => webp ? setWebpFailed(true) : setBroken(true)} />;
 
   return (
     <div className={'pf-photo ' + (tall ? 'tall ' : '') + className}

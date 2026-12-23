@@ -71,7 +71,7 @@ export default function Register() {
           </div>
           <button className="btn btn-primary w-100" disabled={busy}>{busy ? 'Sending code...' : 'Register'}</button>
         </form>
-        <p className="text-center small mt-3 mb-0">Already have an account? <NavLink to="/login">Login</NavLink></p>
+        <p className="text-center small mt-3 mb-0">Already have an account? <NavLink to="/login">Log in</NavLink></p>
       </div>
     </div>
   )

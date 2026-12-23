@@ -40,8 +40,9 @@ export default function Rehome() {
     <div className="container">
       <PageTitle title="Rehome a pet" text="Can't keep your pet? List it here and we will find it a safe home. It is free." />
       <div className="pf-box text-center">
-        <p>Please login or register to list a pet.</p>
-        <button className="btn btn-primary" onClick={() => navigate('/login', { state: { from: '/rehome' } })}>Login</button>
+        <p>Listing is free. 1. Tell us about your pet and add a photo. 2. Our team checks the listing. 3. We tell you when someone asks, and you choose the new home together with us.</p>
+        <p className="small text-muted">New here? <NavLink to="/register">Create an account</NavLink> first.</p>
+        <button className="btn btn-primary" onClick={() => navigate('/login', { state: { from: '/rehome' } })}>Log in to list your pet</button>
       </div>
     </div>
   );

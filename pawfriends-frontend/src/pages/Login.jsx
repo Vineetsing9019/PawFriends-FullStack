@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { useToast } from '../toast'
 import { EMAIL } from '../rules'
 import { usePageTitle } from '../components/PageTitle'
 
@@ -15,6 +16,7 @@ const DEMO = [
 export default function Login() {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const { login } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -28,6 +30,7 @@ export default function Login() {
     try {
       const data = await api('/auth/login', { method: 'POST', body: form });
       login(data);
+      toast.show('Welcome back, ' + data.user.name.split(' ')[0] + '!');
       // go back to the page they wanted, or home
       navigate(location.state?.from || (data.user.role === 'ROLE_ADMIN' ? '/admin' : '/'));
     } catch (e) {
@@ -45,9 +48,9 @@ export default function Login() {
     <div className="container d-flex justify-content-center mt-5">
       <div className="pf-form-box w-100">
         <h1 className="h3 text-center mb-1">Welcome back</h1>
-        <p className="text-center text-muted small mb-3">Login to adopt a pet</p>
-        {params.get('expired') && <div className="alert alert-warning py-2 small">Your session ended. Please login again.</div>}
-        {params.get('registered') && <div className="alert alert-success py-2 small">Your account is ready. Please login.</div>}
+        <p className="text-center text-muted small mb-3">Log in to adopt a pet</p>
+        {params.get('expired') && <div className="alert alert-warning py-2 small">Your session ended. Please log in again.</div>}
+        {params.get('registered') && <div className="alert alert-success py-2 small">Your account is ready. Please log in.</div>}
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
         <form onSubmit={handleSubmit(onSubmit)}>
