@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -83,7 +84,8 @@ class AdoptionServiceTest {
         AdoptionRequest amitsRequest = request(10, bella, amit);
         AdoptionRequest priyasRequest = request(11, bella, priya);
         when(requestRepository.findById(10)).thenReturn(Optional.of(amitsRequest));
-        when(requestRepository.findByPetAndStatus(bella, "PENDING")).thenReturn(List.of(priyasRequest));
+        when(petRepository.lockById(1)).thenReturn(Optional.of(bella));
+        when(requestRepository.findByPetAndStatusIn(bella, AdoptionRequestRepository.OPEN)).thenReturn(List.of(priyasRequest));
 
         AdoptionRequest result = adoptionService.approve(10, "Pick-up on Sunday");
 
@@ -162,7 +164,7 @@ class AdoptionServiceTest {
     @Test
     void cannotRequestTheSamePetTwice() {
         when(petService.getPet(1)).thenReturn(bella);
-        when(requestRepository.existsByUserAndPetAndStatus(amit, bella, "PENDING")).thenReturn(true);
+        when(requestRepository.existsByUserAndPetAndStatusIn(amit, bella, AdoptionRequestRepository.OPEN)).thenReturn(true);
 
         assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
                 .hasMessageContaining("You already requested Bella");
@@ -171,7 +173,7 @@ class AdoptionServiceTest {
     @Test
     void atMostThreePendingRequests() {
         when(petService.getPet(1)).thenReturn(bella);
-        when(requestRepository.countByUserAndStatus(amit, "PENDING")).thenReturn(3L);
+        when(requestRepository.countByUserAndStatusIn(amit, AdoptionRequestRepository.OPEN)).thenReturn(3L);
 
         assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
                 .hasMessageContaining("at most 3 pending requests");
@@ -187,5 +189,97 @@ class AdoptionServiceTest {
 
         assertThat(adoptionService.cancel(10, amit).getStatus()).isEqualTo("CANCELLED");
         assertThatThrownBy(() -> adoptionService.cancel(10, amit)).hasMessageContaining("Only a pending request");
+    }
+
+    @Test
+    void anOwnerCannotRequestTheirOwnPet() {
+        bella.setPostedBy(amit);
+        when(petService.getPet(1)).thenReturn(bella);
+
+        assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
+                .hasMessageContaining("This is your own listing");
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
+    void aRejectedPersonCannotAskForTheSamePetAgain() {
+        when(petService.getPet(1)).thenReturn(bella);
+        when(requestRepository.existsByUserAndPetAndStatus(amit, bella, "REJECTED")).thenReturn(true);
+
+        assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
+                .hasMessageContaining("The shelter already decided on this request");
+    }
+
+    @Test
+    void aHiddenListingCannotBeRequested() {
+        bella.setStatus("REVIEW");
+        bella.setPostedBy(priya);
+        when(petService.getPet(1)).thenReturn(bella);
+
+        assertThatThrownBy(() -> adoptionService.sendRequest(form(1), amit))
+                .hasMessageContaining("Pet not found");
+    }
+
+    @Test
+    void theOwnerHearsAboutANewRequestAndGetsTheAdoptersPhoneOnApproval() {
+        bella.setPostedBy(priya);
+        when(petService.getPet(1)).thenReturn(bella);
+        when(requestRepository.save(any(AdoptionRequest.class))).thenAnswer(inv -> {
+            AdoptionRequest saved = inv.getArgument(0);
+            if (saved.getId() == null) saved.setId(10);
+            return saved;
+        });
+
+        AdoptionRequest r = adoptionService.sendRequest(form(1), amit);
+        verify(notificationService).notify(eq(priya), contains("Amit from Pune asked to adopt Bella"), eq("/my-pets"));
+
+        when(requestRepository.findById(10)).thenReturn(Optional.of(r));
+        when(petRepository.lockById(1)).thenReturn(Optional.of(bella));
+        adoptionService.approve(10, null);
+        verify(notificationService).notify(eq(priya), contains("phone 9876543201"), eq("/my-pets"));
+    }
+
+    @Test
+    void visitThenApprove() {
+        AdoptionRequest r = request(10, bella, amit);
+        when(requestRepository.findById(10)).thenReturn(Optional.of(r));
+        LocalDateTime when = LocalDateTime.of(2030, 1, 5, 11, 0);
+
+        adoptionService.scheduleVisit(10, when, "Paw Friends shelter, Thane", "Bring an ID");
+
+        assertThat(r.getStatus()).isEqualTo("VISIT");
+        assertThat(r.getVisitDate()).isEqualTo(when);
+        assertThat(r.getVisitPlace()).isEqualTo("Paw Friends shelter, Thane");
+        assertThat(bella.getStatus()).isEqualTo("AVAILABLE");
+        verify(notificationService).notify(eq(amit), startsWith("Visit booked: meet Bella on Sat 5 Jan 2030, 11:00 AM"), any(String.class));
+
+        // moving the visit keeps it a visit
+        adoptionService.scheduleVisit(10, when.plusDays(1), "Paw Friends shelter, Thane", null);
+        assertThat(r.getVisitDate()).isEqualTo(when.plusDays(1));
+
+        when(petRepository.lockById(1)).thenReturn(Optional.of(bella));
+        adoptionService.approve(10, null);
+        assertThat(r.getStatus()).isEqualTo("APPROVED");
+        assertThat(bella.getStatus()).isEqualTo("ADOPTED");
+    }
+
+    @Test
+    void approveChecksThePetIsStillAvailable() {
+        AdoptionRequest r = request(10, bella, amit);
+        when(requestRepository.findById(10)).thenReturn(Optional.of(r));
+        bella.setStatus("WITHDRAWN");
+        when(petRepository.lockById(1)).thenReturn(Optional.of(bella));
+
+        assertThatThrownBy(() -> adoptionService.approve(10, null)).hasMessageContaining("not available any more");
+        assertThat(r.getStatus()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void aVisitRequestCanBeCancelledOrRejected() {
+        AdoptionRequest r = request(10, bella, amit);
+        r.setStatus("VISIT");
+        when(requestRepository.findById(10)).thenReturn(Optional.of(r));
+
+        assertThat(adoptionService.reject(10, "Sorry").getStatus()).isEqualTo("REJECTED");
     }
 }

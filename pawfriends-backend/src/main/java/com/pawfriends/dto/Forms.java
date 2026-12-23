@@ -1,6 +1,9 @@
 package com.pawfriends.dto;
 
+import java.time.LocalDateTime;
+
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -91,7 +94,7 @@ public class Forms {
             @Size(max = 200, message = "Health notes: please keep it under 200 characters") String healthNotes,
             @Size(max = 300, message = "Photo link is too long") String imageUrl,
             @NotNull(message = "Please choose a category") @Positive(message = "Please choose a category") Integer categoryId,
-            @Pattern(regexp = "|AVAILABLE|REVIEW|ADOPTED|REJECTED", message = "Unknown status") String status) {
+            @Pattern(regexp = "|AVAILABLE|REVIEW|ADOPTED|REJECTED|WITHDRAWN", message = "Unknown status") String status) {
     }
 
     public record AdoptionForm(
@@ -105,6 +108,13 @@ public class Forms {
     }
 
     public record DecisionForm(
+            @Size(max = 300, message = "Note: please keep it under 300 characters") String note) {
+    }
+
+    // admin books a meet-and-greet: PUT /api/admin/requests/{id}/visit
+    public record VisitForm(
+            @NotNull(message = "Please choose the visit date and time") @Future(message = "Please choose a visit time in the future") LocalDateTime visitDate,
+            @NotBlank(message = "Please enter where the visit is") @Size(max = 150, message = "Place: please keep it under 150 characters") String visitPlace,
             @Size(max = 300, message = "Note: please keep it under 300 characters") String note) {
     }
 

@@ -39,10 +39,14 @@ public class AdoptionRequest {
 
     private String address;
 
-    // PENDING, APPROVED, REJECTED, CANCELLED
+    // PENDING, VISIT (meet-and-greet booked), APPROVED, REJECTED, CANCELLED
     private String status = "PENDING";
 
     private String adminNote;
+
+    private LocalDateTime visitDate;    // when status is VISIT: the meet-and-greet
+
+    private String visitPlace;
 
     private LocalDateTime requestDate = LocalDateTime.now();
 
@@ -139,6 +143,22 @@ public class AdoptionRequest {
 
     public void setAdminNote(String adminNote) {
         this.adminNote = adminNote;
+    }
+
+    public LocalDateTime getVisitDate() {
+        return visitDate;
+    }
+
+    public void setVisitDate(LocalDateTime visitDate) {
+        this.visitDate = visitDate;
+    }
+
+    public String getVisitPlace() {
+        return visitPlace;
+    }
+
+    public void setVisitPlace(String visitPlace) {
+        this.visitPlace = visitPlace;
     }
 
     public LocalDateTime getRequestDate() {
