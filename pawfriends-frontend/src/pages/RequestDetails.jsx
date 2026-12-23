@@ -6,47 +6,78 @@ import StatusBadge from '../components/StatusBadge'
 import ConfirmModal from '../components/ConfirmModal'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
+import { NotFoundCard, calendarLink, niceVisit, useTabTitle, OPEN_STATUSES } from '../components/flow/flow'
 
-// One request, like an order tracking page
+// The steps of one request, like an order tracking page.
+// Each step is 'done', 'now' (the current one), 'next' (still to come) or 'stop' (ended here).
+function buildSteps(r) {
+  const s = r.status;
+  const name = r.pet.name;
+  const visitText = 'Visit on ' + niceVisit(r.visitDate) + (r.visitPlace ? ', ' + r.visitPlace : '');
+  const steps = [{ label: 'Request sent', date: r.requestDate, state: 'done' }];
+
+  steps.push(s === 'PENDING'
+    ? { label: 'Shelter is checking your request', hint: 'Usually answered within 3 days', state: 'now' }
+    : { label: 'Shelter checked your request', state: s === 'CANCELLED' && !r.visitDate ? 'next' : 'done' });
+
+  if (s === 'VISIT') steps.push({ label: visitText, hint: 'Meet ' + name + ' before you take them home', state: 'now' });
+  else if (r.visitDate) steps.push({ label: visitText, state: 'done' });
+  else if (s === 'PENDING') steps.push({ label: 'Visit to meet ' + name, state: 'next' });
+
+  if (s === 'APPROVED') steps.push({ label: 'Adopted! ' + name + ' is going home with you', date: r.decisionDate, state: 'done' });
+  else if (s === 'REJECTED') steps.push({ label: 'Not approved', date: r.decisionDate, state: 'stop' });
+  else if (s === 'CANCELLED') steps.push({ label: 'Cancelled by you', date: r.decisionDate, state: 'stop' });
+  else steps.push({ label: 'Take ' + name + ' home', state: 'next' });
+  return steps;
+}
+
+const ICON = { done: '✅', now: '🔵', next: '⚪', stop: '❌' };
+
 export default function RequestDetails() {
   const { id } = useParams();
   const toast = useToast();
   const [r, setR] = useState(null);
   const [error, setError] = useState('');
   const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useTabTitle(r ? 'Request for ' + r.pet.name : 'My request');
 
   useEffect(() => { api('/requests/' + id).then(setR).catch(e => setError(e.message)); }, [id]);
 
   async function cancel() {
-    setAsk(false);
+    setBusy(true);
     try {
       setR(await api('/requests/' + id + '/cancel', { method: 'PUT' }));
       toast.show('Request cancelled');
     } catch (e) { toast.show(e.message, 'danger'); }
+    finally { setBusy(false); setAsk(false); }
   }
 
-  if (error) return <div className="container mt-5 text-center"><h4>{error}</h4></div>;
+  if (error) return <NotFoundCard title="Request not found" text={error} linkTo="/my-requests" linkText="My requests" />;
   if (!r) return <Loading />;
 
-  const steps = [
-    { label: 'Request sent', date: r.requestDate, done: true },
-    { label: 'Shelter is checking', done: r.status !== 'PENDING' || true },
-    r.status === 'APPROVED' ? { label: 'Approved: we will call you to pick up ' + r.pet.name, date: r.decisionDate, done: true }
-      : r.status === 'REJECTED' ? { label: 'Not approved', date: r.decisionDate, done: true }
-      : r.status === 'CANCELLED' ? { label: 'Cancelled by you', date: r.decisionDate, done: true }
-      : { label: 'Decision', done: false },
-  ];
+  const steps = buildSteps(r);
+  const open = OPEN_STATUSES.includes(r.status);
+  const cal = r.status === 'VISIT' && calendarLink({
+    title: 'Meet ' + r.pet.name + ' (Paw Friends)', visitDate: r.visitDate, place: r.visitPlace,
+    details: 'Your visit to meet ' + r.pet.name + '. Request #' + r.id + '.' + (r.adminNote ? ' Note: ' + r.adminNote : ''),
+  });
 
   return (
     <div className="container mt-4">
       <NavLink to="/my-requests" className="small">&larr; My requests</NavLink>
       <div className="row g-4 mt-1">
         <div className="col-md-5">
-          <div className="pf-box text-center">
-            <PetPhoto image={r.pet.imageUrl} alt={r.pet.name} className="rounded" height={260} />
-            <h4 className="mt-3 mb-0">{r.pet.name}</h4>
-            <p className="text-muted small mb-2">{r.pet.breed} · {r.pet.city}</p>
-            <NavLink to={'/pets/' + r.pet.id} className="btn btn-outline-primary btn-sm">View pet</NavLink>
+          <div className="pf-box">
+            <div className="d-flex d-md-block align-items-center gap-3 text-md-center">
+              <div className="d-none d-md-block"><PetPhoto image={r.pet.imageUrl} alt={r.pet.name} className="rounded" height={260} /></div>
+              <div className="d-md-none flex-shrink-0" style={{ width: 72 }}><PetPhoto image={r.pet.imageUrl} alt={r.pet.name} className="rounded" height={72} /></div>
+              <div className="flex-grow-1">
+                <h4 className="mt-md-3 mb-0">{r.pet.name}</h4>
+                <p className="text-muted small mb-2">{[r.pet.breed, r.pet.city].filter(Boolean).join(' · ')}</p>
+                <NavLink to={'/pets/' + r.pet.id} className="btn btn-outline-primary btn-sm">View pet</NavLink>
+              </div>
+            </div>
           </div>
         </div>
         <div className="col-md-7">
@@ -55,25 +86,48 @@ export default function RequestDetails() {
               <h4 className="mb-0">Request #{r.id}</h4>
               <StatusBadge status={r.status} />
             </div>
-            <ul className="list-unstyled pf-timeline mb-4">
-              {steps.map((s, i) => <li key={i} className={s.done ? '' : 'text-muted'}>{s.done ? '✅' : '⏳'} {s.label}{s.date && <small className="text-muted d-block">{niceDateTime(s.date)}</small>}</li>)}
-            </ul>
-            {r.adminNote && <div className={'alert ' + (r.status === 'APPROVED' ? 'alert-success' : 'alert-secondary')}><b>Message from the shelter:</b> {r.adminNote}</div>}
+
+            <ol className="list-unstyled mb-4">
+              {steps.map((s, i) =>
+                <li key={i} className={'d-flex gap-2 py-2 ' + (i < steps.length - 1 ? 'border-bottom ' : '') + (s.state === 'next' ? 'text-muted' : '')}>
+                  <span aria-hidden="true">{ICON[s.state]}</span>
+                  <div>
+                    <span className={s.state === 'now' ? 'fw-semibold' : ''}>{s.label}</span>
+                    {s.state === 'now' && <span className="badge text-bg-light border ms-2">Now</span>}
+                    {s.hint && <small className="text-muted d-block">{s.hint}</small>}
+                    {s.date && <small className="text-muted d-block">{niceDateTime(s.date)}</small>}
+                  </div>
+                </li>)}
+            </ol>
+
+            {r.status === 'VISIT' &&
+              <div className="border rounded-3 p-3 mb-3" style={{ background: '#eaf2ff' }}>
+                <h6 className="mb-2">📅 Your visit</h6>
+                <div><b>When:</b> {niceVisit(r.visitDate) || 'The shelter will tell you the time'}</div>
+                {r.visitPlace && <div><b>Where:</b> {r.visitPlace}</div>}
+                {r.adminNote && <div className="mt-1"><b>Note:</b> {r.adminNote}</div>}
+                {cal && <a href={cal} target="_blank" rel="noreferrer" className="btn btn-outline-primary btn-sm mt-2">Add to Google Calendar</a>}
+              </div>}
+
+            {r.adminNote && r.status !== 'VISIT' &&
+              <div className={'alert ' + (r.status === 'APPROVED' ? 'alert-success' : 'alert-secondary')}><b>Message from the shelter:</b> {r.adminNote}</div>}
+
             <h6>What you wrote</h6>
-            <p>{r.message}</p>
-            <div className="row small text-muted">
+            <p style={{ overflowWrap: 'anywhere' }}>{r.message}</p>
+            <div className="row small text-muted g-1">
               <div className="col-6">Home: {r.homeType}</div>
               <div className="col-6">Experience: {r.experience}</div>
               <div className="col-6">Other pets: {r.hasOtherPets ? 'Yes' : 'No'}</div>
               <div className="col-6">Phone: {r.phone}</div>
               <div className="col-12">Address: {r.address}</div>
             </div>
-            {r.status === 'PENDING' && <button className="btn btn-outline-danger btn-sm mt-3" onClick={() => setAsk(true)}>Cancel this request</button>}
-            {r.status === 'APPROVED' && <NavLink to="/write-story" className="btn btn-primary btn-sm mt-3">Write your happy story</NavLink>}
+            {open && <button className="btn btn-outline-danger btn-sm mt-3" onClick={() => setAsk(true)}>Cancel this request</button>}
+            {r.status === 'APPROVED' && <NavLink to="/write-story" className="btn btn-primary mt-3">Write your happy story</NavLink>}
           </div>
         </div>
       </div>
-      <ConfirmModal show={ask} title="Cancel your request?" text={'The shelter will not consider you for ' + r.pet.name + ' any more.'} confirmText="Yes, cancel it" danger onConfirm={cancel} onCancel={() => setAsk(false)} />
+      <ConfirmModal show={ask} title="Cancel your request?" text={'The shelter will not consider you for ' + r.pet.name + ' any more.'}
+        confirmText={busy ? 'Cancelling...' : 'Yes, cancel it'} danger onConfirm={() => !busy && cancel()} onCancel={() => setAsk(false)} />
     </div>
   )
 }
