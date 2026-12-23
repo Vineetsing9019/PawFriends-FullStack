@@ -1,0 +1,14 @@
+{
+  "name": "Paw Friends · Free Pet Adoption",
+  "short_name": "Paw Friends",
+  "description": "Adopt a dog, cat, bird, rabbit or cow for free.",
+  "start_url": "/PawFriends-FullStack/",
+  "scope": "/PawFriends-FullStack/",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#0b5ed7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

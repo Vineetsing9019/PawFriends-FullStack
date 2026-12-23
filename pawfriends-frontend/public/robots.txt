@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /PawFriends-FullStack/admin
+Disallow: /PawFriends-FullStack/dashboard
+
+Sitemap: https://vineetsing9019.github.io/PawFriends-FullStack/sitemap.xml

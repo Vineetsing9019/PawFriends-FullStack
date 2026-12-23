@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pages": "vite build && node scripts/prerender-pets.mjs",
+    "prerender": "node scripts/prerender-pets.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
