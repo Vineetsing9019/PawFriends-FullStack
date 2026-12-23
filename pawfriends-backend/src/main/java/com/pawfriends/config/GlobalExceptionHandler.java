@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -83,11 +84,19 @@ public class GlobalExceptionHandler {
         return message(HttpStatus.FORBIDDEN, "You are not allowed to do this");
     }
 
-    // a unique key said no (e.g. the same thing saved twice at the same moment)
+    // the database said no: a unique key (the same thing saved twice at the same moment) or a value
+    // that does not fit its column. We cannot tell which, so the message does not pretend to know.
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleConflict(DataIntegrityViolationException e) {
         log.warn("Conflict: {}", e.getMostSpecificCause().getMessage());
-        return message(HttpStatus.CONFLICT, "This was already saved. Please refresh the page.");
+        return message(HttpStatus.CONFLICT, "Could not save. Please check the values.");
+    }
+
+    // two people changed the same pet or request at the same moment and this one waited too long for its turn
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<Map<String, String>> handleBusy(ConcurrencyFailureException e) {
+        log.warn("Busy: {}", e.getMostSpecificCause().getMessage());
+        return message(HttpStatus.CONFLICT, "Someone else just changed this. Please refresh the page and try again.");
     }
 
     // anything else: log it, never show Java details to visitors.
