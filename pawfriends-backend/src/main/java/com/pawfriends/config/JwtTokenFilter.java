@@ -7,12 +7,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.pawfriends.models.User;
+import com.pawfriends.repositories.UserRepository;
 import com.pawfriends.services.MyUserDetailsService;
 
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,7 +28,7 @@ public class JwtTokenFilter extends OncePerRequestFilter {
     private JwtTokenUtil jwtTokenUtil;
 
     @Autowired
-    private MyUserDetailsService myUserDetailsService;
+    private UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -35,17 +37,15 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
 
         if (header != null && header.startsWith("Bearer ")) {
-            String email = jwtTokenUtil.getEmail(header.substring(7).trim());
-            if (email != null) {
-                try {
-                    UserDetails user = myUserDetailsService.loadUserByUsername(email);
-                    if (user.isEnabled()) {
-                        UsernamePasswordAuthenticationToken auth =
-                                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-                        SecurityContextHolder.getContext().setAuthentication(auth);
-                    }
-                } catch (UsernameNotFoundException e) {
-                    // user was deleted: treat as not logged in
+            Claims claims = jwtTokenUtil.parse(header.substring(7).trim());
+            if (claims != null && claims.getSubject() != null) {
+                User user = userRepository.findByEmailIgnoreCase(claims.getSubject()).orElse(null);
+                // deleted user, blocked user, or a token from before a password change: not logged in
+                if (user != null && user.isActive() && JwtTokenUtil.version(claims) == user.getTokenVersion()) {
+                    UserDetails details = MyUserDetailsService.toDetails(user);
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
+                    SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             }
         }

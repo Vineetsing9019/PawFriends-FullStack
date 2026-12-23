@@ -71,4 +71,22 @@ class JwtTokenUtilTest {
         assertThat(jwt.getEmail("not-a-token")).isNull();
         assertThat(jwt.getEmail("")).isNull();
     }
+
+    @Test
+    void tokenCarriesTheTokenVersion() {
+        User u = amit();
+        u.setTokenVersion(3);
+
+        assertThat(JwtTokenUtil.version(jwt.parse(jwt.generateToken(u)))).isEqualTo(3);
+    }
+
+    @Test
+    void withoutASecretARandomKeyIsUsedAndOtherKeysAreRejected() {
+        JwtTokenUtil random = new JwtTokenUtil("", 24);
+        String token = random.generateToken(amit());
+
+        assertThat(random.getEmail(token)).isEqualTo("amit@gmail.com");
+        assertThat(jwt.getEmail(token)).isNull();
+        assertThat(new JwtTokenUtil(null, 24).getEmail(token)).isNull();
+    }
 }

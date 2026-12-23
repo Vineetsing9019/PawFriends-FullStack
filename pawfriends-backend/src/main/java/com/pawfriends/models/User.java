@@ -43,6 +43,9 @@ public class User {
     @JsonIgnore
     private boolean demoAccount;    // sample users: no real emails are sent to them
 
+    @JsonIgnore
+    private int tokenVersion;       // +1 on password change / reset / "log out everywhere": older tokens stop working
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public User() {
@@ -136,6 +139,14 @@ public class User {
 
     public void setDemoAccount(boolean demoAccount) {
         this.demoAccount = demoAccount;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void setTokenVersion(int tokenVersion) {
+        this.tokenVersion = tokenVersion;
     }
 
     public LocalDateTime getCreatedAt() {

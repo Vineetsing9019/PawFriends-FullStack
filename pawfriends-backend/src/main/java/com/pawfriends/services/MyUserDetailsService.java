@@ -20,10 +20,13 @@ public class MyUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new UsernameNotFoundException("No account with " + email));
+        return toDetails(user);
+    }
 
+    public static UserDetails toDetails(User user) {
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
-                .password(user.getPassword())
+                .password(user.getPassword() == null ? "" : user.getPassword())
                 .authorities(user.getRole())        // ROLE_USER or ROLE_ADMIN
                 .disabled(!user.isActive())         // blocked users cannot use the app
                 .build();
