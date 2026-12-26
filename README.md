@@ -259,8 +259,8 @@ cd pawfriends-backend
 **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request:
 back end build + tests (Java 17), front end build (Node 22), and a Docker Compose job that builds the images, starts MySQL + API + site and checks that they answer.
 
-**Postman:** [`docs/postman/PawFriends.postman_collection.json`](docs/postman/PawFriends.postman_collection.json) has 40 requests with 62 checks
-(login saves `{{token}}`, register + OTP, my listings, favourites, contact, visit step, log out everywhere, validation errors, 401/403 rules). Import it in Postman, or run it with the Postman CLI while the API is running:
+**Postman:** [`docs/postman/PawFriends.postman_collection.json`](docs/postman/PawFriends.postman_collection.json) has 52 requests with 81 checks
+(login saves `{{token}}`, register + OTP, my listings, favourites, contact, visit step, admin visit booking, log out everywhere, validation errors, 401/403 rules). Import it in Postman, or run it with the Postman CLI while the API is running:
 
 ```bash
 postman collection run docs/postman/PawFriends.postman_collection.json --env-var baseUrl=http://localhost:8085
