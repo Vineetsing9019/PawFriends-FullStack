@@ -39,7 +39,7 @@ jobs:
         env:
           VITE_BASE: /PawFriends-FullStack/
           VITE_API_URL: ${{ vars.API_URL || 'https://pawfriends-demo-api.onrender.com' }}
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: pawfriends-frontend/dist
       - id: deployment
