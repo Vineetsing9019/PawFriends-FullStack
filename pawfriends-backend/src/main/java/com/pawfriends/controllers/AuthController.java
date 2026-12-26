@@ -74,6 +74,7 @@ public class AuthController {
         String ip = clientIp.of(request);
         rateLimiter.check("login:" + ip + ":" + form.email().trim(), 10, 60);
         rateLimiter.check("login-ip:" + ip, 60, 60);        // one place trying many different emails
+        rateLimiter.check("login-email:" + form.email().trim().toLowerCase(), 20, 300);   // one email, whatever address it comes from
         return authService.login(form);
     }
 

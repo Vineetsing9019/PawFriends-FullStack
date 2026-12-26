@@ -247,7 +247,7 @@ cd pawfriends-backend
 ./mvnw test          # Windows: mvnw test
 ```
 
-49 tests with JUnit 5, Mockito and MockMvc (no MySQL needed: the app tests use an in-memory H2 database with the sample data):
+89 tests with JUnit 5, Mockito and MockMvc (no MySQL needed: the app tests use an in-memory H2 database with the sample data):
 
 | Test class | What it checks |
 |---|---|

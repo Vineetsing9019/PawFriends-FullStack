@@ -51,7 +51,7 @@ export function useTabTitle(title) {
 // Edit forms and "can I adopt this pet?" checks must not work on an old copy.
 // (api.js skips its cache for { fresh: true }; the extra "?_=" also keeps the call out of the cache on its own.)
 export function freshApi(path) {
-  return api(path + (path.includes('?') ? '&' : '?') + '_=' + Date.now(), { fresh: true });
+  return api(path, { fresh: true });
 }
 
 // "Anjali Sharma" -> "Anjali"
