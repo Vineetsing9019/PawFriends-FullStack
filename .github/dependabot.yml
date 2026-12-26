@@ -1,0 +1,20 @@
+# Dependabot opens a pull request when a library has a new version (free on GitHub).
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /pawfriends-backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /pawfriends-frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      react:
+        patterns: ["react", "react-dom", "react-router-dom", "@types/react*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

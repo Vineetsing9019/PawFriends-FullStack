@@ -21,7 +21,9 @@ import jakarta.persistence.Transient;
 // indexes: the columns the lists and counts filter on
 @Table(name = "pet", indexes = {
         @Index(name = "idx_pet_status", columnList = "status"),
-        @Index(name = "idx_pet_posted_by", columnList = "posted_by") })
+        @Index(name = "idx_pet_posted_by", columnList = "posted_by"),
+        @Index(name = "idx_pet_city", columnList = "city"),
+        @Index(name = "idx_pet_created_at", columnList = "createdAt") })
 public class Pet {
 
     @Id

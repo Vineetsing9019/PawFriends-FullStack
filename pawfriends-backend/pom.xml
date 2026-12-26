@@ -45,6 +45,12 @@
 			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
 
+		<!-- /actuator/health: is the app up, can it reach the database -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
 		<!-- MySQL driver -->
 		<!-- in-memory database, used only by the online demo (demo profile) -->
 		<dependency>

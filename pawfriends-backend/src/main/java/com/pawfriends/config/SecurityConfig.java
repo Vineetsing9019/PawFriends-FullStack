@@ -41,12 +41,18 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            // headers every answer carries: no sniffing, no framing, HTTPS only (sent on HTTPS requests), short referrer
+            .headers(h -> h
+                .contentTypeOptions(c -> { })
+                .frameOptions(f -> f.deny())
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
+                .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 // "My listed pets" needs a login (must come before the open /api/pets/{id} rule)
                 .requestMatchers(HttpMethod.GET, "/api/pets/mine").authenticated()
                 // open to everyone
-                .requestMatchers("/api/auth/**", "/api/ping", "/uploads/**", "/error").permitAll()
+                .requestMatchers("/api/auth/**", "/api/ping", "/uploads/**", "/error", "/actuator/health", "/actuator/health/**").permitAll()
                 // API docs (Swagger UI)
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/pets", "/api/pets/{id}", "/api/pets/adopted", "/api/stats",

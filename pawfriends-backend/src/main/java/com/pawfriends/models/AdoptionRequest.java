@@ -18,7 +18,8 @@ import jakarta.persistence.ManyToOne;
 @Table(name = "adoption_request", indexes = {
         @Index(name = "idx_request_status", columnList = "status"),
         @Index(name = "idx_request_pet_status", columnList = "pet_id, status"),
-        @Index(name = "idx_request_user", columnList = "user_id") })
+        @Index(name = "idx_request_user", columnList = "user_id"),
+        @Index(name = "idx_request_date", columnList = "requestDate") })
 public class AdoptionRequest {
 
     @Id
