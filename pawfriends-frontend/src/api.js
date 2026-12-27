@@ -45,7 +45,8 @@ export function thumbUrl(image) {
 //                                        arrives: with the new data, or with error when the server says "no" (e.g. 404).
 export async function api(path, options = {}) {
   const { fresh, onLive, ...rest } = options;
-  if (!rest.method && !fresh && isPublicRead(path)) return readFast(path, rest, onLive);
+  // a list asked page by page ("/pets?page=0&size=12") always goes to the server: usePaged.js keeps its own copies
+  if (!rest.method && !fresh && !path.includes('?') && isPublicRead(path)) return readFast(path, rest, onLive);
   return callApi(path, rest);
 }
 
@@ -54,8 +55,8 @@ export async function api(path, options = {}) {
 // saved copy is shown (or, on a first visit, the copy that was saved when the site was built: snapshot.json)
 // and the server's answer replaces it when it arrives (onLive). A real "no" from the server (404: the pet was
 // withdrawn) is never covered up by a saved copy. Logins, forms and admin pages always wait for the server.
-const PUBLIC_READ = /^\/(pets(\/\d+|\/adopted)?|categories|stats|stories)$/;
-function isPublicRead(path) { return PUBLIC_READ.test(path); }
+const PUBLIC_READ = /^\/(pets(\/\d+|\/adopted|\/cities)?|categories|stats|stories)$/;
+function isPublicRead(path) { return PUBLIC_READ.test(path.split('?')[0]); }
 
 const CACHE = 'pf-cache:';
 const PET_COPIES = 30;              // how many single-pet copies to keep in the browser
@@ -87,6 +88,11 @@ async function savedCopy(path) {
   const snap = await loadSnapshot();
   return snap[path];
 }
+
+// For the paged lists (components/core/usePaged.js): the whole saved list without asking the server
+// (this visit's answer, the browser's copy, or the copy made when the site was built), and a way to save an answer.
+export function savedList(path) { return savedCopy(path); }
+export function rememberList(path, data) { remember(path, data); }
 
 function forget(path) {
   memory.delete(path);
@@ -127,7 +133,7 @@ function remember(path, data) {
 
 // Could not reach the server (no answer at all) or it is still waking up (502/503/504), or it asks us to slow down:
 // only then may a saved copy stand in for the answer.
-function notReached(err) { return !err.status || [408, 429, 502, 503, 504].includes(err.status); }
+export function notReached(err) { return !err.status || [408, 429, 502, 503, 504].includes(err.status); }
 function same(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; } }
 
 function readFast(path, options, onLive) {

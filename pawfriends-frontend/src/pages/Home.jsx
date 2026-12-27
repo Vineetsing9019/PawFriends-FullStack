@@ -5,26 +5,25 @@ import PetCard from '../components/PetCard'
 import Icon from '../components/Icon'
 import CardSkeleton from '../components/core/CardSkeleton'
 import { useLive } from '../components/core/useLive'
+import { usePaged } from '../components/core/usePaged'
 import { usePageTitle } from '../components/PageTitle'
 
 // "Dog" -> "Dogs", but "Cattle" stays "Cattle"
 const plural = name => (/(cattle|sheep|fish|deer)$/i.test(name) || /s$/i.test(name) ? name : name + 's');
 
 export default function Home() {
-  // The same saved lists the pet page uses (the API has no "first 4 pets" call): they show at once on a
-  // second visit and the server's answer replaces them when it arrives.
-  const [pets, petsError] = useLive('/pets');
+  // Only the first 4 pets and 3 stories are asked for (/pets?page=0&size=4). They show at once on a second
+  // visit and the server's answer replaces them when it arrives; a sleeping server gets the saved list instead.
+  const pets = usePaged('/pets', { size: 4, live: true, saveFirst: true, filter: p => p.status === 'AVAILABLE' });
+  const storyList = usePaged('/stories', { size: 3, live: true, saveFirst: true });
   const [statsNow] = useLive('/stats');
   const [categoryList] = useLive('/categories');
-  const [storyList] = useLive('/stories');
   const stats = statsNow || {};
   const categories = categoryList || [];
-  const stories = storyList || [];
+  const stories = storyList.items;
   const [q, setQ] = useState('');
   const navigate = useNavigate();
   usePageTitle();
-
-  const available = (pets || []).filter(p => p.status === 'AVAILABLE');
 
   function search(e) {
     e.preventDefault();
@@ -80,10 +79,12 @@ export default function Home() {
             <h2 className="h3 mb-0">Waiting for a home</h2>
             <NavLink to="/pets" className="py-2">See all pets</NavLink>
           </div>
-          {!pets && !petsError
+          {pets.loading
             ? <CardSkeleton count={4} />
+            : pets.items.length === 0
+            ? <p className="text-muted pf-home-none">{pets.error ? 'The pets could not be loaded right now.' : 'No pets are listed right now.'} <NavLink to="/pets">Open the pet list</NavLink></p>
             : <div className="row g-3">
-              {available.slice(0, 4).map(p => <PetCard key={p.id} pet={p} />)}
+              {pets.items.map(p => <PetCard key={p.id} pet={p} />)}
             </div>}
         </div>
 
@@ -103,7 +104,7 @@ export default function Home() {
             <NavLink to="/stories" className="py-2">All stories</NavLink>
           </div>
           <div className="row g-3">
-            {stories.slice(0, 3).map(s =>
+            {stories.map(s =>
               <div key={s.id} className="col-md-4">
                 <div className="pf-story">
                   <p className="mb-2">“{s.text.length > 140 ? s.text.slice(0, s.text.lastIndexOf(' ', 140)) + '…' : s.text}”</p>

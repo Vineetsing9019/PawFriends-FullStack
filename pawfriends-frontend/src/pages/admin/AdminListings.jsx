@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { usePageTitle } from '../../components/PageTitle'
 import { NavLink } from 'react-router-dom'
 import { api, thumbUrl, niceDate } from '../../api'
 import { useToast } from '../../toast'
-import Loading from '../../components/Loading'
-import Empty from '../../components/Empty'
+import { ListSkeleton } from '../../components/core/CardSkeleton'
+import { usePaged } from '../../components/core/usePaged'
+import Empty, { LoadError } from '../../components/Empty'
+import Pager from '../../components/Pager'
 import ConfirmModal from '../../components/ConfirmModal'
 import '../../components/flow/flow.css'
 
@@ -13,14 +15,14 @@ const NOTE_MAX = 300;
 // Pets listed by users, waiting for approval
 export default function AdminListings() {
   usePageTitle('Admin · Listings');
-  const [pets, setPets] = useState(null);
+  const list = usePaged('/admin/pets', { size: 20, query: { status: 'REVIEW' }, filter: p => p.status === 'REVIEW' });
+  const pets = list.items;
+  const load = list.reload;
   const [rejecting, setRejecting] = useState(null);   // the pet in the "Reject?" box
   const [note, setNote] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const toast = useToast();
-  function load() { api('/admin/pets').then(l => setPets(l.filter(p => p.status === 'REVIEW'))).catch(() => setPets([])); }
-  useEffect(load, []);
 
   async function decide(p, ok) {
     if (busyId) return;
@@ -35,11 +37,12 @@ export default function AdminListings() {
     finally { setBusyId(null); }
   }
 
-  if (!pets) return <Loading />;
   return (
     <div className="pf-flow pf-toast-room">
-      <h1 className="h3 mb-3">Listings to review ({pets.length})</h1>
-      {pets.length === 0 ? <Empty title="Nothing to review" /> :
+      <h1 className="h3 mb-3">Listings to review{list.loading ? '' : ' (' + list.total + ')'}</h1>
+      {list.loading ? <ListSkeleton count={3} text="Loading listings" />
+        : list.error && pets.length === 0 ? <LoadError what="the listings" error={list.error} onRetry={list.reload} />
+        : pets.length === 0 ? <Empty icon="✅" title="Nothing to review" text="New listings from pet owners show here." linkTo="/admin/pets" linkText="See all pets" quiet /> :
         pets.map(p =>
           <div key={p.id} className="pf-box d-flex flex-wrap gap-3 align-items-center mb-3">
             <img src={thumbUrl(p.imageUrl)} className="pf-thumb" width="72" height="72" loading="lazy" alt="" />
@@ -54,6 +57,7 @@ export default function AdminListings() {
               <button className="btn btn-outline-danger btn-sm" disabled={!!busyId} onClick={() => { setNote(''); setError(''); setRejecting(p); }}>Reject</button>
             </div>
           </div>)}
+      <Pager list={list} table />
       <ConfirmModal show={!!rejecting} title={'Reject ' + (rejecting?.name || '') + '?'}
         text="The listing stays hidden. The owner sees your reason and can edit and send it again."
         confirmText={busyId ? 'Saving...' : 'Reject'} busy={!!busyId} danger onConfirm={() => decide(rejecting, false)} onCancel={() => !busyId && setRejecting(null)}>

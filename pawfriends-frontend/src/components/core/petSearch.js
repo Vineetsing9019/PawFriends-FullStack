@@ -48,3 +48,37 @@ export function searchWords(text) {
 export function matchesSearch(pet, words, types = new Set()) {
   return words.every(w => wordMatches(pet, w, types));
 }
+
+// The same search, asked from the server (GET /api/pets?q=&category=&gender=&petSize=).
+// The server only knows the real words, so everyday words are turned into them first:
+// "kutta" -> type Dog, "girl" -> gender Female, "small" -> size Small; the rest stays in q.
+//   types  = Map of the animal types: 'dog' -> 'Dog'
+//   picked = what the dropdowns already say: { category, gender }
+// local: true = only the browser can do this search ("puppy" = a dog under 2 years, or two words that
+// disagree with each other), so the page filters the whole list itself, as it always did.
+const cap = w => w[0].toUpperCase() + w.slice(1);
+export function serverSearch(words, types = new Map(), picked = {}) {
+  let category = picked.category || '';
+  let gender = picked.gender || '';
+  let petSize = '';
+  let local = false;
+  const q = [];
+  // one value per filter: a second, different one can never match on the server either, so the browser decides
+  const one = (now, value) => { if (now && low(now) !== low(value)) local = true; return now || value; };
+
+  for (const w of words) {
+    const rule = WORDS[w] || {};
+    const type = types.has(w) ? w : rule.type;
+    if (rule.young) local = true;
+    if (type) {
+      if (types.has(type)) category = one(category, types.get(type)); else q.push(type);
+    } else if (w === 'male' || w === 'female' || rule.gender) {
+      gender = one(gender, cap(rule.gender || w));
+    } else if (w === 'small' || w === 'medium' || w === 'large') {
+      petSize = one(petSize, cap(w));
+    } else if (!rule.young) {
+      q.push(w);
+    }
+  }
+  return { q: q.join(' '), category, gender, petSize, local };
+}

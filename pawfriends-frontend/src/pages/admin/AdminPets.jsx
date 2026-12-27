@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { api, thumbUrl } from '../../api'
 import { usePageTitle } from '../../components/PageTitle'
 import { useToast } from '../../toast'
 import StatusBadge from '../../components/StatusBadge'
 import ConfirmModal from '../../components/ConfirmModal'
-import Loading from '../../components/Loading'
+import { ListSkeleton } from '../../components/core/CardSkeleton'
+import { usePaged, useDebounced } from '../../components/core/usePaged'
+import Empty, { LoadError } from '../../components/Empty'
+import Pager from '../../components/Pager'
 import '../../components/flow/flow.css'
 
 export default function AdminPets() {
-  const [pets, setPets] = useState(null);
   const [text, setText] = useState('');
   const [status, setStatus] = useState('');
   const [del, setDel] = useState(null);
@@ -18,8 +20,16 @@ export default function AdminPets() {
   const toast = useToast();
   usePageTitle('Admin · Pets');
 
-  function load() { api('/admin/pets').then(setPets).catch(e => { if (!e.expired) toast.show(e.message, 'danger'); setPets(p => p || []); }); }
-  useEffect(load, []);
+  // the server searches, filters and sends 20 pets at a time; an older server sends all and the same is done here
+  const q = useDebounced(text.trim());
+  const t = text.trim().toLowerCase();
+  const list = usePaged('/admin/pets', {
+    size: 20,
+    query: { q, status },
+    filter: p => (p.name.toLowerCase().includes(t) || (p.breed || '').toLowerCase().includes(t)) && (!status || p.status === status),
+  });
+  const shown = list.items;
+  const load = list.reload;
 
   async function remove() {
     if (busy || !del) return;
@@ -34,22 +44,24 @@ export default function AdminPets() {
     finally { setBusy(false); }
   }
 
-  if (!pets) return <Loading />;
-  const t = text.toLowerCase();
-  const shown = pets.filter(p => (p.name.toLowerCase().includes(t) || (p.breed || '').toLowerCase().includes(t)) && (!status || p.status === status));
   const open = del ? (del.openRequests ?? del.pendingRequests ?? 0) : 0;
 
   return (
     <div className="pf-flow pf-toast-room">
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h3 mb-0">Pets ({pets.length})</h1>
-        <NavLink to="/admin/pets/new" className="btn btn-primary btn-sm">+ Add a pet</NavLink>
+        <h1 className="h3 mb-0">Pets{list.loading ? '' : ' (' + list.total + ')'}</h1>
+        <NavLink to="/admin/pets/new" className="btn btn-primary">+ Add a pet</NavLink>
       </div>
       <div className="row g-2 mb-3">
         <div className="col-md-8"><label htmlFor="ap-search" className="visually-hidden">Search name or breed</label><input id="ap-search" type="search" className="form-control" placeholder="Search name or breed" value={text} onChange={e => setText(e.target.value)} /></div>
         <div className="col-md-4"><label htmlFor="ap-status" className="visually-hidden">Status</label><select id="ap-status" className="form-select" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>AVAILABLE</option><option>REVIEW</option><option>ADOPTED</option><option>REJECTED</option><option>WITHDRAWN</option></select></div>
       </div>
-      <div className="pf-box p-0">
+      {list.loading ? <ListSkeleton count={6} text="Loading pets" />
+        : list.error && shown.length === 0 ? <LoadError what="the pets" error={list.error} onRetry={list.reload} />
+        : shown.length === 0 ? <Empty title={t || status ? 'No pet matches' : 'No pets yet'} text={t || status ? 'Try another name or status.' : undefined}
+          onAction={t || status ? () => { setText(''); setStatus(''); } : undefined} actionText="Clear the search" quiet />
+        : <>
+      <div className={'pf-box p-0 pf-list' + (list.busy ? ' is-busy' : '')}>
         <table className="table table-hover table-sm mb-0 pf-table-cards">
           <thead><tr><th>Pet</th><th className="d-none d-md-table-cell">Type</th><th className="d-none d-md-table-cell">City</th><th>Requests</th><th>Status</th><th></th></tr></thead>
           <tbody>
@@ -68,8 +80,9 @@ export default function AdminPets() {
               </tr>)}
           </tbody>
         </table>
-        {shown.length === 0 && <p className="text-muted small p-3 mb-0">No pet matches.</p>}
       </div>
+      <Pager list={list} table />
+      </>}
       <ConfirmModal show={!!del} title={'Delete ' + (del?.name || '') + '?'}
         text={(open > 0
           ? open + ' open ' + (open === 1 ? 'request' : 'requests') + ' for ' + del.name + ' will be closed and ' + (open === 1 ? 'that person is' : 'those people are') + ' told the listing was removed. '

@@ -4,8 +4,10 @@ import { api, niceDate } from '../api'
 import { useToast } from '../toast'
 import StatusBadge from '../components/StatusBadge'
 import PageTitle from '../components/PageTitle'
-import Loading from '../components/Loading'
-import Empty from '../components/Empty'
+import CardSkeleton from '../components/core/CardSkeleton'
+import { usePaged } from '../components/core/usePaged'
+import Empty, { LoadError } from '../components/Empty'
+import Pager from '../components/Pager'
 import ConfirmModal from '../components/ConfirmModal'
 import PetPhoto from '../components/PetPhoto'
 import { WhoAsked, AdopterCard, editBlockedText } from '../components/flow/owner'
@@ -16,13 +18,13 @@ const CLOSED = ['ADOPTED', 'WITHDRAWN'];
 export default function MyPets() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const [list, setList] = useState(null);
+  const paged = usePaged('/pets/mine', { size: 12 });
+  const list = paged.loading ? null : paged.items;
+  const load = paged.reload;
   const [removing, setRemoving] = useState(null);   // the pet in the "Remove listing?" box
   const [busy, setBusy] = useState(false);
   const [removeError, setRemoveError] = useState('');
 
-  function load() { return api('/pets/mine').then(setList).catch(() => setList([])); }
-  useEffect(() => { load(); }, []);
 
   // /my-pets?remove=30 (from the pet page) opens the remove box for pet 30
   useEffect(() => {
@@ -47,17 +49,20 @@ export default function MyPets() {
     finally { setBusy(false); }
   }
 
-  if (!list) return <Loading />;
+  const COLS = 'col-12 col-md-6 col-lg-4';
+  const empty = list && list.length === 0 && !paged.error;
   return (
     <div className="container pf-flow pf-toast-room">
       <PageTitle title="Pets I listed" text="Pets you put up for rehoming.">
-        <NavLink to="/rehome" className="btn btn-primary btn-sm">List another pet</NavLink>
+        {list && list.length > 0 && <NavLink to="/rehome" className="btn btn-primary">List another pet</NavLink>}
       </PageTitle>
-      {list.length === 0 ? <Empty title="You have not listed any pet" linkTo="/rehome" linkText="Rehome a pet" /> :
+      {!list ? <CardSkeleton count={3} cols={COLS} text="Loading your pets" />
+        : paged.error && list.length === 0 ? <LoadError what="your pets" error={paged.error} onRetry={paged.reload} />
+        : empty ? <Empty icon="🏠" title="You have not listed any pet" text="Can't keep your pet? List it and we find it a loving home." linkTo="/rehome" linkText="Rehome a pet" /> : <>
         <div className="row g-3">
           {list.map(p => {
             const asked = p.openRequests ?? p.pendingRequests ?? 0;
-            return <div key={p.id} className="col-12 col-md-6 col-lg-4">
+            return <div key={p.id} className={COLS}>
               <div className="pf-box p-3 h-100 d-flex flex-column">
                 <div className="d-flex gap-3">
                   <div className="flex-shrink-0" style={{ width: 80 }}><PetPhoto image={p.imageUrl} alt={p.name} className="rounded" height={80} /></div>
@@ -89,7 +94,9 @@ export default function MyPets() {
                 </div>
               </div>
             </div>; })}
-        </div>}
+        </div>
+        <Pager list={paged} />
+      </>}
       <ConfirmModal show={!!removing} title={'Remove ' + (removing?.name || '') + '?'}
         text={'The listing is hidden from everyone' + ((removing?.openRequests ?? removing?.pendingRequests) > 0 ? ' and the ' + (removing.openRequests ?? removing.pendingRequests) + ' open request(s) are closed' : '') + '. This cannot be undone.'}
         confirmText={busy ? 'Removing...' : 'Remove listing'} busy={busy} danger onConfirm={remove} onCancel={() => !busy && setRemoving(null)}>

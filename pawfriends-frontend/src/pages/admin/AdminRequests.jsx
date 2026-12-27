@@ -2,41 +2,53 @@ import { useEffect, useState } from 'react'
 import { usePageTitle } from '../../components/PageTitle'
 import { NavLink, useSearchParams } from 'react-router-dom'
 import { api, thumbUrl, niceDate } from '../../api'
-import { useToast } from '../../toast'
 import StatusBadge from '../../components/StatusBadge'
-import Loading from '../../components/Loading'
-import Empty from '../../components/Empty'
+import { ListSkeleton } from '../../components/core/CardSkeleton'
+import { usePaged, useDebounced } from '../../components/core/usePaged'
+import Empty, { LoadError } from '../../components/Empty'
+import Pager from '../../components/Pager'
 import { niceVisit, dayLabel, isFuture } from '../../components/flow/flow'
 
 const TABS = ['PENDING', 'VISIT', 'APPROVED', 'REJECTED', 'CANCELLED', 'ALL'];
 const tabName = s => (s === 'VISIT' ? 'Visit booked' : s[0] + s.slice(1).toLowerCase());
 const time = v => new Date(v || 0).getTime();
 
-// All adoption requests are loaded once; the tabs, the counts and the search work on that list.
+// The server filters by tab, searches, sorts and sends 20 requests at a time; the numbers on the tabs come
+// from /admin/requests/counts. An older server sends every request: then all of that is done here.
 export default function AdminRequests() {
   usePageTitle('Admin · Requests');
-  const toast = useToast();
   const [params, setParams] = useSearchParams();
   const status = TABS.includes(params.get('status')) ? params.get('status') : 'PENDING';
-  const [all, setAll] = useState(null);
   const [text, setText] = useState('');
   const [oldestFirst, setOldestFirst] = useState(true);   // Pending: the person who waited longest is on top
-
-  useEffect(() => { api('/admin/requests').then(l => setAll(l || [])).catch(e => { if (!e.expired) toast.show(e.message, 'danger'); setAll([]); }); }, []);
-
-  if (!all) return <Loading />;
-
+  const [counts, setCounts] = useState(null);
+  const q = useDebounced(text.trim());
   const t = text.trim().toLowerCase();
-  const found = !t ? all : all.filter(r => (r.pet?.name || '').toLowerCase().includes(t) || (r.user?.name || '').toLowerCase().includes(t));
-  const count = s => (s === 'ALL' ? found.length : found.filter(r => r.status === s).length);
-  let list = status === 'ALL' ? [...found] : found.filter(r => r.status === status);
-  if (status === 'VISIT') {
-    // the next visit first; visits whose time has passed (waiting for approve / reject) go to the end
-    list.sort((a, b) => (isFuture(b.visitDate) - isFuture(a.visitDate)) || (time(a.visitDate) - time(b.visitDate)));
-  } else if (status === 'PENDING') {
-    list.sort((a, b) => (oldestFirst ? 1 : -1) * (time(a.requestDate) - time(b.requestDate)));
-  } else {
-    list.sort((a, b) => time(b.decisionDate || b.requestDate) - time(a.decisionDate || a.requestDate));
+  const found = r => !t || (r.pet?.name || '').toLowerCase().includes(t) || (r.user?.name || '').toLowerCase().includes(t);
+
+  const list = usePaged('/admin/requests', {
+    size: 20,
+    query: {
+      status: status === 'ALL' ? '' : status,
+      q,
+      // Visit booked: the next visit first. Pending: waiting longest first (or newest). The rest: newest first (the server's own order).
+      sort: status === 'VISIT' ? 'visit' : status === 'PENDING' && oldestFirst ? 'oldest' : '',
+    },
+    filter: r => found(r) && (status === 'ALL' || r.status === status),
+    sort: status === 'VISIT'
+      // the next visit first; visits whose time has passed (waiting for approve / reject) go to the end
+      ? (a, b) => (isFuture(b.visitDate) - isFuture(a.visitDate)) || (time(a.visitDate) - time(b.visitDate))
+      : status === 'PENDING' ? (a, b) => (oldestFirst ? 1 : -1) * (time(a.requestDate) - time(b.requestDate))
+      : (a, b) => time(b.decisionDate || b.requestDate) - time(a.decisionDate || a.requestDate),
+  });
+  const rows = list.items;
+
+  useEffect(() => { api('/admin/requests/counts').then(c => setCounts(c && typeof c === 'object' && !Array.isArray(c) ? c : null)).catch(() => setCounts(null)); }, []);
+  // the number on a tab: from the whole list when it is here (it follows the search), else from the server's counts
+  function count(s) {
+    if (list.whole && list.all) return list.all.filter(r => found(r) && (s === 'ALL' || r.status === s)).length;
+    if (!counts) return null;
+    return s === 'ALL' ? Object.values(counts).reduce((sum, n) => sum + (Number(n) || 0), 0) : Number(counts[s]) || 0;
   }
 
   return (
@@ -47,9 +59,9 @@ export default function AdminRequests() {
       <ul className="nav nav-pills pf-pills mb-3 flex-nowrap overflow-auto text-nowrap">
         {TABS.map(s =>
           <li key={s} className="nav-item"><button className={'nav-link ' + (status === s ? 'active' : '')} aria-current={status === s ? 'true' : undefined}
-            onClick={() => setParams({ status: s }, { replace: true, preventScrollReset: true })}>{tabName(s)} ({count(s)})</button></li>)}
+            onClick={() => setParams({ status: s }, { replace: true, preventScrollReset: true })}>{tabName(s)}{count(s) === null ? '' : ' (' + count(s) + ')'}</button></li>)}
       </ul>
-      {status === 'PENDING' && list.length > 1 &&
+      {status === 'PENDING' && list.total > 1 &&
         <div className="d-flex align-items-center gap-2 mb-2 small">
           <label htmlFor="ar-sort" className="text-muted mb-0">Show</label>
           <select id="ar-sort" className="form-select form-select-sm w-auto" value={oldestFirst ? 'old' : 'new'} onChange={e => setOldestFirst(e.target.value === 'old')}>
@@ -57,14 +69,17 @@ export default function AdminRequests() {
             <option value="new">Newest first</option>
           </select>
         </div>}
-      {list.length === 0 ? <Empty title={t ? 'No request matches “' + text.trim() + '”' : 'No requests here'} /> :
-        <div className="pf-box p-0 overflow-hidden">
-          {list.map((r, i) => {
+      {list.loading ? <ListSkeleton count={5} text="Loading requests" />
+        : list.error && rows.length === 0 ? <LoadError what="the requests" error={list.error} onRetry={list.reload} />
+        : rows.length === 0 ? <Empty icon="📋" title={t ? 'No request matches “' + text.trim() + '”' : 'No ' + tabName(status).toLowerCase() + ' requests'}
+          onAction={t ? () => setText('') : undefined} actionText="Clear the search" quiet /> : <>
+        <div className={'pf-box p-0 overflow-hidden pf-list' + (list.busy ? ' is-busy' : '')}>
+          {rows.map(r => {
             const day = r.status === 'VISIT' && r.visitDate ? dayLabel(r.visitDate) : '';
             const late = r.status === 'VISIT' && r.visitDate && !isFuture(r.visitDate);
             return (
               <NavLink key={r.id} to={'/admin/requests/' + r.id}
-                className={'d-flex align-items-center gap-3 p-3 text-decoration-none text-body ' + (i < list.length - 1 ? 'border-bottom' : '')}>
+                className="pf-row">
                 <img src={thumbUrl(r.pet.imageUrl)} className="pf-thumb flex-shrink-0" style={{ width: 44, height: 44 }} width="44" height="44" loading="lazy" alt="" />
                 <div className="flex-grow-1" style={{ minWidth: 0 }}>
                   <div className="d-flex justify-content-between align-items-start gap-2">
@@ -82,7 +97,9 @@ export default function AdminRequests() {
                 <span className="text-muted" aria-hidden="true">›</span>
               </NavLink>);
           })}
-        </div>}
+        </div>
+        <Pager list={list} table />
+      </>}
     </div>
   )
 }
