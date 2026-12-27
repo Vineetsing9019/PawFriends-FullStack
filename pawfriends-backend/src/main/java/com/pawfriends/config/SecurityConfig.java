@@ -55,7 +55,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**", "/api/ping", "/uploads/**", "/error", "/actuator/health", "/actuator/health/**").permitAll()
                 // API docs (Swagger UI)
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/pets", "/api/pets/{id}", "/api/pets/adopted", "/api/stats",
+                .requestMatchers(HttpMethod.GET, "/api/pets", "/api/pets/{id}", "/api/pets/adopted", "/api/pets/cities", "/api/stats",
                         "/api/categories", "/api/stories").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
                 // admin only

@@ -5,10 +5,13 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.Favorite;
 import com.pawfriends.models.Pet;
 import com.pawfriends.models.User;
@@ -27,13 +30,15 @@ public class FavoriteService {
     @Autowired
     private PetService petService;
 
-    public List<Favorite> myFavorites(User user) {
-        return favoriteRepository.findByUserOrderByIdDesc(user).stream()
-                .filter(f -> SAVABLE.contains(f.getPet().getStatus())).toList();
+    // newest first: the plain list, or one page when "page" is sent
+    public Object myFavorites(User user, Integer page, Integer size) {
+        Sort newest = Sort.by(Sort.Order.desc("id"));
+        if (page == null) return favoriteRepository.visibleOf(user, Pageable.unpaged(newest)).getContent();
+        return PageDto.of(favoriteRepository.visibleOf(user, PageDto.request(page, size, newest)));
     }
 
     public List<Integer> myFavoritePetIds(User user) {
-        return myFavorites(user).stream().map(f -> f.getPet().getId()).toList();
+        return favoriteRepository.visiblePetIdsOf(user);
     }
 
     // click once = saved, click again = removed.

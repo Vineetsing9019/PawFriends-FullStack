@@ -5,7 +5,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,16 +22,20 @@ import com.pawfriends.models.User;
 
 import jakarta.persistence.LockModeType;
 
-public interface AdoptionRequestRepository extends JpaRepository<AdoptionRequest, Integer> {
+public interface AdoptionRequestRepository extends JpaRepository<AdoptionRequest, Integer>, JpaSpecificationExecutor<AdoptionRequest> {
 
     // a request still waiting for the shelter's answer: PENDING, or VISIT (meet-and-greet booked)
     List<String> OPEN = List.of("PENDING", "VISIT");
 
-    List<AdoptionRequest> findByUserOrderByIdDesc(User user);
+    // Every request list goes through these two (filters in ListFilters.requests). The entity graph reads the pet
+    // (with its type, owner and adopter) and the requester in the SAME query, not one extra query per row.
+    @Override
+    @EntityGraph(attributePaths = { "pet", "pet.category", "pet.postedBy", "pet.adoptedBy", "user" })
+    Page<AdoptionRequest> findAll(Specification<AdoptionRequest> spec, Pageable pageable);
 
-    List<AdoptionRequest> findAllByOrderByIdDesc();
-
-    List<AdoptionRequest> findByStatusOrderByIdDesc(String status);
+    @Override
+    @EntityGraph(attributePaths = { "pet", "pet.category", "pet.postedBy", "pet.adoptedBy", "user" })
+    List<AdoptionRequest> findAll(Specification<AdoptionRequest> spec, Sort sort);
 
     List<AdoptionRequest> findByPetAndStatus(Pet pet, String status);
 
@@ -51,6 +61,10 @@ public interface AdoptionRequestRepository extends JpaRepository<AdoptionRequest
     @Query("select r.pet.id, count(r) from AdoptionRequest r where r.status in ('PENDING', 'VISIT') group by r.pet.id")
     List<Object[]> countPendingPerPet();
 
+    // the same, only for the pets on the page being shown
+    @Query("select r.pet.id, count(r) from AdoptionRequest r where r.status in ('PENDING', 'VISIT') and r.pet.id in :petIds group by r.pet.id")
+    List<Object[]> countPendingFor(@Param("petIds") Collection<Integer> petIds);
+
     // ---- locks (round 2): every change to a request happens with its pet row locked first, then the request row ----
 
     // which pet a request is for, without loading the request (so the locked read below is the first, fresh one)
@@ -67,12 +81,10 @@ public interface AdoptionRequestRepository extends JpaRepository<AdoptionRequest
     @Query("select r.id, r.pet.id from AdoptionRequest r where r.user = :user and r.status in ('PENDING', 'VISIT') order by r.pet.id, r.id")
     List<Object[]> openIdsOf(@Param("user") User user);
 
+    @EntityGraph(attributePaths = { "user" })
     List<AdoptionRequest> findByPetOrderByIdDesc(Pet pet);
 
     Optional<AdoptionRequest> findFirstByPetAndStatusOrderByIdDesc(Pet pet, String status);
-
-    // booked visits, the next one first
-    List<AdoptionRequest> findByStatusOrderByVisitDateAscIdAsc(String status);
 
     long countByStatusAndVisitDateAfter(String status, LocalDateTime after);
 }

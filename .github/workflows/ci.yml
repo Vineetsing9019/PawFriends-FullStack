@@ -76,8 +76,17 @@ jobs:
           echo
           curl -fs http://localhost:8085/api/pets | head -c 200
           echo
+          # one page of the list, and the cities for the filter
+          curl -fs "http://localhost:8085/api/pets?page=0&size=2" | head -c 200
+          echo
+          curl -fs http://localhost:8085/api/pets/cities
+          echo
           curl -fs -o /dev/null -w "site: %{http_code}\n" http://localhost:5175/
           curl -fs -o /dev/null -w "site /pets: %{http_code}\n" http://localhost:5175/pets
+      - name: Flyway made the tables (version 1 is written in flyway_schema_history)
+        run: |
+          docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "select version, description, success from pawfriends_db.flyway_schema_history"' | tee history.txt
+          grep -q "^1" history.txt
       - name: Logs
         if: always()
         run: docker compose logs --tail 80 backend

@@ -2,6 +2,9 @@ package com.pawfriends.repositories;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.pawfriends.models.Pet;
@@ -10,7 +13,12 @@ import com.pawfriends.models.User;
 
 public interface StoryRepository extends JpaRepository<Story, Integer> {
 
+    // the entity graph reads the pet (with its type, owner and adopter) and the writer in the same query
+    @EntityGraph(attributePaths = { "pet", "pet.category", "pet.postedBy", "pet.adoptedBy", "user" })
     List<Story> findAllByOrderByIdDesc();
+
+    @EntityGraph(attributePaths = { "pet", "pet.category", "pet.postedBy", "pet.adoptedBy", "user" })
+    Page<Story> findAllBy(Pageable pageable);
 
     List<Story> findByPet(Pet pet);
 

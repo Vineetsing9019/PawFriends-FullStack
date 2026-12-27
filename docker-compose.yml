@@ -2,7 +2,8 @@
 #   1. cp .env.example .env   and fill in the values
 #   2. docker compose up --build
 #   3. open http://localhost:5175  (API: http://localhost:8085, Swagger UI: http://localhost:8085/swagger-ui/index.html)
-# On the first start the API creates the tables. Sample pets and demo accounts are added only with
+# On the first start Flyway creates the tables in MySQL (pawfriends-backend/src/main/resources/db/migration);
+# later starts only run migration files that are new. Sample pets and demo accounts are added only with
 # SEED_DEMO_DATA=true in .env (a database with a known admin password must never go online).
 
 services:

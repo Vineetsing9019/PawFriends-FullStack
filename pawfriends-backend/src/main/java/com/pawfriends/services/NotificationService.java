@@ -1,11 +1,12 @@
 package com.pawfriends.services;
 
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.Notification;
 import com.pawfriends.models.User;
 import com.pawfriends.repositories.NotificationRepository;
@@ -37,8 +38,10 @@ public class NotificationService {
         }
     }
 
-    public List<Notification> myNotifications(User user) {
-        return notificationRepository.findTop100ByUserOrderByIdDesc(user);
+    // newest first: the plain list (the newest 100), or one page when "page" is sent
+    public Object myNotifications(User user, Integer page, Integer size) {
+        if (page == null) return notificationRepository.findTop100ByUserOrderByIdDesc(user);
+        return PageDto.of(notificationRepository.findByUser(user, PageDto.request(page, size, Sort.by(Sort.Order.desc("id")))));
     }
 
     public long unseenCount(User user) {

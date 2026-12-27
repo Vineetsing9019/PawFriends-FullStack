@@ -1,13 +1,14 @@
 package com.pawfriends.services;
 
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.pawfriends.dto.Forms.StoryForm;
+import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.Pet;
 import com.pawfriends.models.Story;
 import com.pawfriends.models.User;
@@ -23,8 +24,13 @@ public class StoryService {
     @Autowired
     private PetService petService;
 
-    public List<Story> all() {
-        return storyRepository.findAllByOrderByIdDesc();
+    @Autowired
+    private PublicLists publicLists;
+
+    // newest first: the plain list, or one page when "page" is sent
+    public Object all(Integer page, Integer size) {
+        if (page == null) return storyRepository.findAllByOrderByIdDesc();
+        return PageDto.of(storyRepository.findAllBy(PageDto.request(page, size, Sort.by(Sort.Order.desc("id")))));
     }
 
     // only the person who adopted the pet can write its story
@@ -40,10 +46,13 @@ public class StoryService {
         s.setPet(pet);
         s.setUser(user);
         s.setText(form.text());
-        return storyRepository.save(s);
+        s = storyRepository.save(s);
+        publicLists.changed();      // the story count on the home page
+        return s;
     }
 
     public void delete(Integer id) {
         storyRepository.deleteById(id);
+        publicLists.changed();
     }
 }

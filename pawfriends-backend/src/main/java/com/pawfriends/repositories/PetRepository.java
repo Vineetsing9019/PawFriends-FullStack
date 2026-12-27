@@ -1,38 +1,39 @@
 package com.pawfriends.repositories;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.pawfriends.models.Category;
 import com.pawfriends.models.Pet;
-import com.pawfriends.models.User;
 
 import jakarta.persistence.LockModeType;
 
-public interface PetRepository extends JpaRepository<Pet, Integer> {
+public interface PetRepository extends JpaRepository<Pet, Integer>, JpaSpecificationExecutor<Pet> {
 
-    List<Pet> findByStatusOrderByIdDesc(String status);
+    // Every pet list goes through these two (filters in ListFilters.pets). The entity graph reads the pet's type,
+    // owner and adopter in the SAME query (joins), in place of one extra query per pet (the "N+1" problem).
+    @Override
+    @EntityGraph(attributePaths = { "category", "postedBy", "adoptedBy" })
+    Page<Pet> findAll(Specification<Pet> spec, Pageable pageable);
 
-    List<Pet> findByStatusNotInOrderByIdDesc(Collection<String> statuses);
+    @Override
+    @EntityGraph(attributePaths = { "category", "postedBy", "adoptedBy" })
+    List<Pet> findAll(Specification<Pet> spec, Sort sort);
 
-    // same visible pets, one page at a time (used when ?page= is sent); sort comes from the Pageable
-    Page<Pet> findByStatusNotIn(Collection<String> statuses, Pageable pageable);
-
-    // distinct cities of pets the public can see, for the city filter dropdown
-    @Query("select distinct p.city from Pet p where p.status in ('AVAILABLE', 'ADOPTED') and p.city is not null and p.city <> '' order by p.city")
+    // cities of the pets people can see (available or adopted), for the city filter
+    @Query("select distinct p.city from Pet p where p.status in ('AVAILABLE', 'ADOPTED') and p.city is not null")
     List<String> visibleCities();
-
-    List<Pet> findByStatusOrderByAdoptedDateDesc(String status);
-
-    List<Pet> findByPostedByOrderByIdDesc(User user);
 
     long countByStatus(String status);
 
