@@ -1,11 +1,17 @@
 package com.pawfriends.services;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +65,32 @@ public class PetService {
     // pets people can see: AVAILABLE (and ADOPTED, on their own page). REVIEW/REJECTED/WITHDRAWN stay hidden.
     public List<Pet> publicPets() {
         return withRequestCounts(petRepository.findByStatusNotInOrderByIdDesc(HIDDEN));
+    }
+
+    // Visible pets one page at a time (used when the browser sends ?page=). Shape:
+    // { content: [...], page, size, totalElements, totalPages, last }. Without ?page the plain
+    // array endpoint above is used instead, so older callers and the Postman collection keep working.
+    public Map<String, Object> publicPetsPage(int page, int size, String sort) {
+        page = Math.max(page, 0);
+        size = Math.min(Math.max(size, 1), 100);                 // 1..100, so nobody can ask for everything
+        Sort order = "oldest".equalsIgnoreCase(sort)
+                ? Sort.by("id").ascending() : Sort.by("id").descending();   // default: newest first
+        Page<Pet> found = petRepository.findByStatusNotIn(HIDDEN, PageRequest.of(page, size, order));
+        List<Pet> content = withRequestCounts(new ArrayList<>(found.getContent()));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("content", content);
+        out.put("page", found.getNumber());
+        out.put("size", found.getSize());
+        out.put("totalElements", found.getTotalElements());
+        out.put("totalPages", found.getTotalPages());
+        out.put("last", found.isLast());
+        return out;
+    }
+
+    // Cities for the filter dropdown. Kept in memory for 60s (Caffeine), since it changes rarely.
+    @Cacheable("cities")
+    public List<String> cities() {
+        return petRepository.visibleCities();
     }
 
     public List<Pet> adoptedPets() {
@@ -301,6 +333,7 @@ public class PetService {
         }
     }
 
+    @Cacheable("categories")
     public List<Category> categories() {
         return categoryRepository.findAll();
     }

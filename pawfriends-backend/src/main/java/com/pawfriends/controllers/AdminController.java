@@ -108,6 +108,12 @@ public class AdminController {
         return adoptionService.allRequests(status);
     }
 
+    @Operation(summary = "How many adoption requests in each status (dashboard count row)")
+    @GetMapping("/requests/counts")
+    public Map<String, Long> requestCounts() {
+        return adoptionService.requestCounts();
+    }
+
     @Operation(summary = "One adoption request")
     @GetMapping("/requests/{id}")
     public AdoptionRequest request(@PathVariable Integer id) {
