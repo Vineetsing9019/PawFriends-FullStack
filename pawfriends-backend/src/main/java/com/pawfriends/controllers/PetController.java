@@ -58,10 +58,23 @@ public class PetController {
     @Autowired
     private RateLimiter rateLimiter;
 
-    @Operation(summary = "Pets open for adoption")
+    // Without ?page: the full list (unchanged, what the Postman collection and older callers expect).
+    // With ?page=0&size=20[&sort=oldest]: one page as { content, page, size, totalElements, totalPages, last }.
+    @Operation(summary = "Pets open for adoption (send ?page= for one page at a time)")
     @GetMapping("/pets")
-    public List<Pet> pets() {
-        return petService.publicPets();
+    public Object pets(@RequestParam(required = false) Integer page,
+                       @RequestParam(required = false, defaultValue = "20") int size,
+                       @RequestParam(required = false) String sort) {
+        if (page == null) {
+            return petService.publicPets();
+        }
+        return petService.publicPetsPage(page, size, sort);
+    }
+
+    @Operation(summary = "Cities that have pets (for the filter dropdown)")
+    @GetMapping("/pets/cities")
+    public List<String> cities() {
+        return petService.cities();
     }
 
     @Operation(summary = "Adopted pets")

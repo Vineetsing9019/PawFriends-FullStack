@@ -171,6 +171,16 @@ public class AdoptionService {
         return get(id);
     }
 
+    // ADMIN dashboard: how many requests in each status, e.g. {PENDING:3, VISIT:1, APPROVED:5, REJECTED:2}.
+    // One grouped query, so the dashboard count row costs a single trip to the database.
+    public Map<String, Long> requestCounts() {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (Object[] row : requestRepository.countPerStatus()) {
+            counts.put((String) row[0], (Long) row[1]);
+        }
+        return counts;
+    }
+
     // booked visits that are still to come (admin dashboard)
     public long upcomingVisits() {
         return requestRepository.countByStatusAndVisitDateAfter("VISIT", LocalDateTime.now());
