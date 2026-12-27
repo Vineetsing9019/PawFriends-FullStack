@@ -325,6 +325,95 @@
               }
             }
           ]
+        },
+        {
+          "name": "Pets open for adoption (paged)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pets?page=0&size=12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test(\"has the paged shape\", () => {",
+                  "  pm.expect(page).to.be.an(\"object\");",
+                  "  ['content','page','size','totalElements','totalPages','last'].forEach(k => pm.expect(page).to.have.property(k));",
+                  "});",
+                  "pm.test(\"content is an array, size respected\", () => {",
+                  "  pm.expect(page.content).to.be.an(\"array\");",
+                  "  pm.expect(page.size).to.eql(12);",
+                  "  pm.expect(page.content.length).to.be.at.most(12);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cities for the filter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pets/cities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pets",
+                "cities"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "const cities = pm.response.json();",
+                  "pm.test(\"returns a non-empty list of cities\", () => pm.expect(cities).to.be.an(\"array\").that.is.not.empty);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1061,6 +1150,49 @@
                 "exec": [
                   "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"admin-only counts are there\", () => pm.expect(pm.response.json()).to.include.keys([\"review\", \"pendingRequests\", \"visitRequests\", \"approvedRequests\", \"upcomingVisits\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin request counts by status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/requests/counts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "requests",
+                "counts"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "const counts = pm.response.json();",
+                  "pm.test(\"returns all five statuses\", () => {",
+                  "  ['PENDING','VISIT','APPROVED','REJECTED','CANCELLED'].forEach(s => pm.expect(counts).to.have.property(s));",
+                  "});"
                 ]
               }
             }

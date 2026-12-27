@@ -101,6 +101,9 @@ OTP code · Welcome · Request received · Request approved · Request rejected 
 | Validation | Jakarta Bean Validation (`@NotBlank`, `@Email`, `@Size` ...) |
 | Email | Spring Mail with Gmail SMTP |
 | Database | MySQL 8 (H2 in memory for the online demo and the tests) |
+| Migrations | Flyway (versioned schema from `V1__init.sql`; `ddl-auto=validate` on MySQL, off on the H2 demo) |
+| Caching | Caffeine (60 s, cleared on writes) for the hot read lists (categories, cities, public stats) |
+| Monitoring | Spring Boot Actuator (`/actuator/health` with database status) |
 | API docs | springdoc-openapi (OpenAPI 3.1, Swagger UI) |
 | Testing | JUnit 5, Mockito, AssertJ, Spring MockMvc, Postman collection |
 | DevOps | GitHub Actions (CI + GitHub Pages), Docker, Docker Compose |
@@ -146,6 +149,10 @@ flowchart LR
 | User dashboard | Admin dashboard |
 |---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Admin](docs/screenshots/admin.png) |
+
+| One-tap demo login | My adoption requests |
+|---|---|
+| ![Login](docs/screenshots/login.png) | ![My requests](docs/screenshots/my-requests.png) |
 
 Mobile view:
 
@@ -247,7 +254,7 @@ cd pawfriends-backend
 ./mvnw test          # Windows: mvnw test
 ```
 
-89 tests with JUnit 5, Mockito and MockMvc (no MySQL needed: the app tests use an in-memory H2 database with the sample data):
+103 tests with JUnit 5, Mockito and MockMvc (no MySQL needed: the app tests use an in-memory H2 database with the sample data):
 
 | Test class | What it checks |
 |---|---|
@@ -256,11 +263,19 @@ cd pawfriends-backend
 | `JwtTokenUtilTest` | token claims and 24-hour expiry; tokens signed with another key, changed or expired are refused |
 | `SecurityRulesTest` | the whole app: public endpoints, 401 without or with a bad token, 403 for a user on `/api/admin/**`, admin access, login and validation errors |
 
+**Production-ready additions:**
+
+- **Flyway** migrations own the schema (`V1__init.sql`, `ddl-auto=validate` on MySQL; turned off on the H2 demo and tests, which use `create`).
+- **Pagination, filters and sort** on every list: `?page=0&size=12` returns `{ content, page, size, totalElements, totalPages, last }` (size capped at 50); with no `?page` the plain array is still returned, so existing clients keep working.
+- **`/actuator/health`** reports the app and database status; a **request id** is written on every log line and returned in the `X-Request-Id` header.
+- **Security headers** (HSTS, `nosniff`, frame `DENY`, Referrer-Policy) and **Dependabot** (Maven, npm, GitHub Actions).
+- **Speed:** N+1 queries removed (`/api/pets` 12 → 2 SQL statements, `/api/admin/requests` 11 → 1), a **Caffeine** cache on the hot read lists, gzip and `open-in-view=false`.
+
 **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request:
 back end build + tests (Java 17), front end build (Node 22), and a Docker Compose job that builds the images, starts MySQL + API + site and checks that they answer.
 
-**Postman:** [`docs/postman/PawFriends.postman_collection.json`](docs/postman/PawFriends.postman_collection.json) has 52 requests with 81 checks
-(login saves `{{token}}`, register + OTP, my listings, favourites, contact, visit step, admin visit booking, log out everywhere, validation errors, 401/403 rules). Import it in Postman, or run it with the Postman CLI while the API is running:
+**Postman:** [`docs/postman/PawFriends.postman_collection.json`](docs/postman/PawFriends.postman_collection.json) has 55 requests with 86 checks
+(login saves `{{token}}`, register + OTP, my listings, favourites, contact, visit step, admin visit booking, paged pet list + city filter + admin request counts, log out everywhere, validation errors, 401/403 rules). Import it in Postman, or run it with the Postman CLI while the API is running:
 
 ```bash
 postman collection run docs/postman/PawFriends.postman_collection.json --env-var baseUrl=http://localhost:8085
