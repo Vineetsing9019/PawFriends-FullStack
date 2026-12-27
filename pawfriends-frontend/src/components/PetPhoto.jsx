@@ -20,7 +20,7 @@ export default function PetPhoto({ image, alt, className = '', height, sizes, ea
     setTall(img.naturalHeight > img.naturalWidth * 1.1);
   }
 
-  const img = <img src={src} alt={alt} width={600} height={400} loading={eager ? 'eager' : 'lazy'} decoding="async"
+  const img = <img src={src} alt={alt} width={600} height={400} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async"
     onLoad={measure} onError={() => webp ? setWebpFailed(true) : setBroken(true)} />;
 
   return (

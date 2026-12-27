@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
-import Collapse from 'bootstrap/js/dist/collapse'
 import { useAuth } from '../auth'
 import { api, BASE, OPENED_AT } from '../api'
 import { useToast } from '../toast'
@@ -47,21 +46,34 @@ export default function Layout() {
     return () => window.removeEventListener('pf-session-ended', ended);
   }, []);
 
-  // the phone menu closes when the page changes, on a tap outside it and on Escape.
+  // The phone menu and the two small menus ("More" and the person's name) are plain React state:
+  // open = 'menu' (the phone menu), and inside it or on a wide screen drop = 'more' | 'user'.
+  // They close when the page changes, on a tap outside the top bar and on Escape.
   // (Scrolling is done by <ScrollRestoration /> below: top on a new page, the old place on Back.)
-  function closeMenu(now) {
-    const menu = document.getElementById('menu');
-    if (!menu?.classList.contains('show')) return;
-    if (now) {
-      menu.classList.remove('show');
-      const button = document.querySelector('[data-bs-target="#menu"]');
-      button?.classList.add('collapsed');
-      button?.setAttribute('aria-expanded', 'false');
-    } else {
-      Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
-    }
-  }
-  useEffect(() => { closeMenu(true); }, [location.pathname]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [drop, setDrop] = useState(null);
+  const closeMenu = () => { setMenuOpen(false); setDrop(null); };
+  useEffect(() => { closeMenu(); }, [location.pathname, location.search]);
+  useEffect(() => {
+    const onTap = e => { if (!e.target.closest?.('.pf-navbar')) closeMenu(); else if (!e.target.closest?.('.dropdown')) setDrop(null); };
+    const onKey = e => { if (e.key === 'Escape') closeMenu(); };
+    document.addEventListener('pointerdown', onTap);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onTap); document.removeEventListener('keydown', onKey); };
+  }, []);
+  const toggleDrop = name => e => { e.preventDefault(); setDrop(d => (d === name ? null : name)); };
+
+  // a new page fades in (180 ms, see .pf-enter in the CSS). Not on the first page: that one must paint at once.
+  const main = useRef(null);
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) { firstPage.current = false; return; }
+    const el = main.current;
+    if (!el) return;
+    el.classList.remove('pf-enter');
+    void el.offsetWidth;            // start the animation again
+    el.classList.add('pf-enter');
+  }, [location.pathname]);
   useEffect(() => {
     const onTap = e => { if (!e.target.closest?.('.pf-navbar')) closeMenu(); };
     const onKey = e => { if (e.key === 'Escape') closeMenu(); };
@@ -122,12 +134,13 @@ export default function Layout() {
                 <Icon name="bell" />
                 {unseen > 0 && <span className="pf-bell-badge badge rounded-pill bg-warning text-dark">{unseen > 99 ? '99+' : unseen}</span>}
               </NavLink>}
-            <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Open menu">
+            <button className={'navbar-toggler' + (menuOpen ? '' : ' collapsed')} type="button" aria-controls="menu" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => { setMenuOpen(o => !o); setDrop(null); }}>
               <span className="navbar-toggler-icon"></span>
             </button>
           </div>
 
-          <div className="collapse navbar-collapse" id="menu">
+          <div className={'collapse navbar-collapse' + (menuOpen ? ' show' : '')} id="menu"
+            onClick={e => { if (e.target.closest('a:not(.dropdown-toggle), .dropdown-item')) closeMenu(); }}>
             {!user &&
               <div className="d-flex gap-2 pt-2 pb-1 d-lg-none">
                 <NavLink className="btn btn-light flex-fill fw-semibold" to="/login">Log in</NavLink>
@@ -146,8 +159,8 @@ export default function Layout() {
                 <li className="nav-item"><NavLink className="nav-link" to="/admin">Admin</NavLink></li>
               }
               <li className="nav-item dropdown">
-                <a className="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">More</a>
-                <ul className="dropdown-menu">
+                <a className={'nav-link dropdown-toggle' + (drop === 'more' ? ' show' : '')} href="#" role="button" aria-expanded={drop === 'more'} onClick={toggleDrop('more')}>More</a>
+                <ul className={'dropdown-menu' + (drop === 'more' ? ' show' : '')} data-bs-popper="static">
                   <li><NavLink className="dropdown-item" to="/how-it-works">How adoption works</NavLink></li>
                   <li><NavLink className="dropdown-item" to="/care-tips">Pet care tips</NavLink></li>
                   <li><NavLink className="dropdown-item" to="/rehome">Rehome a pet</NavLink></li>
@@ -161,10 +174,10 @@ export default function Layout() {
             <div className="d-flex align-items-center gap-2 pb-2 pb-lg-0">
               {user ?
                 <div className="dropdown">
-                  <button className="btn btn-light btn-sm dropdown-toggle d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false">
+                  <button type="button" className={'btn btn-light btn-sm dropdown-toggle d-flex align-items-center gap-1' + (drop === 'user' ? ' show' : '')} aria-expanded={drop === 'user'} onClick={toggleDrop('user')}>
                     <Icon name="person" /> {user.name} {isAdmin && <span className="badge text-bg-dark ms-1">Admin</span>}
                   </button>
-                  <ul className="dropdown-menu dropdown-menu-lg-end">
+                  <ul className={'dropdown-menu dropdown-menu-lg-end' + (drop === 'user' ? ' show' : '')} data-bs-popper="static">
                     <li><NavLink className="dropdown-item" to="/dashboard">My dashboard</NavLink></li>
                     <li><NavLink className="dropdown-item" to="/profile">My profile</NavLink></li>
                     {!isAdmin && <li><NavLink className="dropdown-item" to="/my-pets">Pets I listed</NavLink></li>}
@@ -186,7 +199,7 @@ export default function Layout() {
           <Icon name="hourglass" /> {seconds < 25 ? 'Getting the latest pets…' : 'Taking longer than usual: the server was asleep and can need 2 to 3 minutes.'} ({seconds}s)
         </div>}
 
-      <main id="main" className="flex-grow-1 pf-main">
+      <main id="main" ref={main} className="flex-grow-1 pf-main">
         <Outlet />
       </main>
       <ScrollRestoration />

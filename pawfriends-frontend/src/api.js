@@ -182,7 +182,7 @@ async function callApi(path, options = {}) {
   }
   if (token) headers['Authorization'] = 'Bearer ' + token;
 
-  const response = await fetchWithWakeUp(API_URL + '/api' + path, { ...options, headers, body });
+  const response = (await earlyAnswer(API_URL + '/api' + path, options)) || await fetchWithWakeUp(API_URL + '/api' + path, { ...options, headers, body });
 
   if (response.status === 401 && token && !path.startsWith('/auth/')) {
     // the token is old or wrong. If another tab already logged in again, just use the new token.
@@ -207,6 +207,16 @@ async function callApi(path, options = {}) {
     throw err;
   }
   return data;
+}
+
+// index.html asks for the first screen's public data (pets, types, numbers) before this file has even
+// downloaded. The first call for the same address uses that answer; a failed or "waking up" one is ignored.
+async function earlyAnswer(url, options) {
+  const early = !options.method && typeof window !== 'undefined' && window.__pfEarly?.[url];
+  if (!early) return null;
+  delete window.__pfEarly[url];
+  const r = await early;
+  return r && r.ok ? r : null;
 }
 
 // The free online server sleeps when nobody uses it and needs about a minute to wake up.
