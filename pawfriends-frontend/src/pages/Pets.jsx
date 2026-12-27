@@ -7,7 +7,7 @@ import PetCard from '../components/PetCard'
 import CardSkeleton from '../components/core/CardSkeleton'
 import { useLive } from '../components/core/useLive'
 import { usePaged } from '../components/core/usePaged'
-import { searchWords, matchesSearch, serverSearch } from '../components/core/petSearch'
+import { searchWords, matchesSearch } from '../components/core/petSearch'
 import Empty, { LoadError } from '../components/Empty'
 import Pager from '../components/Pager'
 import PageTitle from '../components/PageTitle'
@@ -89,10 +89,9 @@ export default function Pets() {
     }
   }
 
-  // what the server is asked: the words in the link (written a moment after typing stops), with everyday
-  // words turned into the real ones ("kutta" -> Dog)
+  // The server is asked with the words as typed (it knows the same everyday words as petSearch.js: "kutta",
+  // "puppy", "dogs"), taken from the link, which is written a moment after typing stops.
   const typeNames = new Map(categories.map(c => [c.name.toLowerCase(), c.name]));
-  const ask = serverSearch(searchWords(urlText), typeNames, { category, gender });
   // what the browser does itself when it holds the whole list: the same search, on every letter typed
   const t = text.trim();
   const words = searchWords(t);
@@ -108,9 +107,8 @@ export default function Pets() {
   const list = usePaged('/pets', {
     size: PAGE,
     live: true,
-    local: ask.local,
     saveFirst: !urlText && !category && !city && !gender && sort === 'new' && onlyAvailable,
-    query: { q: ask.q, category: ask.category, city, gender: ask.gender, petSize: ask.petSize, sort: SORT[sort], status: onlyAvailable ? '' : 'ALL' },
+    query: { q: urlText.trim(), category, city, gender, sort: SORT[sort], status: onlyAvailable ? '' : 'ALL' },
     filter: p => fits(p, words),
     sort: sort === 'name' ? byName : sort === 'old' ? (x, y) => x.id - y.id : undefined,
     // a server that pages but does not filter or sort yet: checked against what the link asks for
