@@ -4,7 +4,8 @@ import StatusBadge from './StatusBadge'
 import Icon from './Icon'
 
 // One pet card in a grid: photo, name, city and age. The whole card opens the pet (2 per row on phones).
-export default function PetCard({ pet, saved, onToggleFavorite }) {
+// eager = one of the first cards on the page: its photo is not lazy, so it shows sooner
+export default function PetCard({ pet, saved, onToggleFavorite, eager = false }) {
   const requested = pet.pendingRequests > 0 && pet.status === 'AVAILABLE';
   const line = [pet.city, pet.age].filter(Boolean).join(' · ');
 
@@ -13,7 +14,7 @@ export default function PetCard({ pet, saved, onToggleFavorite }) {
       <div className="card h-100 pf-card position-relative">
         <NavLink to={'/pets/' + pet.id} className="pf-card-link" aria-label={pet.name + (line ? ', ' + line : '')}>
           <div className="position-relative">
-            <PetPhoto image={pet.imageUrl} alt="" className="pf-photo-card" />
+            <PetPhoto image={pet.imageUrl} alt="" className="pf-photo-card" eager={eager} />
             {requested && <span className="pf-requested-tag">{pet.pendingRequests} request{pet.pendingRequests > 1 ? 's' : ''}</span>}
           </div>
           <div className="card-body">

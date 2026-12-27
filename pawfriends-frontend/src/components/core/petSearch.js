@@ -1,4 +1,6 @@
-// The search box on the pet list. Every word typed must match the pet (AND):
+// The search box on the pet list. The server searches by the same rules (GET /api/pets?q=); this file is the
+// browser's copy, used when the whole list is filtered here (a sleeping or older server) and to check the
+// server's answer. Every word typed must match the pet (AND):
 // "mumbai dog" finds dogs in Mumbai, "dogs" finds dogs, "puppy" finds young dogs.
 
 // "dogs" -> "dog", "puppies" -> "puppy", "bus" stays

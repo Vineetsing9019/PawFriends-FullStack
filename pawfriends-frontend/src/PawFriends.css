@@ -228,3 +228,151 @@ a { color: #0a58ca; }
   .pf-stat h3 { font-size: 20px; }
   .pf-stat span { font-size: 12px; }
 }
+
+/* ================= round 3: one look for every page ================= */
+/* One spacing scale (4 · 8 · 12 · 16 · 24 · 32), one card (radius, hairline, soft shadow, padding) and
+   one main button (yellow, filled). Everything below uses these, so every page looks like the same app. */
+:root {
+  --pf-s1: 4px; --pf-s2: 8px; --pf-s3: 12px; --pf-s4: 16px; --pf-s5: 24px; --pf-s6: 32px;
+  --pf-radius: 14px;
+  --pf-radius-sm: 10px;
+  --pf-line: #e6e9ef;
+  --pf-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 10px rgba(16, 24, 40, .06);
+  --pf-pad: var(--pf-s4);
+  --pf-ink: #1f2937;
+  --pf-muted: #5c636a;
+  --pf-fast: 160ms;
+}
+@media (min-width: 768px) { :root { --pf-pad: 20px; } }
+
+/* the card: every white box on the site */
+.pf-card, .pf-box, .pf-stat, .pf-reason, .pf-filters, .pf-form-box, .pf-adopt-form, .pf-kpi, .pf-story, .pf-fact, .pf-modal {
+  background: #fff; border: 1px solid var(--pf-line); border-radius: var(--pf-radius); box-shadow: var(--pf-shadow);
+}
+.pf-box, .pf-story, .pf-adopt-form, .pf-kpi { padding: var(--pf-pad); }
+.pf-box.p-0 { padding: 0; }
+.pf-kpi-sm { padding: var(--pf-s3) var(--pf-s4); }
+.pf-fact { border-radius: var(--pf-radius-sm); box-shadow: none; padding: var(--pf-s3) var(--pf-s4); }
+.pf-filters { padding: var(--pf-s3); }
+.pf-form-box { padding: var(--pf-s5); }
+.pf-modal { padding: var(--pf-s5); box-shadow: 0 12px 40px rgba(16, 24, 40, .25); }
+.pf-step, .pf-adopter { border-radius: var(--pf-radius-sm); }
+.pf-photo-detail, .pf-map, .pf-card-link:focus-visible { border-radius: var(--pf-radius); }
+.pf-thumb { border-radius: var(--pf-radius-sm); }
+.pf-card .card-body { padding: var(--pf-s3) var(--pf-s4) var(--pf-s4); }
+@media (max-width: 575.98px) {
+  .pf-form-box { padding: 20px var(--pf-s4); }
+  .pf-card .card-body { padding: 10px var(--pf-s3) var(--pf-s3); }
+}
+
+/* the one main button of a screen is yellow and filled (btn-primary and btn-warning look the same);
+   everything else is an outline or a link */
+.btn-primary, .btn-warning {
+  --bs-btn-color: #1f2937; --bs-btn-bg: #ffc107; --bs-btn-border-color: #ffc107;
+  --bs-btn-hover-color: #1f2937; --bs-btn-hover-bg: #ffca2c; --bs-btn-hover-border-color: #ffc720;
+  --bs-btn-active-color: #1f2937; --bs-btn-active-bg: #f0b400; --bs-btn-active-border-color: #f0b400;
+  --bs-btn-disabled-color: #1f2937; --bs-btn-disabled-bg: #ffc107; --bs-btn-disabled-border-color: #ffc107;
+  --bs-btn-focus-shadow-rgb: 10, 88, 202;
+  font-weight: 600;
+}
+.btn { border-radius: var(--pf-radius-sm); transition: transform 120ms ease, background-color var(--pf-fast) ease, border-color var(--pf-fast) ease, color var(--pf-fast) ease, box-shadow var(--pf-fast) ease; }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.form-control, .form-select { border-radius: var(--pf-radius-sm); }
+.pf-hero-search .form-control { border-radius: 50rem 0 0 50rem; }
+.pf-hero-search .btn { border-radius: 0 50rem 50rem 0; }
+
+/* headings: one size per level on every page */
+.pf-title { margin: var(--pf-s5) 0 var(--pf-s4); }
+.pf-title h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 2px; }
+@media (min-width: 768px) { .pf-title { margin: var(--pf-s6) 0 var(--pf-s5); } .pf-title h1 { font-size: 1.75rem; } }
+main h1.h3 { font-size: 1.375rem; font-weight: 700; }
+main h2.h3, main h2.h4, main h2.h5 { font-weight: 700; }
+.pf-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pf-muted); margin: 0 0 var(--pf-s2); }
+
+/* lists of rows (requests, notifications, admin lists): same height, hairline between, the whole row is the tap */
+.pf-row { display: flex; align-items: center; gap: var(--pf-s3); min-height: 64px; padding: var(--pf-s3) var(--pf-s4); color: var(--pf-ink); text-decoration: none; border-bottom: 1px solid var(--pf-line); transition: background-color var(--pf-fast) ease; }
+.pf-row:last-child { border-bottom: 0; }
+a.pf-row:hover { background: #f8fafc; color: var(--pf-ink); }
+a.pf-row:active { background: #eef2f7; }
+.pf-row.is-new { background: #f3f7ff; }
+.pf-row-skeleton .placeholder { display: block; height: 14px; margin-bottom: 8px; background-color: #ced4da; }
+.pf-row-skeleton .placeholder-sm { height: 10px; margin-bottom: 0; }
+.pf-row-skeleton .pf-row-thumb { width: 44px; height: 44px; margin: 0; border-radius: var(--pf-radius-sm); flex-shrink: 0; }
+
+/* chips (My requests) */
+.pf-chips { display: flex; gap: var(--pf-s2); overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.pf-chips::-webkit-scrollbar { display: none; }
+.pf-chip { min-height: 44px; padding: 0 var(--pf-s4); border-radius: 50rem; border: 1px solid #ced4da; background: #fff; color: #495057; white-space: nowrap; font-weight: 600; font-size: 14px; transition: background-color var(--pf-fast) ease, border-color var(--pf-fast) ease; }
+.pf-chip.active { background: var(--pf-soft); border-color: #0a58ca; color: #0a58ca; }
+
+/* empty and error states: icon, one line, one action */
+.pf-empty { text-align: center; padding: var(--pf-s6) var(--pf-s4); max-width: 420px; margin: 0 auto; }
+.pf-empty-icon { width: 72px; height: 72px; margin: 0 auto var(--pf-s3); border-radius: 50%; background: var(--pf-soft); display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; }
+.pf-empty-title { font-size: 1.125rem; font-weight: 700; margin: 0 0 var(--pf-s1); }
+.pf-empty-text { color: var(--pf-muted); margin: 0; }
+.pf-empty .btn { margin-top: var(--pf-s4); min-width: 160px; }
+.pf-home-none { min-height: 120px; }
+
+/* "Load more" and Previous / Next */
+.pf-pager { text-align: center; margin-top: var(--pf-s5); }
+.pf-pager:empty { display: none; }
+/* new rows are on the way: the old ones stay in place, a little lighter (no jump) */
+.pf-list { transition: opacity var(--pf-fast) ease; }
+.pf-list.is-busy { opacity: .55; pointer-events: none; }
+
+/* facts under a card title (Adopted) */
+.pf-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--pf-s3); margin: 0; }
+.pf-facts dt { font-weight: 400; color: var(--pf-muted); }
+.pf-facts dd { margin: 0; }
+
+/* cards lift a little under the mouse; on touch they press in */
+.pf-card { transition: transform var(--pf-fast) ease, box-shadow var(--pf-fast) ease; }
+.pf-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(16, 24, 40, .12); }
+.pf-reason { transition: transform var(--pf-fast) ease, border-color var(--pf-fast) ease; }
+.pf-reason:hover { transform: translateY(-3px); }
+@media (hover: none) {
+  .pf-card:hover, .pf-reason:hover { transform: none; box-shadow: var(--pf-shadow); }
+  .pf-card:active { transform: scale(.98); }
+}
+.pf-card-skeleton, .pf-card-skeleton:hover { transform: none; box-shadow: var(--pf-shadow); }
+.pf-heart { transition: transform 120ms ease, background-color var(--pf-fast) ease; box-shadow: 0 1px 4px rgba(16, 24, 40, .18); }
+.pf-heart:active { transform: scale(.88); }
+
+/* room for what arrives later, so nothing jumps: animal types on Home, numbers */
+.pf-cats { min-height: 156px; }
+.pf-stat h3 { min-height: 1.2em; }
+@media (max-width: 767.98px) { .pf-cats { min-height: 52px; } }
+
+/* every tap target is at least 44px on phones and tablets */
+@media (max-width: 991.98px), (pointer: coarse) {
+  .btn, .btn-sm, .form-control, .form-select, .form-control-sm, .form-select-sm, .pf-pills .nav-link, .dropdown-item { min-height: 44px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; }
+  .btn.w-100, .d-grid > .btn { display: flex; }
+  .btn.d-none { display: none; }
+  .btn-sm { padding-left: 14px; padding-right: 14px; }
+  .btn-link.p-0, main a.small, main .py-2[href], .pf-tap { display: inline-flex; align-items: center; min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .form-check { min-height: 44px; display: flex; align-items: center; gap: var(--pf-s2); padding-left: 0; }
+  .form-check .form-check-input { float: none; margin: 0; width: 22px; height: 22px; flex-shrink: 0; }
+  .form-check .form-check-label { padding: 10px 0; }
+  .pf-footer a { display: flex; align-items: center; min-height: 44px; padding: 0; }
+  .pf-table-cards td.pf-actions .btn { min-height: 44px; }
+  input[type="search"] { font-size: 16px; }   /* iPhone does not zoom the page when the box is tapped */
+}
+
+/* short, quiet motion: a new page fades in, a confirm box and a toast pop in */
+@keyframes pf-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pf-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pf-pop-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes pf-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.pf-main.pf-enter { animation: pf-page-in 180ms ease-out; }
+.pf-modal-back, .pf-lightbox { animation: pf-fade-in 150ms ease-out; }
+.pf-modal { animation: pf-pop-in 180ms ease-out; }
+.pf-toast { animation: pf-toast-in 180ms ease-out; border-radius: var(--pf-radius-sm); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .btn:active:not(:disabled), .pf-card:hover, .pf-card:active, .pf-reason:hover, .pf-heart:active { transform: none; }
+}
+
+/* the phone menu, the small menus and the FAQ open with a short fade (they are plain React state, no Bootstrap JS) */
+.navbar-collapse.show, .dropdown-menu.show, .accordion-collapse.show { animation: pf-fade-in var(--pf-fast) ease-out; }
+@media (max-width: 991.98px), (pointer: coarse) { main a.small { min-width: 44px; justify-content: flex-end; } }

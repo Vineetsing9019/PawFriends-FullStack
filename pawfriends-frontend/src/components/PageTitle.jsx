@@ -11,9 +11,9 @@ export function usePageTitle(title) {
 export default function PageTitle({ title, text, children, tabTitle }) {
   usePageTitle(tabTitle || (typeof title === 'string' ? title : undefined));
   return (
-    <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-4 mb-4">
+    <div className="pf-title d-flex flex-wrap justify-content-between align-items-end gap-2">
       <div>
-        <h1 className="h2 mb-1">{title}</h1>
+        <h1>{title}</h1>
         {text && <p className="text-muted mb-0">{text}</p>}
       </div>
       {children && <div>{children}</div>}

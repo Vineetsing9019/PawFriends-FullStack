@@ -17,3 +17,21 @@ export default function CardSkeleton({ count = 8, cols = 'col-6 col-md-4 col-lg-
     </div>
   )
 }
+
+// Grey rows while a list of rows loads (requests, notifications, stories, admin lists): same height as a real row.
+// thumb = the rows start with a small photo.
+export function ListSkeleton({ count = 5, thumb = true, text = 'Loading' }) {
+  return (
+    <div className="pf-box p-0 overflow-hidden placeholder-glow" role="status" aria-label={text}>
+      {Array.from({ length: count }, (_, i) =>
+        <div key={i} className="pf-row pf-row-skeleton" aria-hidden="true">
+          {thumb && <span className="placeholder pf-row-thumb"></span>}
+          <div className="flex-grow-1">
+            <span className="placeholder col-6 rounded"></span>
+            <span className="placeholder col-9 placeholder-sm rounded"></span>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

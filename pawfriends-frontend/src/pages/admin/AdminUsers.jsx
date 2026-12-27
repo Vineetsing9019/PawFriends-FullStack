@@ -1,21 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api, niceDate } from '../../api'
 import { useToast } from '../../toast'
-import Loading from '../../components/Loading'
+import { ListSkeleton } from '../../components/core/CardSkeleton'
+import { usePaged, useDebounced, hasWords } from '../../components/core/usePaged'
+import Empty, { LoadError } from '../../components/Empty'
+import Pager from '../../components/Pager'
 import ConfirmModal from '../../components/ConfirmModal'
 import { usePageTitle } from '../../components/PageTitle'
 import '../../components/flow/flow.css'
 
 export default function AdminUsers() {
-  const [users, setUsers] = useState(null);
   const [text, setText] = useState('');
   const [ask, setAsk] = useState(null);     // the user in the "Block?" / "Unblock?" box
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const toast = useToast();
   usePageTitle('Admin · Users');
-  function load() { api('/admin/users').then(setUsers).catch(e => { if (!e.expired) toast.show(e.message, 'danger'); setUsers([]); }); }
-  useEffect(load, []);
+  const q = useDebounced(text.trim());
+  const t = text.trim().toLowerCase();
+  const list = usePaged('/admin/users', { size: 20, query: { q }, verify: u => hasWords(u, q), filter: u => u.name.toLowerCase().includes(t) || u.email.toLowerCase().includes(t) });
+  const shown = list.items;
+  const load = list.reload;
 
   async function toggle() {
     if (busy || !ask) return;
@@ -30,15 +35,17 @@ export default function AdminUsers() {
     finally { setBusy(false); }
   }
 
-  if (!users) return <Loading />;
-  const t = text.toLowerCase();
-  const shown = users.filter(u => u.name.toLowerCase().includes(t) || u.email.toLowerCase().includes(t));
   return (
     <div className="pf-flow pf-toast-room">
-      <h1 className="h3 mb-3">Users ({users.length})</h1>
+      <h1 className="h3 mb-3">Users{list.loading ? '' : ' (' + list.total + ')'}</h1>
       <label htmlFor="au-search" className="visually-hidden">Search name or email</label>
       <input id="au-search" type="search" className="form-control mb-3" placeholder="Search name or email" value={text} onChange={e => setText(e.target.value)} />
-      <div className="pf-box p-0">
+      {list.loading ? <ListSkeleton count={6} thumb={false} text="Loading users" />
+        : list.error && shown.length === 0 ? <LoadError what="the users" error={list.error} onRetry={list.reload} />
+        : shown.length === 0 ? <Empty icon="👤" title={t ? 'No user matches “' + text.trim() + '”' : 'No users yet'}
+          onAction={t ? () => setText('') : undefined} actionText="Clear the search" quiet />
+        : <>
+      <div className={'pf-box p-0 pf-list' + (list.busy ? ' is-busy' : '')}>
         <table className="table table-hover table-sm mb-0 pf-table-cards">
           <thead><tr><th>Name</th><th>Email</th><th className="d-none d-md-table-cell">City</th><th className="d-none d-md-table-cell">Joined</th><th>Status</th><th></th></tr></thead>
           <tbody>
@@ -53,8 +60,9 @@ export default function AdminUsers() {
               </tr>)}
           </tbody>
         </table>
-        {shown.length === 0 && <p className="text-muted small p-3 mb-0">No user matches “{text}”.</p>}
       </div>
+      <Pager list={list} table />
+      </>}
       <ConfirmModal show={!!ask} title={(ask?.active ? 'Block ' : 'Unblock ') + (ask?.name || '') + '?'}
         text={ask?.active
           ? ask.name + ' (' + ask.email + ') will not be able to log in. Their open adoption requests are rejected.'

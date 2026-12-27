@@ -6,25 +6,28 @@ import { useToast } from '../toast'
 import PetCard from '../components/PetCard'
 import CardSkeleton from '../components/core/CardSkeleton'
 import { useLive } from '../components/core/useLive'
+import { usePaged } from '../components/core/usePaged'
 import { searchWords, matchesSearch } from '../components/core/petSearch'
-import Empty from '../components/Empty'
-import { usePageTitle } from '../components/PageTitle'
+import Empty, { LoadError } from '../components/Empty'
+import Pager from '../components/Pager'
+import PageTitle from '../components/PageTitle'
 
 const PAGE = 12;   // pets shown at first; "Load more" adds 12 more
+const SORT = { old: 'oldest', name: 'name' };   // the link's ?sort= -> the server's name ("newest" is its default)
 
-// The filters live in the link (?q=&category=&city=&gender=&sort=&all=1), so Back from a pet keeps them
+// The filters live in the link (?q=&category=&city=&gender=&sort=&all=1), so Back from a pet keeps them.
+// The server does the filtering and sends 12 pets at a time (usePaged). When it cannot (an older server, or it
+// is asleep) the whole saved list is filtered here in the browser, as before.
 export default function Pets() {
   const [params, setParams] = useSearchParams();
   const { user, isAdmin } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  // the saved list shows at once and the server's list replaces it when it arrives (useLive)
-  const [allPets, petsError] = useLive('/pets');
   const [categoryList] = useLive('/categories');
   const categories = categoryList || [];
+  const [cityList] = useLive('/pets/cities');
   const [favIds, setFavIds] = useState([]);
   const pending = useRef(new Set());   // hearts that are being saved right now
-  usePageTitle('Adopt a pet');
 
   // The search box keeps its own text, so fast typing never loses a letter and the list filters at once.
   // The link (?q=) is written a moment after the last key (or when the box is left), not on every letter.
@@ -51,13 +54,11 @@ export default function Pets() {
   const gender = params.get('gender') || '';
   const sort = params.get('sort') || 'new';
   const onlyAvailable = params.get('all') !== '1';
-  const count = Math.max(PAGE, Number(params.get('n')) || PAGE);
 
   useEffect(() => {
     if (user && !isAdmin) api('/favorites/ids').then(setFavIds).catch(() => {});
     else setFavIds([]);
   }, [user?.email]);
-  useEffect(() => { if (petsError && !allPets) toast.show(petsError.message, 'danger'); }, [petsError]);
 
   // change one filter (empty = remove it from the link) and start the list from the first 12 again.
   // The page stays where it is (preventScrollReset): the list changes under the filters, it does not jump.
@@ -65,7 +66,7 @@ export default function Pets() {
     setParams(now => {
       const next = new URLSearchParams(now);
       if (value === '' || value === null) next.delete(name); else next.set(name, value);
-      next.delete('n');
+      next.delete('n');   // old links
       return next;
     }, { replace: true, preventScrollReset: true });
   }
@@ -88,21 +89,36 @@ export default function Pets() {
     }
   }
 
-  const loading = !allPets && !petsError;
-  const pets = allPets || [];
-  const cities = [...new Set(pets.map(p => p.city).filter(Boolean))].sort();
+  // The server is asked with the words as typed (it knows the same everyday words as petSearch.js: "kutta",
+  // "puppy", "dogs"), taken from the link, which is written a moment after typing stops.
+  const typeNames = new Map(categories.map(c => [c.name.toLowerCase(), c.name]));
+  // what the browser does itself when it holds the whole list: the same search, on every letter typed
   const t = text.trim();
   const words = searchWords(t);
-  const types = new Set(pets.map(p => (p.category?.name || '').toLowerCase()).filter(Boolean));
-  let shown = pets.filter(p =>
-    matchesSearch(p, words, types) &&
+  const types = new Set(typeNames.keys());
+  const fits = (p, w) =>
+    matchesSearch(p, w, types) &&
     (category === '' || p.category?.name === category) &&
     (city === '' || p.city === city) &&
     (gender === '' || p.gender === gender) &&
-    (!onlyAvailable || p.status === 'AVAILABLE')
-  );
-  if (sort === 'name') shown = [...shown].sort((a, b) => a.name.localeCompare(b.name));
-  if (sort === 'old') shown = [...shown].sort((a, b) => a.id - b.id);
+    (!onlyAvailable || p.status === 'AVAILABLE');
+  const urlWords = searchWords(urlText);
+  const byName = (x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' });
+  const list = usePaged('/pets', {
+    size: PAGE,
+    live: true,
+    saveFirst: !urlText && !category && !city && !gender && sort === 'new' && onlyAvailable,
+    query: { q: urlText.trim(), category, city, gender, sort: SORT[sort], status: onlyAvailable ? '' : 'ALL' },
+    filter: p => fits(p, words),
+    sort: sort === 'name' ? byName : sort === 'old' ? (x, y) => x.id - y.id : undefined,
+    // a server that pages but does not filter or sort yet: checked against what the link asks for
+    verify: p => fits(p, urlWords),
+    verifySort: sort === 'name' ? byName : sort === 'old' ? (x, y) => x.id - y.id : undefined,
+  });
+  const shown = list.items;
+  const loading = list.loading;
+  // the cities come from the server; an older server has no such call, so they are read from the whole list
+  const cities = [...new Set([...(cityList || (list.all || []).map(p => p.city)), city].filter(Boolean))].sort();
 
   const filtered = t || category || city || gender || sort !== 'new' || !onlyAvailable;
   function clear() {
@@ -112,20 +128,12 @@ export default function Pets() {
     setText('');
     setParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
   }
-  function more() {
-    setParams(now => {
-      const next = new URLSearchParams(now);
-      next.set('n', count + PAGE);
-      return next;
-    }, { replace: true, preventScrollReset: true });
-  }
-
   // what the visitor asked for, in words: "puppy" in Pune
   const asked = [t && '“' + t + '”', category, gender, city && 'in ' + city].filter(Boolean).join(' ');
 
   return (
-    <div className="container mt-4">
-      <h1 className="h2 text-center mb-4">Pets looking for a home</h1>
+    <div className="container">
+      <PageTitle tabTitle="Adopt a pet" title="Pets looking for a home" />
 
       <div className="pf-filters row g-2 mb-3" role="search">
         <div className="col-12 col-md-4">
@@ -166,31 +174,23 @@ export default function Pets() {
           <label className="form-check-label small" htmlFor="av">Show only pets available now</label>
         </div>
         <div className="small text-muted" aria-live="polite">
-          {loading ? 'Loading pets…' : <>{shown.length} pet{shown.length === 1 ? '' : 's'} found</>}
+          {loading ? 'Loading pets…' : list.error && !shown.length ? '' : <>{list.total} pet{list.total === 1 ? '' : 's'} found</>}
           {filtered && <> · <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={clear}>Clear filters</button></>}
         </div>
       </div>
 
       {loading ? <CardSkeleton count={PAGE} />
-        : !allPets
-        ? <div className="text-center py-5">
-          <Empty icon="📡" title="Could not load the pets" text={petsError.message} />
-          <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Try again</button>
-        </div>
+        : list.error && shown.length === 0
+        ? <LoadError what="the pets" error={list.error} onRetry={list.reload} />
         : shown.length === 0
-        ? <div className="text-center py-5">
-          <Empty title={asked ? 'No pets match ' + asked : 'No pets match'}
-            text={filtered ? 'Clear the filters to see every pet, or try one simple word like "dog" or your city.' : 'No pets are listed right now. Please come back soon.'} />
-          {filtered && <button type="button" className="btn btn-primary" onClick={clear}>Clear filters</button>}
-        </div>
+        ? <Empty title={asked ? 'No pets match ' + asked : 'No pets match'}
+          text={filtered ? 'Clear the filters to see every pet, or try one simple word like "dog" or your city.' : 'No pets are listed right now. Please come back soon.'}
+          onAction={filtered ? clear : undefined} actionText="Clear filters" />
         : <>
-          <div className="row g-3">
-            {shown.slice(0, count).map(p => <PetCard key={p.id} pet={p} saved={favIds.includes(p.id)} onToggleFavorite={isAdmin ? null : toggleFavorite} />)}
+          <div className={'row g-3 pf-list' + (list.busy ? ' is-busy' : '')} aria-busy={list.busy || undefined}>
+            {shown.map((p, i) => <PetCard key={p.id} pet={p} eager={i < 2} saved={favIds.includes(p.id)} onToggleFavorite={isAdmin ? null : toggleFavorite} />)}
           </div>
-          {shown.length > count &&
-            <div className="text-center mt-4">
-              <button type="button" className="btn btn-outline-primary px-4" onClick={more}>Load more ({shown.length - count} more)</button>
-            </div>}
+          <Pager list={list} />
         </>}
     </div>
   )

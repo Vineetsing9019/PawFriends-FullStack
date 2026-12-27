@@ -4,9 +4,8 @@ import '@fontsource/nunito/latin-400.css'
 import '@fontsource/nunito/latin-600.css'
 import '@fontsource/nunito/latin-700.css'
 import 'bootstrap/dist/css/bootstrap.min.css'
-// only the Bootstrap parts the site uses: the phone menu / FAQ (collapse) and the menus (dropdown)
-import 'bootstrap/js/dist/collapse'
-import 'bootstrap/js/dist/dropdown'
+// Bootstrap is used for its CSS only: the phone menu, the two small menus and the FAQ open and close with
+// a few lines of React (Layout.jsx, Info.jsx), so Bootstrap's JavaScript and Popper are not downloaded.
 import './PawFriends.css'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AuthProvider } from './auth'

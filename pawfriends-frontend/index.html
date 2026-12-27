@@ -39,6 +39,18 @@
         document.head.appendChild(l);
       }
     </script>
+    <!-- the pet list: ask the API for the first 12 pets now, while the app's JavaScript is still downloading
+         (src/api.js picks the answers up; only in the published build). Not on the home page: there the hero
+         photo is the big thing, and early API calls would only share its bandwidth. -->
+    <script>
+      (function () {
+        if (!%API_EARLY%) return;
+        var base = '%BASE_URL%', path = location.pathname, api = '%API_ORIGIN%/api', want = [];
+        if ((path === base + 'pets' || path === base + 'pets/') && !location.search) want = ['/pets?page=0&size=12', '/categories', '/pets/cities'];
+        window.__pfEarly = {};
+        want.forEach(function (p) { window.__pfEarly[api + p] = fetch(api + p).catch(function () { return null; }); });
+      })();
+    </script>
   </head>
   <body>
     <noscript>Paw Friends needs JavaScript to show the pets. Please turn it on.</noscript>

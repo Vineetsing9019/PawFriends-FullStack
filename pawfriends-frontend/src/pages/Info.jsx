@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import PageTitle, { usePageTitle } from '../components/PageTitle'
 
@@ -88,14 +89,15 @@ export function Faq() {
     ['What if I forget my password?', 'Click "Forgot password" on the login page. We email you a reset code.'],
     ['Can I visit the pet before adopting?', 'Yes. After approval we call you to arrange a visit and the pick-up.'],
   ];
+  const [open, setOpen] = useState(0);   // the question that is open (one at a time; tap it again to close)
   return (
     <div className="container">
       <PageTitle title="Frequently asked questions" />
       <div className="accordion" id="faq">
         {faqs.map(([q, a], i) =>
           <div key={i} className="accordion-item">
-            <h2 className="accordion-header"><button className={'accordion-button ' + (i ? 'collapsed' : '')} data-bs-toggle="collapse" data-bs-target={'#f' + i}>{q}</button></h2>
-            <div id={'f' + i} className={'accordion-collapse collapse ' + (i ? '' : 'show')} data-bs-parent="#faq"><div className="accordion-body">{a}</div></div>
+            <h2 className="accordion-header"><button type="button" className={'accordion-button ' + (open === i ? '' : 'collapsed')} aria-expanded={open === i} aria-controls={'f' + i} onClick={() => setOpen(open === i ? -1 : i)}>{q}</button></h2>
+            <div id={'f' + i} className={'accordion-collapse collapse ' + (open === i ? 'show' : '')}><div className="accordion-body">{a}</div></div>
           </div>)}
       </div>
     </div>
