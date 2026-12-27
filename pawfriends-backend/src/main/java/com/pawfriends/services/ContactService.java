@@ -1,11 +1,12 @@
 package com.pawfriends.services;
 
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.pawfriends.dto.Forms.ContactForm;
+import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.ContactMessage;
 import com.pawfriends.repositories.ContactMessageRepository;
 
@@ -29,8 +30,10 @@ public class ContactService {
         return m;
     }
 
-    public List<ContactMessage> all() {
-        return contactMessageRepository.findAllByOrderByIdDesc();
+    // newest first: the plain list, or one page when "page" is sent
+    public Object all(Integer page, Integer size) {
+        if (page == null) return contactMessageRepository.findAllByOrderByIdDesc();
+        return PageDto.of(contactMessageRepository.findAll(PageDto.request(page, size, Sort.by(Sort.Order.desc("id")))));
     }
 
     public void markSeen(Integer id) {

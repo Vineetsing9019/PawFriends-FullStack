@@ -13,16 +13,20 @@ import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.pawfriends.dto.Forms.AdoptionForm;
+import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.AdoptionRequest;
 import com.pawfriends.models.Pet;
 import com.pawfriends.models.User;
 import com.pawfriends.repositories.AdoptionRequestRepository;
+import com.pawfriends.repositories.ListFilters;
 import com.pawfriends.repositories.PetRepository;
 import com.pawfriends.repositories.UserRepository;
 
@@ -54,6 +58,9 @@ public class AdoptionService {
 
     @Autowired
     private NotificationService notificationService;
+
+    @Autowired
+    private PublicLists publicLists;
 
     @Transactional
     public AdoptionRequest sendRequest(AdoptionForm form, User caller) {
@@ -118,8 +125,9 @@ public class AdoptionService {
         return r;
     }
 
-    public List<AdoptionRequest> myRequests(User user) {
-        return requestRepository.findByUserOrderByIdDesc(user);
+    // My requests, newest first: the plain list, or one page when "page" is sent (status = optional filter)
+    public Object myRequests(User user, Integer page, Integer size, String status) {
+        return list(ListFilters.requests(user, status, null, false), Sort.by(Sort.Order.desc("id")), page, size);
     }
 
     public AdoptionRequest myRequest(Integer id, User user) {
@@ -157,13 +165,19 @@ public class AdoptionService {
         return requestRepository.save(r);
     }
 
-    // ADMIN list. Booked visits come in visit order (the next visit first), the rest newest first.
-    public List<AdoptionRequest> allRequests(String status) {
-        if (status == null || status.isBlank()) {
-            return requestRepository.findAllByOrderByIdDesc();
-        }
-        return "VISIT".equals(status) ? requestRepository.findByStatusOrderByVisitDateAscIdAsc(status)
-                : requestRepository.findByStatusOrderByIdDesc(status);
+    // ADMIN list: the plain list, or one page when "page" is sent.
+    // sort = newest | oldest | visit. Not sent: booked visits (status=VISIT) come in visit order, the next
+    // visit first; everything else newest first. q = words in the pet's name or the requester's name.
+    public Object allRequests(Integer page, Integer size, String sort, String status, String q) {
+        boolean visit = "visit".equalsIgnoreCase(sort) || (sort == null || sort.isBlank()) && "VISIT".equalsIgnoreCase(status);
+        Sort order = visit ? Sort.unsorted()            // the visit order is set inside ListFilters.requests
+                : "oldest".equalsIgnoreCase(sort) ? Sort.by(Sort.Order.asc("id")) : Sort.by(Sort.Order.desc("id"));
+        return list(ListFilters.requests(null, status, q, visit), order, page, size);
+    }
+
+    private Object list(Specification<AdoptionRequest> filter, Sort sort, Integer page, Integer size) {
+        if (page == null) return requestRepository.findAll(filter, sort);
+        return PageDto.of(requestRepository.findAll(filter, PageDto.request(page, size, sort)));
     }
 
     // ADMIN: one request (GET /api/admin/requests/{id})
@@ -171,10 +185,11 @@ public class AdoptionService {
         return get(id);
     }
 
-    // ADMIN dashboard: how many requests in each status, e.g. {PENDING:3, VISIT:1, APPROVED:5, REJECTED:2}.
-    // One grouped query, so the dashboard count row costs a single trip to the database.
+    // ADMIN: how many requests in each status, for the tab badges. Every status is there, 0 when it has none:
+    // {"PENDING":3,"VISIT":1,"APPROVED":5,"REJECTED":2,"CANCELLED":0}. One grouped query.
     public Map<String, Long> requestCounts() {
         Map<String, Long> counts = new LinkedHashMap<>();
+        for (String status : List.of("PENDING", "VISIT", "APPROVED", "REJECTED", "CANCELLED")) counts.put(status, 0L);
         for (Object[] row : requestRepository.countPerStatus()) {
             counts.put((String) row[0], (Long) row[1]);
         }
@@ -301,6 +316,7 @@ public class AdoptionService {
         pet.setAdoptedByCity(adopter.getCity());
         pet.setAdoptedDate(LocalDate.now());
         petRepository.save(pet);
+        publicLists.changed();      // the home page numbers changed
 
         // everyone else who asked for this pet gets a polite no
         for (AdoptionRequest other : requestRepository.findByPetAndStatusIn(pet, OPEN)) {

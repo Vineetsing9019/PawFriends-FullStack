@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,16 +24,18 @@ import com.pawfriends.dto.Forms.CategoryForm;
 import com.pawfriends.dto.Forms.DecisionForm;
 import com.pawfriends.dto.Forms.PetForm;
 import com.pawfriends.dto.Forms.VisitForm;
+import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.AdoptionRequest;
 import com.pawfriends.models.Category;
-import com.pawfriends.models.ContactMessage;
 import com.pawfriends.models.Pet;
 import com.pawfriends.models.User;
 import com.pawfriends.repositories.CategoryRepository;
+import com.pawfriends.repositories.ListFilters;
 import com.pawfriends.repositories.UserRepository;
 import com.pawfriends.services.AdoptionService;
 import com.pawfriends.services.ContactService;
 import com.pawfriends.services.PetService;
+import com.pawfriends.services.PublicLists;
 import com.pawfriends.services.StoryService;
 
 import jakarta.validation.Valid;
@@ -61,12 +64,17 @@ public class AdminController {
     @Autowired
     private CategoryRepository categoryRepository;
 
+    @Autowired
+    private PublicLists publicLists;
+
     // ---- pets ----
 
-    @Operation(summary = "List all pets")
+    @Operation(summary = "List all pets. Optional: page, size, sort (newest, oldest, name), q (search words), status")
     @GetMapping("/pets")
-    public List<Pet> pets() {
-        return petService.allPetsForAdmin();
+    public Object pets(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort, @RequestParam(required = false) String q,
+            @RequestParam(required = false) String status) {
+        return petService.allPetsForAdmin(page, size, sort, q, status);
     }
 
     @Operation(summary = "Add a pet")
@@ -102,13 +110,16 @@ public class AdminController {
 
     // ---- adoption requests ----
 
-    @Operation(summary = "List adoption requests (optional status filter; VISIT comes in visit order)")
+    @Operation(summary = "List adoption requests. Optional: status, page, size, sort (newest, oldest, visit), q (pet or requester name). "
+            + "Without sort, status=VISIT comes in visit order")
     @GetMapping("/requests")
-    public List<AdoptionRequest> requests(@RequestParam(required = false) String status) {
-        return adoptionService.allRequests(status);
+    public Object requests(@RequestParam(required = false) String status, @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String q) {
+        return adoptionService.allRequests(page, size, sort, status, q);
     }
 
-    @Operation(summary = "How many adoption requests in each status (dashboard count row)")
+    @Operation(summary = "How many adoption requests in each status, 0 included (tab badges)")
     @GetMapping("/requests/counts")
     public Map<String, Long> requestCounts() {
         return adoptionService.requestCounts();
@@ -140,10 +151,13 @@ public class AdminController {
 
     // ---- users ----
 
-    @Operation(summary = "List users")
+    @Operation(summary = "List users. Optional: page, size, q (name, email, city or phone)")
     @GetMapping("/users")
-    public List<User> users() {
-        return userRepository.findAll();
+    public Object users(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String q) {
+        Sort byId = Sort.by(Sort.Order.asc("id"));
+        if (page == null) return userRepository.findAll(ListFilters.users(q), byId);
+        return PageDto.of(userRepository.findAll(ListFilters.users(q), PageDto.request(page, size, byId)));
     }
 
     @Operation(summary = "Block or unblock a user (blocking also rejects their open requests)")
@@ -164,7 +178,9 @@ public class AdminController {
         c.setName(form.name().trim());
         c.setIcon(form.icon());
         c.setDescription(form.description());
-        return categoryRepository.save(c);
+        c = categoryRepository.save(c);
+        publicLists.changed();
+        return c;
     }
 
     @Operation(summary = "Edit a category")
@@ -180,15 +196,17 @@ public class AdminController {
         c.setName(form.name().trim());
         c.setIcon(form.icon());
         c.setDescription(form.description());
-        return categoryRepository.save(c);
+        c = categoryRepository.save(c);
+        publicLists.changed();
+        return c;
     }
 
     // ---- contact messages ----
 
-    @Operation(summary = "List contact messages")
+    @Operation(summary = "List contact messages (optional page, size)")
     @GetMapping("/messages")
-    public List<ContactMessage> messages() {
-        return contactService.all();
+    public Object messages(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        return contactService.all(page, size);
     }
 
     @Operation(summary = "Mark a message as seen")

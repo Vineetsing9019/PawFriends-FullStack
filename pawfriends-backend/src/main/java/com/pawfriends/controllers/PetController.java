@@ -58,17 +58,17 @@ public class PetController {
     @Autowired
     private RateLimiter rateLimiter;
 
-    // Without ?page: the full list (unchanged, what the Postman collection and older callers expect).
-    // With ?page=0&size=20[&sort=oldest]: one page as { content, page, size, totalElements, totalPages, last }.
-    @Operation(summary = "Pets open for adoption (send ?page= for one page at a time)")
+    // Without ?page: the plain array of every visible pet (what the Postman collection and older callers expect).
+    // With ?page=0: one page {content, page, size, totalElements, totalPages, last}; size 12 unless sent, 50 at most.
+    @Operation(summary = "Pets open for adoption. Optional: page (0 = first), size (12, max 50), sort (newest, oldest, name), "
+            + "q (search words), category, city, gender, petSize, status (AVAILABLE, ADOPTED, ALL)")
     @GetMapping("/pets")
-    public Object pets(@RequestParam(required = false) Integer page,
-                       @RequestParam(required = false, defaultValue = "20") int size,
-                       @RequestParam(required = false) String sort) {
-        if (page == null) {
-            return petService.publicPets();
-        }
-        return petService.publicPetsPage(page, size, sort);
+    public Object pets(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort, @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category, @RequestParam(required = false) String city,
+            @RequestParam(required = false) String gender, @RequestParam(required = false) String petSize,
+            @RequestParam(required = false) String status) {
+        return petService.publicPets(page, size, sort, q, category, city, gender, petSize, status);
     }
 
     @Operation(summary = "Cities that have pets (for the filter dropdown)")
@@ -77,17 +77,17 @@ public class PetController {
         return petService.cities();
     }
 
-    @Operation(summary = "Adopted pets")
+    @Operation(summary = "Adopted pets, the newest adoption first (optional page, size)")
     @GetMapping("/pets/adopted")
-    public List<Pet> adopted() {
-        return petService.adoptedPets();
+    public Object adopted(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        return petService.adoptedPets(page, size);
     }
 
     // pets the logged-in user listed for rehoming
-    @Operation(summary = "Pets I listed for rehoming")
+    @Operation(summary = "Pets I listed for rehoming (optional page, size)")
     @GetMapping("/pets/mine")
-    public List<Pet> mine(Principal principal) {
-        return petService.petsListedBy(authService.findUser(principal.getName()));
+    public Object mine(Principal principal, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        return petService.petsListedBy(authService.findUser(principal.getName()), page, size);
     }
 
     // a listing waiting for review, rejected or withdrawn answers 404, except to its owner and the admin
