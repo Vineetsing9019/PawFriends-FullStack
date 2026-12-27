@@ -30,6 +30,7 @@ export default function MyRequests() {
     local: chip.key === 'ACTIVE' || chip.key === 'CLOSED',
     query: { status: chip.status },
     filter: r => chip.has(r.status),
+    verify: r => chip.has(r.status),
     sort: newestFirst,
   });
   const shown = list.items;

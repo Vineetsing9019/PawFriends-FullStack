@@ -6,7 +6,7 @@ import { useToast } from '../../toast'
 import StatusBadge from '../../components/StatusBadge'
 import ConfirmModal from '../../components/ConfirmModal'
 import { ListSkeleton } from '../../components/core/CardSkeleton'
-import { usePaged, useDebounced } from '../../components/core/usePaged'
+import { usePaged, useDebounced, hasWords } from '../../components/core/usePaged'
 import Empty, { LoadError } from '../../components/Empty'
 import Pager from '../../components/Pager'
 import '../../components/flow/flow.css'
@@ -26,6 +26,7 @@ export default function AdminPets() {
   const list = usePaged('/admin/pets', {
     size: 20,
     query: { q, status },
+    verify: p => (!status || p.status === status) && hasWords(p, q),
     filter: p => (p.name.toLowerCase().includes(t) || (p.breed || '').toLowerCase().includes(t)) && (!status || p.status === status),
   });
   const shown = list.items;

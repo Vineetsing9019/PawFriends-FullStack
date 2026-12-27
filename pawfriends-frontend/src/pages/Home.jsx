@@ -14,7 +14,7 @@ const plural = name => (/(cattle|sheep|fish|deer)$/i.test(name) || /s$/i.test(na
 export default function Home() {
   // Only the first 4 pets and 3 stories are asked for (/pets?page=0&size=4). They show at once on a second
   // visit and the server's answer replaces them when it arrives; a sleeping server gets the saved list instead.
-  const pets = usePaged('/pets', { size: 4, live: true, saveFirst: true, filter: p => p.status === 'AVAILABLE' });
+  const pets = usePaged('/pets', { size: 4, live: true, saveFirst: true, filter: p => p.status === 'AVAILABLE', verify: p => p.status === 'AVAILABLE' });
   const storyList = usePaged('/stories', { size: 3, live: true, saveFirst: true });
   const [statsNow] = useLive('/stats');
   const [categoryList] = useLive('/categories');

@@ -15,7 +15,7 @@ const NOTE_MAX = 300;
 // Pets listed by users, waiting for approval
 export default function AdminListings() {
   usePageTitle('Admin · Listings');
-  const list = usePaged('/admin/pets', { size: 20, query: { status: 'REVIEW' }, filter: p => p.status === 'REVIEW' });
+  const list = usePaged('/admin/pets', { size: 20, query: { status: 'REVIEW' }, filter: p => p.status === 'REVIEW', verify: p => p.status === 'REVIEW' });
   const pets = list.items;
   const load = list.reload;
   const [rejecting, setRejecting] = useState(null);   // the pet in the "Reject?" box

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, niceDate } from '../../api'
 import { useToast } from '../../toast'
 import { ListSkeleton } from '../../components/core/CardSkeleton'
-import { usePaged, useDebounced } from '../../components/core/usePaged'
+import { usePaged, useDebounced, hasWords } from '../../components/core/usePaged'
 import Empty, { LoadError } from '../../components/Empty'
 import Pager from '../../components/Pager'
 import ConfirmModal from '../../components/ConfirmModal'
@@ -18,7 +18,7 @@ export default function AdminUsers() {
   usePageTitle('Admin · Users');
   const q = useDebounced(text.trim());
   const t = text.trim().toLowerCase();
-  const list = usePaged('/admin/users', { size: 20, query: { q }, filter: u => u.name.toLowerCase().includes(t) || u.email.toLowerCase().includes(t) });
+  const list = usePaged('/admin/users', { size: 20, query: { q }, verify: u => hasWords(u, q), filter: u => u.name.toLowerCase().includes(t) || u.email.toLowerCase().includes(t) });
   const shown = list.items;
   const load = list.reload;
 

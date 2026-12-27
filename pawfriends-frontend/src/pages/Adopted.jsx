@@ -23,6 +23,7 @@ export default function Adopted() {
     saveFirst: !type,
     query: type ? { status: 'ADOPTED', category: type } : {},
     filter: type ? p => p.status === 'ADOPTED' && p.category?.name === type : undefined,
+    verify: type ? p => p.status === 'ADOPTED' && p.category?.name === type : p => p.status === 'ADOPTED',
     sort: (a, b) => day(b) - day(a),
   });
   const pets = list.items;

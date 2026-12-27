@@ -10,7 +10,7 @@ import { usePaged } from '../components/core/usePaged'
 import { searchWords, matchesSearch, serverSearch } from '../components/core/petSearch'
 import Empty, { LoadError } from '../components/Empty'
 import Pager from '../components/Pager'
-import { usePageTitle } from '../components/PageTitle'
+import PageTitle from '../components/PageTitle'
 
 const PAGE = 12;   // pets shown at first; "Load more" adds 12 more
 const SORT = { old: 'oldest', name: 'name' };   // the link's ?sort= -> the server's name ("newest" is its default)
@@ -28,7 +28,6 @@ export default function Pets() {
   const [cityList] = useLive('/pets/cities');
   const [favIds, setFavIds] = useState([]);
   const pending = useRef(new Set());   // hearts that are being saved right now
-  usePageTitle('Adopt a pet');
 
   // The search box keeps its own text, so fast typing never loses a letter and the list filters at once.
   // The link (?q=) is written a moment after the last key (or when the box is left), not on every letter.
@@ -98,19 +97,25 @@ export default function Pets() {
   const t = text.trim();
   const words = searchWords(t);
   const types = new Set(typeNames.keys());
+  const fits = (p, w) =>
+    matchesSearch(p, w, types) &&
+    (category === '' || p.category?.name === category) &&
+    (city === '' || p.city === city) &&
+    (gender === '' || p.gender === gender) &&
+    (!onlyAvailable || p.status === 'AVAILABLE');
+  const urlWords = searchWords(urlText);
+  const byName = (x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' });
   const list = usePaged('/pets', {
     size: PAGE,
     live: true,
     local: ask.local,
     saveFirst: !urlText && !category && !city && !gender && sort === 'new' && onlyAvailable,
     query: { q: ask.q, category: ask.category, city, gender: ask.gender, petSize: ask.petSize, sort: SORT[sort], status: onlyAvailable ? '' : 'ALL' },
-    filter: p =>
-      matchesSearch(p, words, types) &&
-      (category === '' || p.category?.name === category) &&
-      (city === '' || p.city === city) &&
-      (gender === '' || p.gender === gender) &&
-      (!onlyAvailable || p.status === 'AVAILABLE'),
-    sort: sort === 'name' ? (x, y) => x.name.localeCompare(y.name) : sort === 'old' ? (x, y) => x.id - y.id : undefined,
+    filter: p => fits(p, words),
+    sort: sort === 'name' ? byName : sort === 'old' ? (x, y) => x.id - y.id : undefined,
+    // a server that pages but does not filter or sort yet: checked against what the link asks for
+    verify: p => fits(p, urlWords),
+    verifySort: sort === 'name' ? byName : sort === 'old' ? (x, y) => x.id - y.id : undefined,
   });
   const shown = list.items;
   const loading = list.loading;
@@ -129,8 +134,8 @@ export default function Pets() {
   const asked = [t && '“' + t + '”', category, gender, city && 'in ' + city].filter(Boolean).join(' ');
 
   return (
-    <div className="container mt-4">
-      <h1 className="h2 text-center mb-4">Pets looking for a home</h1>
+    <div className="container">
+      <PageTitle tabTitle="Adopt a pet" title="Pets looking for a home" />
 
       <div className="pf-filters row g-2 mb-3" role="search">
         <div className="col-12 col-md-4">

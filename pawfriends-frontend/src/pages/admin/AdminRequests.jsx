@@ -4,7 +4,7 @@ import { NavLink, useSearchParams } from 'react-router-dom'
 import { api, thumbUrl, niceDate } from '../../api'
 import StatusBadge from '../../components/StatusBadge'
 import { ListSkeleton } from '../../components/core/CardSkeleton'
-import { usePaged, useDebounced } from '../../components/core/usePaged'
+import { usePaged, useDebounced, hasWords } from '../../components/core/usePaged'
 import Empty, { LoadError } from '../../components/Empty'
 import Pager from '../../components/Pager'
 import { niceVisit, dayLabel, isFuture } from '../../components/flow/flow'
@@ -35,6 +35,7 @@ export default function AdminRequests() {
       sort: status === 'VISIT' ? 'visit' : status === 'PENDING' && oldestFirst ? 'oldest' : '',
     },
     filter: r => found(r) && (status === 'ALL' || r.status === status),
+    verify: r => (status === 'ALL' || r.status === status) && hasWords(r, q),
     sort: status === 'VISIT'
       // the next visit first; visits whose time has passed (waiting for approve / reject) go to the end
       ? (a, b) => (isFuture(b.visitDate) - isFuture(a.visitDate)) || (time(a.visitDate) - time(b.visitDate))
@@ -71,7 +72,7 @@ export default function AdminRequests() {
         </div>}
       {list.loading ? <ListSkeleton count={5} text="Loading requests" />
         : list.error && rows.length === 0 ? <LoadError what="the requests" error={list.error} onRetry={list.reload} />
-        : rows.length === 0 ? <Empty icon="📋" title={t ? 'No request matches “' + text.trim() + '”' : 'No ' + tabName(status).toLowerCase() + ' requests'}
+        : rows.length === 0 ? <Empty icon="📋" title={t ? 'No request matches “' + text.trim() + '”' : status === 'ALL' ? 'No requests yet' : 'No ' + tabName(status).toLowerCase() + ' requests'}
           onAction={t ? () => setText('') : undefined} actionText="Clear the search" quiet /> : <>
         <div className={'pf-box p-0 overflow-hidden pf-list' + (list.busy ? ' is-busy' : '')}>
           {rows.map(r => {

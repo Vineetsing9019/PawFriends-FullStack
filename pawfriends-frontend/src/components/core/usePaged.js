@@ -13,6 +13,9 @@ import { api, cached, savedList, rememberList, notReached } from '../../api'
 //   list and does the paging here, with the caller's `filter` and `sort` doing what the server would have done;
 // - with `live` (public lists), when the server is asleep or cannot be reached the copy saved in the browser
 //   (or the one made when the site was built) is shown after 2.5 s, and the real answer replaces it later;
+// - a server that pages but does not know a filter yet sends rows that do not fit. `verify` (does this row fit
+//   what was asked?) and `verifySort` (are two rows in the asked order?) catch that: the whole list is then
+//   read once and filtered here, so a half-finished server never shows wrong pets;
 // - `local: true` asks for the whole list on purpose (a search only the browser can do, e.g. "puppy" = a young dog).
 //
 // What it gives back:
@@ -22,6 +25,7 @@ import { api, cached, savedList, rememberList, notReached } from '../../api'
 
 const kept = new Map();    // key -> the pages already shown, so Back shows the list exactly as it was
 const plain = new Map();   // path -> the whole list, from a server that does not page
+const place = new Map();   // key -> { from, page } while the paging is done here, so Back opens the same rows
 const KEEP = 30;
 
 function keep(key, value) {
@@ -48,7 +52,7 @@ function who() { try { return (localStorage.getItem('token') || '').slice(-16) +
 
 const EMPTY = { mode: null, items: [], all: null, total: 0, from: 0, page: 0, error: null, busy: false, stale: false };
 
-export function usePaged(path, { size = 12, query, filter, sort, live = false, local = false, saveFirst = false, enabled = true } = {}) {
+export function usePaged(path, { size = 12, query, filter, sort, verify, verifySort, live = false, local = false, saveFirst = false, enabled = true } = {}) {
   const qs = queryText(query);
   const home = (live ? '' : who()) + path;                       // where the whole list is kept
   const key = home + '?' + qs + '#' + size + (local ? 'L' : '');
@@ -56,12 +60,12 @@ export function usePaged(path, { size = 12, query, filter, sort, live = false, l
   // what can be shown at once, without the server
   function start() {
     if (kept.has(key)) return { ...EMPTY, ...kept.get(key), key, mode: 'paged' };
-    if (plain.has(home)) return { ...EMPTY, key, mode: 'all', all: plain.get(home) };
+    if (plain.has(home)) return { ...EMPTY, key, mode: 'all', all: plain.get(home), ...place.get(key) };
     if (live) {
       const first = saveFirst && !local ? cached(pageUrl(path, qs, 0, size)) : null;
       if (first && Array.isArray(first.content)) return { ...EMPTY, key, mode: 'paged', items: first.content, total: first.totalElements ?? first.content.length };
       const whole = cached(path);
-      if (Array.isArray(whole)) return { ...EMPTY, key, mode: 'all', all: whole, stale: true };
+      if (Array.isArray(whole)) return { ...EMPTY, key, mode: 'all', all: whole, stale: true, ...place.get(key) };
     }
     return { ...EMPTY, key };
   }
@@ -125,6 +129,18 @@ export function usePaged(path, { size = 12, query, filter, sort, live = false, l
       const lastPage = Math.max(0, (last.totalPages || 1) - 1);
       if (from > lastPage) return loadPages(lastPage, lastPage);   // the page we were on is gone (rows were deleted)
       const items = unique(answers.flatMap(a => a?.content || []));
+      // the server paged, but did it filter and sort as asked? If not, do it here on the whole list.
+      const wrong = (verify && items.some(r => !verify(r))) || (verifySort && items.some((r, i) => i > 0 && verifySort(items[i - 1], r) > 0));
+      if (wrong) {
+        const whole = await api(path, { fresh: true });
+        if (!on) return;
+        if (Array.isArray(whole)) {
+          plain.set(home, whole);
+          if (live) rememberList(path, whole);
+          set({ mode: 'all', all: whole });
+          return;
+        }
+      }
       const next = { mode: 'paged', items, total: last.totalElements ?? items.length, from, page: Math.min(page, lastPage) };
       keep(key, next);
       if (live && saveFirst && from === 0 && first) rememberList(pageUrl(path, qs, 0, size), first);
@@ -171,7 +187,7 @@ export function usePaged(path, { size = 12, query, filter, sort, live = false, l
 
   async function more() {
     if (loadingMore || !hasMore) return;
-    if (state.mode === 'all') { setState(s => ({ ...s, key, from, page: page + 1 })); return; }
+    if (state.mode === 'all') { place.set(key, { from, page: page + 1 }); setState(s => ({ ...s, key, from, page: page + 1 })); return; }
     setLoadingMore(true);
     try {
       const data = await api(pageUrl(path, qs, page + 1, size));
@@ -189,7 +205,7 @@ export function usePaged(path, { size = 12, query, filter, sort, live = false, l
 
   function go(n) {
     const to = Math.min(Math.max(0, n), pages - 1);
-    if (state.mode === 'all') { setState(s => ({ ...s, key, from: to, page: to })); return; }
+    if (state.mode === 'all') { place.set(key, { from: to, page: to }); setState(s => ({ ...s, key, from: to, page: to })); return; }
     setState(s => ({ ...s, key, from: to, page: to, busy: true }));
     setTick(t => t + 1);
   }
@@ -215,6 +231,14 @@ export function usePaged(path, { size = 12, query, filter, sort, live = false, l
     }),
     update: change => setState(s => ({ ...s, items: s.items.map(change), all: s.all ? s.all.map(change) : s.all })),
   };
+}
+
+// Does this row hold every word of the search somewhere? (for `verify`: was ?q= really used by the server)
+export function hasWords(row, q) {
+  const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = JSON.stringify(row).toLowerCase();
+  return words.every(w => text.includes(w));
 }
 
 // const q = useDebounced(text, 300): the value a moment after typing stops, so a search asks the server once
