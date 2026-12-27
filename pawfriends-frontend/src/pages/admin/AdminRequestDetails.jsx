@@ -173,7 +173,7 @@ export default function AdminRequestDetails() {
             {canAct && <div className="d-flex flex-wrap gap-2">
               {/* one main button: book the visit first, approve after the visit */}
               <button className={'btn ' + (r.status === 'PENDING' ? 'btn-primary' : 'btn-outline-primary')} onClick={() => open('visit')}>{r.status === 'VISIT' ? 'Change visit' : 'Schedule visit'}</button>
-              <button className={'btn ' + (r.status === 'VISIT' ? 'btn-success' : 'btn-outline-success')} onClick={() => open('approve')}>Approve</button>
+              <button className={'btn ' + (r.status === 'VISIT' ? 'btn-primary' : 'btn-outline-success')} onClick={() => open('approve')}>Approve</button>
               <button className="btn btn-outline-danger" onClick={() => open('reject')}>Reject</button>
             </div>}
           </div>
