@@ -15,13 +15,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.pawfriends.dto.Forms.AdoptionForm;
 import com.pawfriends.dto.Forms.StoryForm;
 import com.pawfriends.models.AdoptionRequest;
-import com.pawfriends.models.Favorite;
-import com.pawfriends.models.Notification;
 import com.pawfriends.models.Story;
 import com.pawfriends.models.User;
 import com.pawfriends.services.AdoptionService;
@@ -65,10 +64,11 @@ public class AdoptionController {
         return adoptionService.sendRequest(form, me(p));
     }
 
-    @Operation(summary = "My adoption requests")
+    @Operation(summary = "My adoption requests (optional page, size, status)")
     @GetMapping("/requests/my")
-    public List<AdoptionRequest> my(Principal p) {
-        return adoptionService.myRequests(me(p));
+    public Object my(Principal p, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String status) {
+        return adoptionService.myRequests(me(p), page, size, status);
     }
 
     @Operation(summary = "One of my requests")
@@ -85,10 +85,10 @@ public class AdoptionController {
 
     // ---- favourites ----
 
-    @Operation(summary = "My favourite pets")
+    @Operation(summary = "My favourite pets (optional page, size)")
     @GetMapping("/favorites")
-    public List<Favorite> favorites(Principal p) {
-        return favoriteService.myFavorites(me(p));
+    public Object favorites(Principal p, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        return favoriteService.myFavorites(me(p), page, size);
     }
 
     @Operation(summary = "IDs of my favourite pets")
@@ -105,10 +105,10 @@ public class AdoptionController {
 
     // ---- stories ----
 
-    @Operation(summary = "List happy stories")
+    @Operation(summary = "List happy stories (optional page, size)")
     @GetMapping("/stories")
-    public List<Story> stories() {
-        return storyService.all();
+    public Object stories(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        return storyService.all(page, size);
     }
 
     @Operation(summary = "Write a happy story")
@@ -119,10 +119,10 @@ public class AdoptionController {
 
     // ---- notifications (bell icon) ----
 
-    @Operation(summary = "My notifications")
+    @Operation(summary = "My notifications (optional page, size; without page: the newest 100)")
     @GetMapping("/notifications")
-    public List<Notification> notifications(Principal p) {
-        return notificationService.myNotifications(me(p));
+    public Object notifications(Principal p, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        return notificationService.myNotifications(me(p), page, size);
     }
 
     @Operation(summary = "Count of unseen notifications")

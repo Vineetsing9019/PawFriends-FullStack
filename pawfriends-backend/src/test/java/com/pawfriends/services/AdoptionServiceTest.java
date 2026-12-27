@@ -39,6 +39,7 @@ class AdoptionServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private EmailService emailService;
     @Mock private NotificationService notificationService;
+    @Mock private PublicLists publicLists;
 
     @InjectMocks
     private AdoptionService adoptionService;

@@ -1,16 +1,19 @@
 package com.pawfriends.services;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 
 import com.pawfriends.dto.Forms.PetForm;
+import com.pawfriends.dto.PageDto;
+import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.AdoptionRequest;
 import com.pawfriends.models.Category;
 import com.pawfriends.models.Pet;
@@ -27,6 +32,8 @@ import com.pawfriends.models.User;
 import com.pawfriends.repositories.AdoptionRequestRepository;
 import com.pawfriends.repositories.CategoryRepository;
 import com.pawfriends.repositories.FavoriteRepository;
+import com.pawfriends.repositories.ListFilters;
+import com.pawfriends.repositories.ListFilters;
 import com.pawfriends.repositories.PetRepository;
 import com.pawfriends.repositories.StoryRepository;
 
@@ -62,47 +69,70 @@ public class PetService {
     @Autowired
     private FileStorageService fileStorageService;
 
-    // pets people can see: AVAILABLE (and ADOPTED, on their own page). REVIEW/REJECTED/WITHDRAWN stay hidden.
-    public List<Pet> publicPets() {
-        return withRequestCounts(petRepository.findByStatusNotInOrderByIdDesc(HIDDEN));
+    @Autowired
+    private PublicLists publicLists;
+
+    // pets the public can see. REVIEW / REJECTED / WITHDRAWN stay hidden.
+    public static final List<String> VISIBLE = List.of("AVAILABLE", "ADOPTED");
+
+    // ---- the lists ----
+    // Each one answers with the plain list when "page" is null (as before round 3), or with one page
+    // (PageDto) when the caller sends ?page=. Both go through the same filters, and both read the pet's
+    // type, owner and adopter in the same query (see PetRepository).
+
+    // GET /api/pets. status: AVAILABLE, ADOPTED or ALL (both). Not sent: AVAILABLE for a page, both for the plain list.
+    public Object publicPets(Integer page, Integer size, String sort, String q, String category, String city,
+            String gender, String petSize, String status) {
+        String s = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        List<String> statuses = "ADOPTED".equals(s) ? List.of("ADOPTED")
+                : "ALL".equals(s) ? VISIBLE
+                : "AVAILABLE".equals(s) || page != null ? List.of("AVAILABLE") : VISIBLE;
+        return list(ListFilters.pets(statuses, null, q, typeNames(), category, city, gender, petSize), petSort(sort), page, size, true);
     }
 
-    // Visible pets one page at a time (used when the browser sends ?page=). Shape:
-    // { content: [...], page, size, totalElements, totalPages, last }. Without ?page the plain
-    // array endpoint above is used instead, so older callers and the Postman collection keep working.
-    public Map<String, Object> publicPetsPage(int page, int size, String sort) {
-        page = Math.max(page, 0);
-        size = Math.min(Math.max(size, 1), 100);                 // 1..100, so nobody can ask for everything
-        Sort order = "oldest".equalsIgnoreCase(sort)
-                ? Sort.by("id").ascending() : Sort.by("id").descending();   // default: newest first
-        Page<Pet> found = petRepository.findByStatusNotIn(HIDDEN, PageRequest.of(page, size, order));
-        List<Pet> content = withRequestCounts(new ArrayList<>(found.getContent()));
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("content", content);
-        out.put("page", found.getNumber());
-        out.put("size", found.getSize());
-        out.put("totalElements", found.getTotalElements());
-        out.put("totalPages", found.getTotalPages());
-        out.put("last", found.isLast());
-        return out;
+    // GET /api/pets/adopted: the newest adoption first
+    public Object adoptedPets(Integer page, Integer size) {
+        return list(ListFilters.pets(List.of("ADOPTED"), null, null, null, null, null, null, null),
+                Sort.by(Sort.Order.desc("adoptedDate"), Sort.Order.desc("id")), page, size, false);
     }
 
-    // Cities for the filter dropdown. Kept in memory for 60s (Caffeine), since it changes rarely.
-    @Cacheable("cities")
+    // GET /api/admin/pets: every pet, any status (status = one exact status, e.g. REVIEW)
+    public Object allPetsForAdmin(Integer page, Integer size, String sort, String q, String status) {
+        List<String> statuses = status == null || status.isBlank() ? null : List.of(status.trim().toUpperCase(Locale.ROOT));
+        return list(ListFilters.pets(statuses, null, q, typeNames(), null, null, null, null), petSort(sort), page, size, true);
+    }
+
+    // GET /api/pets/mine
+    public Object petsListedBy(User user, Integer page, Integer size) {
+        return list(ListFilters.pets(null, user, null, null, null, null, null, null), petSort(null), page, size, true);
+    }
+
+    private Object list(Specification<Pet> filter, Sort sort, Integer page, Integer size, boolean requestCounts) {
+        if (page == null) {
+            List<Pet> pets = petRepository.findAll(filter, sort);
+            return requestCounts ? withRequestCounts(pets, false) : pets;
+        }
+        Page<Pet> found = petRepository.findAll(filter, PageDto.request(page, size, sort));
+        if (requestCounts) withRequestCounts(found.getContent(), true);
+        return PageDto.of(found);
+    }
+
+    // newest (default) | oldest | name
+    private static Sort petSort(String sort) {
+        if ("oldest".equalsIgnoreCase(sort)) return Sort.by(Sort.Order.asc("id"));
+        if ("name".equalsIgnoreCase(sort)) return Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
+        return Sort.by(Sort.Order.desc("id"));
+    }
+
+    // the animal types on the site in small letters: [dog, cat, bird ...], for the search words
+    private Set<String> typeNames() {
+        Set<String> names = new HashSet<>();
+        for (Category c : publicLists.categories()) names.add(c.getName().toLowerCase(Locale.ROOT));
+        return names;
+    }
+
     public List<String> cities() {
-        return petRepository.visibleCities();
-    }
-
-    public List<Pet> adoptedPets() {
-        return petRepository.findByStatusOrderByAdoptedDateDesc("ADOPTED");
-    }
-
-    public List<Pet> allPetsForAdmin() {
-        return withRequestCounts(petRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id")));   // newest first
-    }
-
-    public List<Pet> petsListedBy(User user) {
-        return withRequestCounts(petRepository.findByPostedByOrderByIdDesc(user));
+        return publicLists.cities();
     }
 
     // any pet, for the code inside the app (no visibility check)
@@ -145,7 +175,9 @@ public class PetService {
     public Pet addPetAsAdmin(PetForm form) {
         Pet pet = fill(new Pet(), form);
         pet.setStatus("AVAILABLE");
-        return petRepository.save(pet);
+        pet = petRepository.save(pet);
+        publicLists.changed();
+        return pet;
     }
 
     // USER lists a pet (rehoming): it waits for the admin (REVIEW)
@@ -191,6 +223,7 @@ public class PetService {
             petRepository.save(pet);
         }
         forgetPhoto(oldPhoto, pet);
+        publicLists.changed();
         return pet;
     }
 
@@ -210,6 +243,7 @@ public class PetService {
         pet.setReviewNote(null);
         pet = petRepository.save(pet);
         forgetPhoto(oldPhoto, pet);
+        publicLists.changed();
         notificationService.notifyAdmins(user.getName() + " changed the listing for " + pet.getName() + ". Please review it.", "/admin/pets");
         return pet;
     }
@@ -227,6 +261,7 @@ public class PetService {
         }
         pet.setStatus("WITHDRAWN");
         petRepository.save(pet);
+        publicLists.changed();
 
         closeOpenRequests(pet, "Sorry, the owner took " + pet.getName() + "'s listing down. Please look at our other pets.",
                 pet.getName() + "'s listing was taken down by the owner. Please look at our other pets.", true,
@@ -278,6 +313,7 @@ public class PetService {
         pet.setStatus(approve ? "AVAILABLE" : "REJECTED");
         pet.setReviewNote(approve || note == null || note.isBlank() ? null : note.trim());
         petRepository.save(pet);
+        publicLists.changed();
         User owner = pet.getPostedBy();
         if (owner != null) {
             String reason = pet.getReviewNote() == null ? "" : " Reason: " + pet.getReviewNote();
@@ -312,6 +348,7 @@ public class PetService {
         storyRepository.deleteAll(storyRepository.findByPet(pet));
         String photo = pet.getImageUrl();
         petRepository.delete(pet);
+        publicLists.changed();
         pet.setImageUrl(null);
         forgetPhoto(photo, pet);
     }
@@ -333,31 +370,18 @@ public class PetService {
         }
     }
 
-    @Cacheable("categories")
     public List<Category> categories() {
-        return categoryRepository.findAll();
+        return publicLists.categories();
     }
 
     // Numbers for the home page and the admin dashboard.
     // Everyone gets: pets, available, adopted, stories, perCategory (only pets the public can see).
     // Only the admin also gets: review, pendingRequests, visitRequests, approvedRequests, upcomingVisits.
     public Map<String, Object> stats(boolean admin) {
-        // grouped queries in place of one count per status and per category
-        Map<String, Long> pets = new HashMap<>();
-        for (Object[] row : petRepository.countPerStatus()) pets.put((String) row[0], (Long) row[1]);
-
-        Map<String, Object> m = new HashMap<>();
-        long available = pets.getOrDefault("AVAILABLE", 0L);
-        long adopted = pets.getOrDefault("ADOPTED", 0L);
-        m.put("pets", available + adopted);   // only pets the public can see
-        m.put("available", available);
-        m.put("adopted", adopted);
-        m.put("stories", storyRepository.count());
-        Map<String, Long> perCategory = new HashMap<>();   // same pets as "pets" above, so the chart adds up to the total
-        for (Object[] row : petRepository.countVisiblePerCategory()) perCategory.put((String) row[0], (Long) row[1]);
-        m.put("perCategory", perCategory);
-
+        Map<String, Object> m = new HashMap<>(publicLists.stats());     // the public part comes from the cache
         if (admin) {
+            Map<String, Long> pets = new HashMap<>();
+            for (Object[] row : petRepository.countPerStatus()) pets.put((String) row[0], (Long) row[1]);
             Map<String, Long> requests = new HashMap<>();
             for (Object[] row : adoptionRequestRepository.countPerStatus()) requests.put((String) row[0], (Long) row[1]);
             m.put("review", pets.getOrDefault("REVIEW", 0L));
@@ -392,9 +416,13 @@ public class PetService {
     }
 
     // fills "pendingRequests" (PENDING + VISIT) so React can show "Already requested by 2 people"
-    private List<Pet> withRequestCounts(List<Pet> pets) {
+    // onlyThese = true: count only for the pets given (one page); false: one grouped query for every pet
+    private List<Pet> withRequestCounts(List<Pet> pets, boolean onlyThese) {
         Map<Integer, Long> counts = new HashMap<>();
-        for (Object[] row : adoptionRequestRepository.countPendingPerPet()) {
+        if (pets.isEmpty()) return pets;
+        List<Object[]> rows = onlyThese ? adoptionRequestRepository.countPendingFor(pets.stream().map(Pet::getId).toList())
+                : adoptionRequestRepository.countPendingPerPet();
+        for (Object[] row : rows) {
             counts.put((Integer) row[0], (Long) row[1]);
         }
         pets.forEach(p -> p.setPendingRequests(counts.getOrDefault(p.getId(), 0L)));
