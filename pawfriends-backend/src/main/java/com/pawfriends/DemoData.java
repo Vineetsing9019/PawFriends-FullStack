@@ -70,6 +70,8 @@ public class DemoData implements CommandLineRunner {
         Category bird = category("Bird", "🦜", "Colourful and cheerful friends");
         Category rabbit = category("Rabbit", "🐰", "Cute and gentle pets");
         Category cow = category("Cattle", "🐄", "Cows and bulls that need a farm or gaushala home");
+        Category goat = category("Goat", "🐐", "Friendly goats looking for a farm or gaushala home");
+        Category hamster = category("Hamster", "🐹", "Tiny pocket pets, easy to care for");
 
         // ---- pets waiting for a home ----
         Pet bella = pet("Bella", "Indian Dog (Indie)", "2 years", "Female", "Medium", "Brown", dog, "Mumbai", "bella.jpg", true, true,
@@ -115,6 +117,40 @@ public class DemoData implements CommandLineRunner {
         pet("Chikku", "Indian Spitz", "1 year", "Male", "Small", "White", dog, "Thane", "chikku.jpg", true, false,
                 "Small, fluffy and full of energy. Loves to play ball and greets everyone at the door.");
 
+        // ---- more pets waiting for a home ----
+        pet("Simran", "Persian Cat", "2 years", "Female", "Small", "Cream", cat, "Mumbai", "simran.jpg", true, true,
+                "Fluffy long-haired cat, calm and affectionate. Loves a warm lap and gentle brushing.");
+        pet("Kaju", "Indian Billi (Domestic)", "1 year", "Male", "Small", "Brown tabby", cat, "Pune", "kaju.jpg", true, false,
+                "Playful young street-rescue cat, litter trained and great with children.");
+        pet("Mishti", "Siamese Cat", "3 years", "Female", "Small", "Cream and brown", cat, "Thane", "mishti.jpg", true, true,
+                "Talkative and loving Siamese, follows you around the house. Happy indoors.");
+        pet("Pari", "Maine Coon", "2 years", "Female", "Medium", "Grey", cat, "Nashik", "pari.jpg", true, true,
+                "Big, gentle and fluffy. Gets along with other pets and loves a sunny window.");
+        pet("Mano", "Indian Cat (Tabby)", "6 months", "Male", "Small", "Striped grey", cat, "Nagpur", "mano.jpg", false, false,
+                "Curious little kitten looking for his first family. Full of energy and cuddles.");
+        pet("Gauri", "Gir Cow", "3 years", "Female", "Large", "Red and white", cow, "Nashik", "gauri.jpg", true, false,
+                "Healthy young Gir cow, very gentle. Needs a farm or gaushala with grazing space.");
+        pet("Kapila", "Sahiwal Cow", "5 years", "Female", "Large", "Reddish brown", cow, "Kolhapur", "kapila.jpg", true, false,
+                "Calm and friendly dairy cow, used to being hand-fed. Looking for a caring farm home.");
+        pet("Bhola", "Tharparkar Bull", "6 years", "Male", "Large", "White and grey", cow, "Pune", "bhola.jpg", true, false,
+                "Strong, peaceful bull used to village life. Needs a gaushala or farm to settle in.");
+        pet("Pinky", "Budgie", "1 year", "Female", "Small", "Blue and white", bird, "Mumbai", "pinky.jpg", false, false,
+                "Cheerful little budgie that chirps all day. Happy with a friend bird and a roomy cage.");
+        pet("Cookie", "Cockatiel", "2 years", "Male", "Small", "Grey and yellow", bird, "Thane", "cookie.jpg", false, false,
+                "Friendly cockatiel with a sweet whistle. Loves head scratches and fresh millet.");
+        pet("Nila", "Lovebird", "1 year", "Female", "Small", "Green and peach", bird, "Pune", "nila.jpg", false, false,
+                "Bright, active lovebird. Best adopted in a pair so she always has company.");
+        pet("Motu", "Holland Lop Rabbit", "1 year", "Male", "Small", "Brown and white", rabbit, "Mumbai", "motu.jpg", false, true,
+                "Round, floppy-eared and very friendly. Litter trained and loves fresh greens.");
+        pet("Snowball", "Dutch Rabbit", "2 years", "Female", "Small", "White and black", rabbit, "Nashik", "snowball.jpg", false, true,
+                "Gentle and quiet, hops over for a cuddle. A good first pet for a calm home.");
+        pet("Meghna", "Osmanabadi Goat", "1 year", "Female", "Medium", "Black", goat, "Kolhapur", "meghna.jpg", true, false,
+                "Friendly, well-handled goat kid. Needs a farm or gaushala with other goats.");
+        pet("Chhotu", "Jamunapari Goat", "8 months", "Male", "Medium", "White and brown", goat, "Nagpur", "chhotu.jpg", false, false,
+                "Playful and curious goat kid who loves to climb. Looking for a farm home.");
+        pet("Peanut", "Roborovski Hamster", "6 months", "Male", "Small", "Sandy brown", hamster, "Mumbai", "peanut.jpg", false, false,
+                "Tiny, speedy and fun to watch. Needs a safe cage with a wheel and tunnels.");
+
         // ---- already adopted (for the Adopted Pets page) ----
         Pet henry = adopted("Henry", "German Shepherd", "4 years", "Male", "Large", "Black and tan", dog, "Mumbai", "henry.jpg",
                 "Smart and obedient, trained to sit, stay and come.", priya, LocalDate.of(2026, 11, 25));
@@ -124,6 +160,12 @@ public class DemoData implements CommandLineRunner {
                 "Curious striped kitten who follows you everywhere.", rohit, LocalDate.of(2026, 9, 30));
         adopted("Chintu", "Lovebird", "8 months", "Male", "Small", "Green and orange", bird, "Mumbai", "chintu.jpg",
                 "Cheerful lovebird, sings when the sun comes up.", pooja, LocalDate.of(2026, 11, 2));
+        adopted("Oreo", "Bombay Cat", "3 years", "Male", "Small", "Black", cat, "Mumbai", "oreo.jpg",
+                "Sleek black cat who loves to nap in sunny corners. Found a loving home.", rohit, LocalDate.of(2026, 11, 20));
+        adopted("Fluffy", "Angora Rabbit", "2 years", "Female", "Small", "White", rabbit, "Pune", "fluffy.jpg",
+                "Super soft and gentle, loves being brushed. Happily adopted.", neha, LocalDate.of(2026, 12, 2));
+        adopted("Nibbles", "Syrian Hamster", "1 year", "Male", "Small", "Golden", hamster, "Thane", "nibbles.jpg",
+                "Friendly golden hamster who loves his wheel. Found a caring family.", pooja, LocalDate.of(2026, 12, 8));
         adopted("Snowy", "Angora Rabbit", "2 years", "Female", "Small", "White", rabbit, "Nashik", "snowy.jpg",
                 "Fluffy and calm, loves being brushed.", karan, LocalDate.of(2026, 8, 15));
 
