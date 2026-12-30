@@ -130,6 +130,17 @@ public class AdoptionRequest {
         this.phone = phone;
     }
 
+    // PRIVACY: the pet owner's mobile, for the hand-over chat. It is in the answer ONLY when this request is
+    // APPROVED and the pet was listed by a person (not the shelter); in every other case the field is left out.
+    // A request is sent only to the person who made it (and to the admin), so the two people of an approved
+    // request see each other's number and nobody else does: the owner gets the adopter's from
+    // GET /api/pets/{id}/adopter (AdoptionService.adopterOf), the adopter gets the owner's here.
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getOwnerPhone() {
+        if (!"APPROVED".equals(status) || pet == null || pet.getPostedBy() == null) return null;
+        return pet.getPostedBy().getPhone();
+    }
+
     public String getAddress() {
         return address;
     }

@@ -66,6 +66,8 @@ Notes about the online demo:
 - **"Already requested" tag** on pets that someone has already asked for (with the count)
 - **Adopted Pets** page: pets that found a home, and who adopted them
 - **Share a pet on WhatsApp**, copy the link, or use the phone's share menu
+- **WhatsApp, the free way** (plain `wa.me` links, no Business API, no key): share a happy story or an adopted pet, "Tell a friend about Paw Friends", and "Chat with us on WhatsApp" on the Contact page when the build has `VITE_SUPPORT_WHATSAPP`
+- After the shelter approves a request for a pet listed by its owner, the owner and the adopter (only these two) get a **Chat on WhatsApp** button to plan the hand-over
 - Happy stories, How it works, Care tips, FAQ, About, Privacy and Contact pages
 
 ### For users (after login)

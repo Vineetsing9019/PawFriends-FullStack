@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import PageTitle, { usePageTitle } from '../components/PageTitle'
+import { TellAFriend } from '../components/WhatsAppLink'
 
 // The simple text pages, all in one file
 
@@ -23,7 +24,7 @@ export function About() {
             <h5 className="mt-4">Your safety</h5>
             <ul>
               <li>Adoption is always free. Never pay anyone for a pet, a booking or transport.</li>
-              <li>Your phone number and address are seen only by the shelter team, and by a pet's owner only after your request is approved.</li>
+              <li>Your phone number and address are seen only by the shelter team. When the shelter approves a request for a pet listed by its owner, the owner and the adopter see each other's mobile number, to plan the hand-over. Nobody else does.</li>
               <li>Every listing from a pet owner is checked by our team before it is shown.</li>
             </ul>
             <h5 className="mt-4">About this website</h5>
@@ -33,6 +34,7 @@ export function About() {
         <div className="col-md-5">
           <div className="pf-box text-center mb-3"><div style={{ fontSize: 48 }}>🐾</div><h5>Adopt, don't shop</h5><p className="text-muted small mb-0">Every adoption makes space for one more rescue.</p></div>
           <NavLink to="/pets" className="btn btn-warning w-100 fw-semibold">See the pets</NavLink>
+          <TellAFriend className="w-100 mt-2" />
         </div>
       </div>
     </div>
@@ -112,7 +114,7 @@ export function Privacy() {
         <p>We keep only what we need to arrange adoptions: your name, email, mobile, city and the requests you send.</p>
         <ul>
           <li>Your email is used for the verification code, password reset and updates on your requests.</li>
-          <li>Your mobile is shared only with our shelter team to arrange the pick-up.</li>
+          <li>Your mobile is shared only with our shelter team to arrange the pick-up. One exception: when a request for a pet listed by its owner is approved, the owner and the adopter see each other's mobile, so they can call or WhatsApp to plan the hand-over.</li>
           <li>Passwords are stored encrypted. We cannot see them.</li>
           <li>We never sell or share your details with anyone else.</li>
           <li>Write to us from the Contact page to delete your account.</li>

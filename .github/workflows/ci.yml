@@ -48,6 +48,7 @@ jobs:
           cache: npm
           cache-dependency-path: pawfriends-frontend/package-lock.json
       - run: npm ci
+      - run: npm test
       - run: npm run build
 
   docker:

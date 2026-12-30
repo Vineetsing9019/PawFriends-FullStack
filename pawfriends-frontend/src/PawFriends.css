@@ -376,3 +376,11 @@ a.pf-row:active { background: #eef2f7; }
 /* the phone menu, the small menus and the FAQ open with a short fade (they are plain React state, no Bootstrap JS) */
 .navbar-collapse.show, .dropdown-menu.show, .accordion-collapse.show { animation: pf-fade-in var(--pf-fast) ease-out; }
 @media (max-width: 991.98px), (pointer: coarse) { main a.small { min-width: 44px; justify-content: flex-end; } }
+
+/* WhatsApp buttons (components/WhatsAppLink.jsx): outlined, never the main button, 44px tall on every screen */
+.pf-wa { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding-left: 14px; padding-right: 14px; font-weight: 600; max-width: 100%; }
+.pf-wa.w-100 { display: flex; }
+.pf-wa .pf-icon { font-size: 18px; flex-shrink: 0; }
+.pf-wa > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+/* the buttons beside a WhatsApp button in the same row get its height, so the row is level */
+.pf-wa ~ .btn-sm { min-height: 44px; display: inline-flex; align-items: center; }

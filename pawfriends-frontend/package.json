@@ -8,7 +8,8 @@
     "build": "vite build",
     "build:pages": "vite build && node scripts/prerender-pets.mjs",
     "prerender": "node scripts/prerender-pets.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test scripts/whatsapp.test.mjs"
   },
   "dependencies": {
     "@fontsource/nunito": "^5.3.1",

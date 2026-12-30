@@ -6,6 +6,8 @@ import StatusBadge from '../components/StatusBadge'
 import ConfirmModal from '../components/ConfirmModal'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
+import WhatsAppLink from '../components/WhatsAppLink'
+import { waChat, petChatText } from '../whatsapp'
 import { NotFoundCard, calendarLink, niceVisit, useTabTitle, OPEN_STATUSES, isFuture, firstName } from '../components/flow/flow'
 
 // The steps of one request, like an order tracking page.
@@ -132,6 +134,8 @@ export default function RequestDetails() {
                   ? <div>{owner}, the current owner, will contact you on {r.phone} to plan the hand-over.</div>
                   : <div>The Paw Friends shelter team will call you on {r.phone} from the number on our <NavLink to="/contact">Contact page</NavLink>.</div>}
                 <small className="text-muted d-block mt-1">Adoption is free. If anyone asks for money, do not pay and tell us on the Contact page.</small>
+                {/* the owner's number comes from the server only in an APPROVED request for a pet a person listed */}
+                {owner && <WhatsAppLink className="mt-2" href={waChat(r.ownerPhone, petChatText(owner, r.pet))}>Chat with {owner} on WhatsApp</WhatsAppLink>}
               </div>}
 
             <h6>What you wrote</h6>

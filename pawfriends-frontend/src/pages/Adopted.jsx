@@ -8,6 +8,8 @@ import { useLive } from '../components/core/useLive'
 import { usePaged } from '../components/core/usePaged'
 import Empty, { LoadError } from '../components/Empty'
 import Pager from '../components/Pager'
+import WhatsAppLink from '../components/WhatsAppLink'
+import { waShare, adoptedShareText } from '../whatsapp'
 
 const COLS = 'col-12 col-sm-6 col-lg-4 col-xl-3';
 const day = p => new Date(p.adoptedDate || 0).getTime();
@@ -54,7 +56,10 @@ export default function Adopted() {
                       <dt>Adopted by</dt><dd>{p.adoptedByName}{p.adoptedByCity ? ', ' + p.adoptedByCity : ''}</dd>
                       <dt>Date</dt><dd>{niceDate(p.adoptedDate)}</dd>
                     </dl>
-                    <NavLink to={'/pets/' + p.id} className="btn btn-outline-primary btn-sm">View {p.name}</NavLink>
+                    <div className="d-flex flex-wrap gap-2">
+                      <NavLink to={'/pets/' + p.id} className="btn btn-outline-primary btn-sm">View {p.name}</NavLink>
+                      <WhatsAppLink href={waShare(adoptedShareText(p))} aria-label={'Share ' + p.name + ' on WhatsApp'}>Share</WhatsAppLink>
+                    </div>
                   </div>
                 </div>
               </div>

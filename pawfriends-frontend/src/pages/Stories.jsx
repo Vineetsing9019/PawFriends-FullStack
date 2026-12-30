@@ -6,6 +6,8 @@ import { ListSkeleton } from '../components/core/CardSkeleton'
 import { usePaged } from '../components/core/usePaged'
 import Empty, { LoadError } from '../components/Empty'
 import Pager from '../components/Pager'
+import WhatsAppLink from '../components/WhatsAppLink'
+import { waShare, storyShareText } from '../whatsapp'
 
 // Stories written by adopters, 12 at a time
 export default function Stories() {
@@ -33,6 +35,7 @@ export default function Stories() {
                   <div>
                     <p className="mb-2">“{s.text}”</p>
                     <small className="text-muted">{s.userName}{s.userCity ? ', ' + s.userCity : ''}{s.pet && <> · adopted <NavLink to={'/pets/' + s.pet.id}>{s.pet.name}</NavLink></>} · {niceDate(s.createdAt)}</small>
+                    <div className="mt-2"><WhatsAppLink href={waShare(storyShareText(s))} aria-label="Share this story on WhatsApp">Share</WhatsAppLink></div>
                   </div>
                 </div>
               </div>

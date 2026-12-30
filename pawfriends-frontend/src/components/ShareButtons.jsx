@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { BASE } from '../api'
 import { useToast } from '../toast'
 import Icon from './Icon'
+import WhatsAppLink from './WhatsAppLink'
+import { waShare } from '../whatsapp'
 
 // "2 years" -> "2-year-old", "6 months" -> "6-month-old", anything else -> "<age> old"
 function ageWords(age) {
@@ -44,11 +46,7 @@ export default function ShareButtons({ pet }) {
   return (
     <div>
       <div className="d-flex flex-wrap gap-2 align-items-center">
-        <span className="small text-muted me-1">Share:</span>
-        <a className="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1" target="_blank" rel="noreferrer"
-          href={'https://wa.me/?text=' + encodeURIComponent(text)}>
-          <Icon name="whatsapp" /> WhatsApp
-        </a>
+        <WhatsAppLink href={waShare(text)}>Share on WhatsApp</WhatsAppLink>
         <button type="button" className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" onClick={copy}><Icon name="link" /> Copy link</button>
         {navigator.share && <button type="button" className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" onClick={nativeShare}><Icon name="share" /> More…</button>}
       </div>

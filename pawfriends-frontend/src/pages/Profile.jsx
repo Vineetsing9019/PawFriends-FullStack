@@ -7,6 +7,7 @@ import { useToast } from '../toast'
 import PageTitle from '../components/PageTitle'
 import { NAME, PHONE, PHONE_INPUT, CITY, optional, cleanPhone } from '../rules'
 import { useBusy } from '../components/core/useBusy'
+import { TellAFriend } from '../components/WhatsAppLink'
 
 export default function Profile() {
   const { user, updateUser, isAdmin } = useAuth();
@@ -35,6 +36,10 @@ export default function Profile() {
             <h4 className="mt-3 mb-0">{user.name}</h4>
             <p className="text-muted small">{isAdmin ? 'Administrator' : 'Member'} since {niceDate(user.createdAt)}</p>
             <span className={'badge ' + (user.verified ? 'text-bg-success' : 'text-bg-warning')}>{user.verified ? 'Email verified' : 'Email not verified'}</span>
+          </div>
+          <div className="pf-box text-center mt-3">
+            <p className="small text-muted mb-2">Know someone who wants a pet, or has to rehome one?</p>
+            <TellAFriend />
           </div>
         </div>
         <div className="col-md-8">

@@ -23,6 +23,8 @@ The API address is in `.env`:
 VITE_API_URL=http://localhost:8085
 ```
 
+Optional: `VITE_SUPPORT_WHATSAPP=<10-digit mobile>` shows "Chat with us on WhatsApp" on the Contact page (not set = no button). On GitHub Pages it comes from the repo variable `SUPPORT_WHATSAPP`. The WhatsApp links are in `src/whatsapp.js` (`npm test` checks them).
+
 Build for production: `npm run build` (output in `dist/`).
 
 ## Folder structure
@@ -38,6 +40,7 @@ src/
 │   ├── Protected.jsx     only logged-in users (or only admin) can open a page
 │   ├── PetCard.jsx       pet card with the "Already requested" tag and heart
 │   ├── ShareButtons.jsx  WhatsApp, copy link, phone share
+│   ├── WhatsAppLink.jsx  the one WhatsApp button (outlined, 44px), "Tell a friend"
 │   ├── PetForm.jsx       add / edit pet with photo upload
 │   ├── StatusBadge.jsx, ConfirmModal.jsx, Loading.jsx, Empty.jsx, PageTitle.jsx
 └── pages/

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { api, niceDate } from '../../api'
 import StatusBadge from '../StatusBadge'
 import { firstName, niceVisit, OPEN_STATUSES } from './flow'
+import WhatsAppLink from '../WhatsAppLink'
+import { waChat, petChatText } from '../../whatsapp'
 
 // For the owner of a listing: who asked for the pet (first name, city, status, visit date).
 // The list is asked for only when the owner opens it.
@@ -44,7 +46,9 @@ export function WhoAsked({ petId, petName, count }) {
   )
 }
 
-// For the owner of an ADOPTED pet: who to hand the pet to (name, phone, city, date)
+// For the owner of an ADOPTED pet: who to hand the pet to (name, phone, city, date).
+// The server sends this to the owner (and the admin) only, and only after the adoption is approved,
+// so the WhatsApp chat button under it can never show to anyone else.
 export function AdopterCard({ petId, petName }) {
   const [a, setA] = useState(null);
   useEffect(() => { api('/pets/' + petId + '/adopter').then(setA).catch(() => setA(null)); }, [petId]);
@@ -55,6 +59,7 @@ export function AdopterCard({ petId, petName }) {
       <div>{a.name}{a.city ? ' · ' + a.city : ''}</div>
       {a.phone && <div>Call: <a href={'tel:+91' + String(a.phone).replace(/\D/g, '').slice(-10)}>{a.phone}</a></div>}
       {a.adoptedDate && <small className="text-muted d-block">Approved on {niceDate(a.adoptedDate)}</small>}
+      <WhatsAppLink className="mt-2" href={waChat(a.phone, petChatText(a.name, { id: petId, name: petName }))}>Chat with {firstName(a.name)} on WhatsApp</WhatsAppLink>
     </div>
   )
 }

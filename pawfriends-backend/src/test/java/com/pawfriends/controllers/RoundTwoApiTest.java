@@ -55,6 +55,8 @@ class RoundTwoApiTest extends ApiTestBase {
         String owner = newUser("Meera Test Family", newEmail("owner"));
         String adopter = newUser("Kiran Test Adopter", newEmail("adopter"));
         String stranger = newUser("Some Stranger", newEmail("stranger"));
+        // the owner's own number, different from everyone else's, so the checks below can look for it
+        call(put("/api/me"), owner, "{\"name\":\"Meera Test Family\",\"phone\":\"9123456780\",\"city\":\"Pune\"}").andExpect(status().isOk());
 
         // the owner lists a pet; the admin publishes it from the EDIT form: the owner is still told
         int pet = JsonPath.read(body(call(post("/api/pets"), owner, petForm("Jalebi", "")).andExpect(status().isOk())), "$.id");
@@ -124,8 +126,12 @@ class RoundTwoApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.review").isNumber())
                 .andExpect(jsonPath("$.approvedRequests").isNumber());
 
-        // before the adoption there is no hand-over card
+        // before the adoption there is no hand-over card, and the adopter does not get the owner's number
         call(get("/api/pets/" + pet + "/adopter"), owner, null).andExpect(status().isNotFound());
+        assertThat(body(call(get("/api/requests/" + request), adopter, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VISIT")))).doesNotContain("ownerPhone").doesNotContain("9123456780");
+        assertThat(body(call(get("/api/requests/my"), adopter, null))).doesNotContain("ownerPhone").doesNotContain("9123456780");
 
         call(put("/api/admin/requests/" + request + "/approve"), admin, null).andExpect(status().isOk());
 
@@ -144,6 +150,36 @@ class RoundTwoApiTest extends ApiTestBase {
         call(get("/api/pets/" + pet + "/adopter"), stranger, null).andExpect(status().isNotFound());
         call(get("/api/pets/" + pet + "/adopter"), adopter, null).andExpect(status().isNotFound());
         call(get("/api/pets/" + pet + "/adopter"), null, null).andExpect(status().isUnauthorized());
+
+        // WhatsApp chat for the hand-over: after approval the adopter gets the owner's number (9123456780, set
+        // in the profile above) in their own request, and only there: not the public, not a stranger, not the owner
+        call(get("/api/requests/" + request), adopter, null)
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.ownerPhone").value("9123456780"));
+        call(get("/api/requests/" + request), stranger, null).andExpect(status().isForbidden());
+        call(get("/api/requests/" + request), owner, null).andExpect(status().isForbidden());
+        call(get("/api/requests/" + request), null, null).andExpect(status().isUnauthorized());
+        for (String viewer : new String[] { null, stranger }) {
+            assertThat(body(call(get("/api/pets/" + pet), viewer, null).andExpect(status().isOk())))
+                    .doesNotContain("9123456780").doesNotContain("9876543299").doesNotContainIgnoringCase("phone");
+        }
+        assertThat(body(call(get("/api/pets/adopted"), null, null))).doesNotContainIgnoringCase("phone");
+        assertThat(body(call(get("/api/stories"), null, null))).doesNotContainIgnoringCase("phone");
+
+        // a shelter pet has no owner: no number, also after approval
+        int shelterPet = shelterPet("Imarti");
+        int second = request(adopter, shelterPet);
+        call(put("/api/admin/requests/" + second + "/approve"), admin, null).andExpect(status().isOk());
+        assertThat(body(call(get("/api/requests/" + second), adopter, null)
+                .andExpect(jsonPath("$.status").value("APPROVED")))).doesNotContain("ownerPhone");
+
+        // a rejected request never carries it
+        int other = JsonPath.read(body(call(post("/api/pets"), owner, petForm("Barfi", "")).andExpect(status().isOk())), "$.id");
+        call(put("/api/admin/pets/" + other), admin, petForm("Barfi", ",\"status\":\"AVAILABLE\"")).andExpect(status().isOk());
+        int third = request(stranger, other);
+        call(put("/api/admin/requests/" + third + "/reject"), admin, null).andExpect(status().isOk());
+        assertThat(body(call(get("/api/requests/" + third), stranger, null)
+                .andExpect(jsonPath("$.status").value("REJECTED")))).doesNotContain("ownerPhone").doesNotContain("9123456780");
     }
 
     @Test
