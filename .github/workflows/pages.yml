@@ -41,7 +41,7 @@ jobs:
           VITE_API_URL: ${{ vars.API_URL || 'https://pawfriends-demo-api.onrender.com' }}
           # the shelter's WhatsApp number for "Chat with us on WhatsApp" on the Contact page (repo variable
           # SUPPORT_WHATSAPP, a 10-digit mobile). Not set = the button is not shown.
-          VITE_SUPPORT_WHATSAPP: ${{ vars.SUPPORT_WHATSAPP }}
+          VITE_SUPPORT_WHATSAPP: ${{ vars.SUPPORT_WHATSAPP || '7039376367' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: pawfriends-frontend/dist
