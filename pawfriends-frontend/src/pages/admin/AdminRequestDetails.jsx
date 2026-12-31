@@ -6,7 +6,9 @@ import StatusBadge from '../../components/StatusBadge'
 import ConfirmModal from '../../components/ConfirmModal'
 import Loading from '../../components/Loading'
 import PetPhoto from '../../components/PetPhoto'
-import { niceVisit, useTabTitle, OPEN_STATUSES } from '../../components/flow/flow'
+import { niceVisit, useTabTitle, OPEN_STATUSES, firstName } from '../../components/flow/flow'
+import WhatsAppLink from '../../components/WhatsAppLink'
+import { waChat, requestChatText } from '../../whatsapp'
 
 const NOTE_MAX = 300;
 
@@ -159,6 +161,8 @@ export default function AdminRequestDetails() {
               </div>}
             <h6>Applicant</h6>
             <p className="mb-1"><b>{r.user.name}</b> · {r.user.email} · 📞 <a href={'tel:+91' + String(r.phone || '').replace(/\D/g, '').slice(-10)}>{r.phone}</a></p>
+            {/* the mobile this person gave; a number that is not a real mobile draws nothing */}
+            <WhatsAppLink className="mb-2" href={waChat(r.phone, requestChatText(r.user.name, r.pet.name))}>Message {firstName(r.user.name) || 'them'} on WhatsApp</WhatsAppLink>
             {r.user.active === false && <div className="alert alert-warning small py-2">This account is blocked. A blocked person's request cannot be approved.</div>}
             <p className="small text-muted">{r.address}</p>
             <h6>Their message</h6>

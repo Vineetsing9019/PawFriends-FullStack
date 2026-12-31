@@ -61,6 +61,13 @@ export function petChatText(name, pet, link) {
   return 'Hi' + (who ? ' ' + who : '') + ', this is about ' + pet.name + ' on Paw Friends: ' + (link || siteLink('pets/' + pet.id));
 }
 
+// The shelter to the person who sent an adoption request (the admin's request page)
+// "Hi Amit, regarding your adoption request for Bruno on Paw Friends: " (the admin types the rest)
+export function requestChatText(userName, petName) {
+  const who = firstName(userName);
+  return 'Hi' + (who ? ' ' + who : '') + ', regarding your adoption request for ' + petName + ' on Paw Friends: ';
+}
+
 // An adopted pet (the Adopted page)
 export function adoptedShareText(pet, link) {
   const kind = pet.breed || pet.category?.name;

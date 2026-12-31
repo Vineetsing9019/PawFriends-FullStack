@@ -1,6 +1,7 @@
 // The WhatsApp links (src/whatsapp.js). Run: npm test   (plain Node, no test library)
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { requestChatText } from '../src/whatsapp.js'
 import { waPhone, waChat, waShare, petChatText, adoptedShareText, storyShareText, appShareText, supportChat } from '../src/whatsapp.js'
 
 const textOf = href => new URL(href).searchParams.get('text');
@@ -35,6 +36,12 @@ test('a share link has no number', () => {
   const href = waShare(text);
   assert.ok(href.startsWith('https://wa.me/?text='));
   assert.equal(textOf(href), text);
+});
+
+test('the shelter to an applicant', () => {
+  assert.equal(requestChatText('Amit Sharma', 'Bruno'), 'Hi Amit, regarding your adoption request for Bruno on Paw Friends: ');
+  assert.equal(waChat('98765 43210', requestChatText('Amit', 'Bruno')), 'https://wa.me/919876543210?text=' + encodeURIComponent('Hi Amit, regarding your adoption request for Bruno on Paw Friends: '));
+  assert.equal(waChat('', requestChatText('Amit', 'Bruno')), null);
 });
 
 test('the messages', () => {
