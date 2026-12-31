@@ -8,13 +8,14 @@ import PageTitle from '../components/PageTitle'
 import { NAME, PHONE, PHONE_INPUT, CITY, optional, cleanPhone } from '../rules'
 import { useBusy } from '../components/core/useBusy'
 import { TellAFriend } from '../components/WhatsAppLink'
+import UseMyLocation from '../components/UseMyLocation'
 
 export default function Profile() {
   const { user, updateUser, isAdmin } = useAuth();
   const toast = useToast();
   const [edit, setEdit] = useState(false);
   const [busy, run] = useBusy();
-  const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: { name: user.name, phone: user.phone, city: user.city || '', address: user.address || '' } });
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm({ defaultValues: { name: user.name, phone: user.phone, city: user.city || '', address: user.address || '' } });
 
   const save = form => run(async () => {
     try {
@@ -58,7 +59,8 @@ export default function Profile() {
               <form onSubmit={handleSubmit(save)}>
                 <div className="mb-3"><label className="form-label" htmlFor="p-name">Name</label><input id="p-name" autoComplete="name" className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
                 <div className="mb-3"><label className="form-label" htmlFor="p-phone">Mobile</label><input id="p-phone" className="form-control" {...PHONE_INPUT} {...register('phone', PHONE)} />{errors.phone && <small className="text-danger">{errors.phone.message}</small>}</div>
-                <div className="mb-3"><label className="form-label" htmlFor="p-city">City</label><input id="p-city" autoComplete="address-level2" className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}</div>
+                <div className="mb-3"><label className="form-label" htmlFor="p-city">City</label><input id="p-city" autoComplete="address-level2" className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}
+                  <UseMyLocation onCity={city => setValue('city', city, { shouldValidate: true, shouldDirty: true })} /></div>
                 <div className="mb-3"><label className="form-label" htmlFor="p-address">Address</label><input id="p-address" autoComplete="street-address" className="form-control" {...register('address', optional(200))} />{errors.address && <small className="text-danger">{errors.address.message}</small>}</div>
                 <button className="btn btn-primary me-2" disabled={busy}>{busy ? 'Saving...' : 'Save'}</button>
                 <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => setEdit(false)}>Cancel</button>

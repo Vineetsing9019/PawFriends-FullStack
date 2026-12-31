@@ -65,6 +65,7 @@ Notes about the online demo:
 - Pet details page with photo, age, breed, health and city
 - **"Already requested" tag** on pets that someone has already asked for (with the count)
 - **Adopted Pets** page: pets that found a home, and who adopted them
+- **City: type it, or "📍 Use my live location"** on Register, Profile and the pet form (browser Geolocation API + a free no-key reverse geocoder); **Pets near me** sets the City filter. Typing always works when the location is refused
 - **Share a pet on WhatsApp**, copy the link, or use the phone's share menu
 - **WhatsApp, the free way** (plain `wa.me` links, no Business API, no key): share a happy story or an adopted pet, "Tell a friend about Paw Friends", and "Chat with us on WhatsApp" on the Contact page when the build has `VITE_SUPPORT_WHATSAPP`
 - After the shelter approves a request for a pet listed by its owner, the owner and the adopter (only these two) get a **Chat on WhatsApp** button to plan the hand-over

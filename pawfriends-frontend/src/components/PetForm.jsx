@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, imageUrl } from '../api'
 import { NAME, CITY, AGE, text, optional } from '../rules'
+import UseMyLocation from './UseMyLocation'
 import { shrinkPhoto, MAX_UPLOAD } from './flow/shrinkPhoto'
 import { loadDraft, saveDraft, clearDraft } from './flow/flow'
 
@@ -134,7 +135,8 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
             <div className="col-md-4"><label className="form-label" htmlFor="f-size">Size</label>
               <select id="f-size" className="form-select" {...register('size')}><option value="">Choose...</option><option>Small</option><option>Medium</option><option>Large</option></select></div>
             <div className="col-md-4"><label className="form-label" htmlFor="f-color">Colour</label><input id="f-color" className="form-control" {...register('color', optional(30))} />{errors.color && <small className="text-danger">{errors.color.message}</small>}</div>
-            <div className="col-md-6"><label className="form-label" htmlFor="f-city">City</label><input id="f-city" className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}</div>
+            <div className="col-md-6"><label className="form-label" htmlFor="f-city">City</label><input id="f-city" className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}
+              <UseMyLocation onCity={city => setValue('city', city, { shouldValidate: true, shouldDirty: true })} /></div>
             <div className="col-md-6 d-flex align-items-end gap-3">
               <div className="form-check"><input className="form-check-input" type="checkbox" id="vac" {...register('vaccinated')} /><label className="form-check-label" htmlFor="vac">Vaccinated</label></div>
               <div className="form-check"><input className="form-check-input" type="checkbox" id="neu" {...register('neutered')} /><label className="form-check-label" htmlFor="neu">Neutered</label></div>

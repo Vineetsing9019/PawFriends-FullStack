@@ -384,3 +384,9 @@ a.pf-row:active { background: #eef2f7; }
 .pf-wa > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 /* the buttons beside a WhatsApp button in the same row get its height, so the row is level */
 .pf-wa ~ .btn-sm { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* "Use my live location" under a City box: a text link with a 44px tap height; the result line sits under it */
+.pf-locate { margin-top: 2px; }
+.pf-locate-btn { padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: none; text-align: left; }
+.pf-locate-btn:hover, .pf-locate-btn:focus-visible { text-decoration: underline; }
+.pf-locate-row { margin-top: -12px; }

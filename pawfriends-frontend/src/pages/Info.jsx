@@ -116,6 +116,7 @@ export function Privacy() {
           <li>Your email is used for the verification code, password reset and updates on your requests.</li>
           <li>Your mobile is shared only with our shelter team to arrange the pick-up. One exception: when a request for a pet listed by its owner is approved, the owner and the adopter see each other's mobile, so they can call or WhatsApp to plan the hand-over.</li>
           <li>Passwords are stored encrypted. We cannot see them.</li>
+          <li>"Use my live location" is optional. Your browser asks you first. The location is sent once to a free lookup service (BigDataCloud) to find the city name. Only the city name goes into the form; we do not save your exact location.</li>
           <li>We never sell or share your details with anyone else.</li>
           <li>Write to us from the Contact page to delete your account.</li>
         </ul>

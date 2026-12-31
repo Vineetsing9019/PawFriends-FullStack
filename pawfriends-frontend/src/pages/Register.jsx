@@ -6,10 +6,11 @@ import { NAME, EMAIL, PHONE, PHONE_INPUT, CITY, PASSWORD, cleanPhone } from '../
 import { useBusy } from '../components/core/useBusy'
 import { rememberVerify } from '../components/core/verifyStore'
 import { usePageTitle } from '../components/PageTitle'
+import UseMyLocation from '../components/UseMyLocation'
 
 // Step 1: fill the form. The API emails a 6-digit code, then we go to /verify-email.
 export default function Register() {
-  const { register, handleSubmit, watch, formState: { errors } } = useForm();
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [busy, run] = useBusy();
@@ -56,6 +57,9 @@ export default function Register() {
               <label className="form-label" htmlFor="reg-city">City</label>
               <input id="reg-city" autoComplete="address-level2" className="form-control" {...register('city', CITY)} />
               {errors.city && <small className="text-danger">{errors.city.message}</small>}
+            </div>
+            <div className="col-12 mb-3 pf-locate-row">
+              <UseMyLocation onCity={city => setValue('city', city, { shouldValidate: true, shouldDirty: true })} />
             </div>
           </div>
           <div className="mb-3">

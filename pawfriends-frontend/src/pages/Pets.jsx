@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../toast'
+import UseMyLocation from '../components/UseMyLocation'
 import PetCard from '../components/PetCard'
 import CardSkeleton from '../components/core/CardSkeleton'
 import { useLive } from '../components/core/useLive'
@@ -129,6 +130,14 @@ export default function Pets() {
     setParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
   }
   // what the visitor asked for, in words: "puppy" in Pune
+  // "Pets near me": the city of this phone or laptop. When pets are listed there, the City filter is set to it.
+  function nearMe(found) {
+    const match = cities.find(c => c.toLowerCase() === found.toLowerCase());
+    if (!match) return 'No pets are listed in ' + found + ' yet. Pick a city close to you from the list.';
+    set('city', match);
+    return 'Showing pets in ' + match + '.';
+  }
+
   const asked = [t && '“' + t + '”', category, gender, city && 'in ' + city].filter(Boolean).join(' ');
 
   return (
@@ -173,6 +182,7 @@ export default function Pets() {
           <input className="form-check-input" type="checkbox" id="av" checked={onlyAvailable} onChange={e => set('all', e.target.checked ? '' : '1')} />
           <label className="form-check-label small" htmlFor="av">Show only pets available now</label>
         </div>
+        <UseMyLocation label="Pets near me" onCity={nearMe} />
         <div className="small text-muted" aria-live="polite">
           {loading ? 'Loading pets…' : list.error && !shown.length ? '' : <>{list.total} pet{list.total === 1 ? '' : 's'} found</>}
           {filtered && <> · <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={clear}>Clear filters</button></>}
