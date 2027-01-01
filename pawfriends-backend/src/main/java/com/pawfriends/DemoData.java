@@ -74,99 +74,99 @@ public class DemoData implements CommandLineRunner {
         Category hamster = category("Hamster", "🐹", "Tiny pocket pets, easy to care for");
 
         // ---- pets waiting for a home ----
-        Pet bella = pet("Bella", "Indian Dog (Indie)", "2 years", "Female", "Medium", "Brown", dog, "Mumbai", "bella.jpg", true, true,
+        Pet bella = pet("Bella", "Indian Dog (Indie)", "2 years", "Female", "Medium", "Brown", dog, "Badlapur", "bella.jpg", true, true,
                 "Friendly rescued dog, vaccinated and ready for a loving family. Loves belly rubs and morning walks.");
-        Pet tyson = pet("Tyson", "Beagle", "8 months", "Male", "Medium", "Tri-colour", dog, "Pune", "tyson.jpg", true, false,
+        Pet tyson = pet("Tyson", "Beagle", "8 months", "Male", "Medium", "Tri-colour", dog, "Badlapur", "tyson.jpg", true, false,
                 "Healthy and curious beagle puppy, loves to sniff around on walks. Good with kids.");
-        pet("Misty", "Persian Cat", "3 years", "Female", "Small", "White", cat, "Mumbai", "misty.jpg", true, true,
+        pet("Misty", "Persian Cat", "3 years", "Female", "Small", "White", cat, "Badlapur", "misty.jpg", true, true,
                 "Calm indoor cat with a soft long coat. Loves a warm lap and quiet evenings.");
-        Pet mithu = pet("Mithu", "Indian Parrot", "5 months", "Male", "Small", "Green", bird, "Thane", "mithu.jpg", false, false,
+        Pet mithu = pet("Mithu", "Indian Parrot", "5 months", "Male", "Small", "Green", bird, "Badlapur", "mithu.jpg", false, false,
                 "Young green parrot, already learning to say a few words. Needs a big cage and fresh fruit.");
-        pet("Masakalli", "Pigeon", "3 years", "Female", "Small", "Grey", bird, "Mumbai", "masakalli.jpg", false, false,
+        pet("Masakalli", "Pigeon", "3 years", "Female", "Small", "Grey", bird, "Badlapur", "masakalli.jpg", false, false,
                 "Gentle rescued pigeon, wing fully healed. Happy on a balcony with a small shelter.");
-        pet("Mavric", "Golden Retriever", "4 years", "Male", "Large", "Golden", dog, "Pune", "mavric.jpg", true, true,
+        pet("Mavric", "Golden Retriever", "4 years", "Male", "Large", "Golden", dog, "Badlapur", "mavric.jpg", true, true,
                 "Very gentle and great with children. Knows sit, shake and fetch.");
-        pet("Dora", "Siberian Husky", "3 years", "Female", "Large", "Black and white", dog, "Nashik", "dora.jpg", true, false,
+        pet("Dora", "Siberian Husky", "3 years", "Female", "Large", "Black and white", dog, "Badlapur", "dora.jpg", true, false,
                 "Energetic and playful, needs daily exercise and a cool home.");
-        pet("Bunny", "Netherland Dwarf Rabbit", "1 year", "Female", "Small", "White", rabbit, "Mumbai", "bunny.jpg", false, true,
+        pet("Bunny", "Netherland Dwarf Rabbit", "1 year", "Female", "Small", "White", rabbit, "Badlapur", "bunny.jpg", false, true,
                 "Soft and friendly, loves carrots and green leaves. Litter trained.");
-        pet("Rocky", "Labrador", "2 years", "Male", "Large", "Yellow", dog, "Thane", "rocky.jpg", true, true,
+        pet("Rocky", "Labrador", "2 years", "Male", "Large", "Yellow", dog, "Badlapur", "rocky.jpg", true, true,
                 "Happy Labrador who loves to play fetch and swim.");
-        pet("Simba", "Rajapalayam", "3 years", "Male", "Large", "White", dog, "Kolhapur", "simba.jpg", true, false,
+        pet("Simba", "Rajapalayam", "3 years", "Male", "Large", "White", dog, "Badlapur", "simba.jpg", true, false,
                 "Loyal Indian breed, a great guard dog for a house with a yard.");
-        pet("Pillu", "Chippiparai", "1 year", "Male", "Medium", "Fawn", dog, "Nagpur", "pillu.jpg", true, false,
+        pet("Pillu", "Chippiparai", "1 year", "Male", "Medium", "Fawn", dog, "Badlapur", "pillu.jpg", true, false,
                 "Fast and slim Indian breed, very active. Best for a family that runs.");
-        Pet rani = pet("Rani", "Mudhol Hound", "2 years", "Female", "Medium", "Fawn", dog, "Pune", "rani.jpg", true, true,
+        Pet rani = pet("Rani", "Mudhol Hound", "2 years", "Female", "Medium", "Fawn", dog, "Badlapur", "rani.jpg", true, true,
                 "Graceful Indian hound, calm at home and quick outside.");
-        pet("Tommy", "Kombai", "3 years", "Male", "Medium", "Red-brown", dog, "Mumbai", "tommy.jpg", true, false,
+        pet("Tommy", "Kombai", "3 years", "Male", "Medium", "Red-brown", dog, "Badlapur", "tommy.jpg", true, false,
                 "Brave and protective, good for a house with a yard.");
-        pet("Golu", "Budgie", "1 year", "Male", "Small", "Blue", bird, "Mumbai", "golu.jpg", false, false,
+        pet("Golu", "Budgie", "1 year", "Male", "Small", "Blue", bird, "Badlapur", "golu.jpg", false, false,
                 "Colourful little bird that sings every morning.");
-        pet("Tiger", "Indian Cat (Tabby)", "2 years", "Male", "Small", "Striped grey", cat, "Thane", "tiger.jpg", true, true,
+        pet("Tiger", "Indian Cat (Tabby)", "2 years", "Male", "Small", "Striped grey", cat, "Badlapur", "tiger.jpg", true, true,
                 "Playful striped cat, litter trained and loves window seats.");
-        pet("Sweety", "Black Labrador", "3 years", "Female", "Large", "Black", dog, "Nashik", "sweety.jpg", true, true,
+        pet("Sweety", "Black Labrador", "3 years", "Female", "Large", "Black", dog, "Badlapur", "sweety.jpg", true, true,
                 "Sweet and calm, loves people and car rides.");
-        pet("Lakshmi", "Gir Cow", "4 years", "Female", "Large", "Red and white", cow, "Nashik", "lakshmi.jpg", true, false,
-                "Healthy and gentle Gir cow, needs a farm with space.");
-        pet("Nandi", "Sahiwal Bull", "10 years", "Male", "Large", "Brown", cow, "Kolhapur", "nandi.jpg", true, false,
-                "Old and peaceful, looking for a calm gaushala or farm to retire.");
-        pet("Shankar", "Tharparkar Bull", "7 years", "Male", "Large", "White and grey", cow, "Nagpur", "shankar.jpg", true, false,
-                "Strong and friendly, used to village life.");
-        pet("Zara", "Turkish Angora", "2 years", "Female", "Small", "White", cat, "Pune", "zara.jpg", true, false,
+        pet("Lakshmi", "Gir Cow", "4 years", "Female", "Large", "Red and white", cow, "Badlapur", "lakshmi.jpg", true, false,
+                "Gir cows come from the Gir region of Gujarat and are one of India's hardiest dairy breeds, known for rich A2 milk and a very calm nature. Lakshmi was rescued from a roadside and is gentle and healthy, safe around our other cows, goats and visitors. She needs a farm or gaushala with grazing space.");
+        pet("Nandi", "Sahiwal Bull", "10 years", "Male", "Large", "Brown", cow, "Badlapur", "nandi.jpg", true, false,
+                "Sahiwal cattle are a heat-tolerant breed from the Punjab region, valued for their strength and gentle temperament. Nandi is an old, peaceful bull retired from farm work; he is hand-reared by our staff and kept safely in his own clean pen, away from the smaller animals. He is looking for a quiet gaushala or farm to retire in.");
+        pet("Shankar", "Tharparkar Bull", "7 years", "Male", "Large", "White and grey", cow, "Badlapur", "shankar.jpg", true, false,
+                "Tharparkar is a sturdy white-grey breed from the Thar desert border, well suited to India's climate. Shankar grew up in a village and is friendly and used to people; he is dewormed, handled daily by our gaushala team and housed separately, so he is safe around the other animals. He needs a farm or gaushala with space to roam.");
+        pet("Zara", "Turkish Angora", "2 years", "Female", "Small", "White", cat, "Badlapur", "zara.jpg", true, false,
                 "Sweet, calm white cat who loves sitting by the window and being brushed.");
-        pet("Chikku", "Indian Spitz", "1 year", "Male", "Small", "White", dog, "Thane", "chikku.jpg", true, false,
+        pet("Chikku", "Indian Spitz", "1 year", "Male", "Small", "White", dog, "Badlapur", "chikku.jpg", true, false,
                 "Small, fluffy and full of energy. Loves to play ball and greets everyone at the door.");
 
         // ---- more pets waiting for a home ----
-        pet("Simran", "Persian Cat", "2 years", "Female", "Small", "Cream", cat, "Mumbai", "simran.jpg", true, true,
+        pet("Simran", "Persian Cat", "2 years", "Female", "Small", "Cream", cat, "Badlapur", "simran.jpg", true, true,
                 "Fluffy long-haired cat, calm and affectionate. Loves a warm lap and gentle brushing.");
-        pet("Kaju", "Indian Billi (Domestic)", "1 year", "Male", "Small", "Brown tabby", cat, "Pune", "kaju.jpg", true, false,
+        pet("Kaju", "Indian Billi (Domestic)", "1 year", "Male", "Small", "Brown tabby", cat, "Badlapur", "kaju.jpg", true, false,
                 "Playful young street-rescue cat, litter trained and great with children.");
-        pet("Mishti", "Siamese Cat", "3 years", "Female", "Small", "Cream and brown", cat, "Thane", "mishti.jpg", true, true,
+        pet("Mishti", "Siamese Cat", "3 years", "Female", "Small", "Cream and brown", cat, "Badlapur", "mishti.jpg", true, true,
                 "Talkative and loving Siamese, follows you around the house. Happy indoors.");
-        pet("Pari", "Maine Coon", "2 years", "Female", "Medium", "Grey", cat, "Nashik", "pari.jpg", true, true,
+        pet("Pari", "Maine Coon", "2 years", "Female", "Medium", "Grey", cat, "Badlapur", "pari.jpg", true, true,
                 "Big, gentle and fluffy. Gets along with other pets and loves a sunny window.");
-        pet("Mano", "Indian Cat (Tabby)", "6 months", "Male", "Small", "Striped grey", cat, "Nagpur", "mano.jpg", false, false,
+        pet("Mano", "Indian Cat (Tabby)", "6 months", "Male", "Small", "Striped grey", cat, "Badlapur", "mano.jpg", false, false,
                 "Curious little kitten looking for his first family. Full of energy and cuddles.");
-        pet("Gauri", "Gir Cow", "3 years", "Female", "Large", "Red and white", cow, "Nashik", "gauri.jpg", true, false,
-                "Healthy young Gir cow, very gentle. Needs a farm or gaushala with grazing space.");
-        pet("Kapila", "Sahiwal Cow", "5 years", "Female", "Large", "Reddish brown", cow, "Kolhapur", "kapila.jpg", true, false,
-                "Calm and friendly dairy cow, used to being hand-fed. Looking for a caring farm home.");
-        pet("Bhola", "Tharparkar Bull", "6 years", "Male", "Large", "White and grey", cow, "Pune", "bhola.jpg", true, false,
-                "Strong, peaceful bull used to village life. Needs a gaushala or farm to settle in.");
-        pet("Pinky", "Budgie", "1 year", "Female", "Small", "Blue and white", bird, "Mumbai", "pinky.jpg", false, false,
+        pet("Gauri", "Holstein Friesian (HF) Cow", "3 years", "Female", "Large", "Black and white", cow, "Badlapur", "gauri.jpg", true, false,
+                "Holstein Friesian cows are the most common dairy cows in Maharashtra, easy to recognise by their black-and-white coat. Gauri is a healthy, very gentle young cow who was surrendered when her owner could no longer keep her; she is calm and safe around our other cattle and goats. She needs a farm or gaushala with grazing space.");
+        pet("Kapila", "Sahiwal Cow", "5 years", "Female", "Large", "Reddish brown", cow, "Badlapur", "kapila.jpg", true, false,
+                "Sahiwal is a hardy Indian dairy breed known for gentle cows and good milk. Kapila is calm and friendly, used to being hand-fed and groomed by our staff; she mixes peacefully with the other cows and is safe around children. She is looking for a caring farm or gaushala home.");
+        pet("Bhola", "Tharparkar Bull", "6 years", "Male", "Large", "White and grey", cow, "Badlapur", "bhola.jpg", true, false,
+                "Tharparkar bulls are a sturdy white-grey Indian breed built for hot, dry weather. Bhola is strong but very peaceful, hand-reared at our gaushala and used to daily handling; he is health-checked, dewormed and kept in his own clean enclosure so the smaller rescues stay safe. He needs a gaushala or farm to settle into.");
+        pet("Pinky", "Budgie", "1 year", "Female", "Small", "Blue and white", bird, "Badlapur", "pinky.jpg", false, false,
                 "Cheerful little budgie that chirps all day. Happy with a friend bird and a roomy cage.");
-        pet("Cookie", "Cockatiel", "2 years", "Male", "Small", "Grey and yellow", bird, "Thane", "cookie.jpg", false, false,
+        pet("Cookie", "Cockatiel", "2 years", "Male", "Small", "Grey and yellow", bird, "Badlapur", "cookie.jpg", false, false,
                 "Friendly cockatiel with a sweet whistle. Loves head scratches and fresh millet.");
-        pet("Nila", "Lovebird", "1 year", "Female", "Small", "Green and peach", bird, "Pune", "nila.jpg", false, false,
+        pet("Nila", "Lovebird", "1 year", "Female", "Small", "Green and peach", bird, "Badlapur", "nila.jpg", false, false,
                 "Bright, active lovebird. Best adopted in a pair so she always has company.");
-        pet("Motu", "Holland Lop Rabbit", "1 year", "Male", "Small", "Brown and white", rabbit, "Mumbai", "motu.jpg", false, true,
+        pet("Motu", "Holland Lop Rabbit", "1 year", "Male", "Small", "Brown and white", rabbit, "Badlapur", "motu.jpg", false, true,
                 "Round, floppy-eared and very friendly. Litter trained and loves fresh greens.");
-        pet("Snowball", "Dutch Rabbit", "2 years", "Female", "Small", "White and black", rabbit, "Nashik", "snowball.jpg", false, true,
+        pet("Snowball", "Dutch Rabbit", "2 years", "Female", "Small", "White and black", rabbit, "Badlapur", "snowball.jpg", false, true,
                 "Gentle and quiet, hops over for a cuddle. A good first pet for a calm home.");
-        pet("Meghna", "Osmanabadi Goat", "1 year", "Female", "Medium", "Black", goat, "Kolhapur", "meghna.jpg", true, false,
+        pet("Meghna", "Osmanabadi Goat", "1 year", "Female", "Medium", "Black", goat, "Badlapur", "meghna.jpg", true, false,
                 "Friendly, well-handled goat kid. Needs a farm or gaushala with other goats.");
-        pet("Chhotu", "Jamunapari Goat", "8 months", "Male", "Medium", "White and brown", goat, "Nagpur", "chhotu.jpg", false, false,
+        pet("Chhotu", "Jamunapari Goat", "8 months", "Male", "Medium", "White and brown", goat, "Badlapur", "chhotu.jpg", false, false,
                 "Playful and curious goat kid who loves to climb. Looking for a farm home.");
-        pet("Peanut", "Roborovski Hamster", "6 months", "Male", "Small", "Sandy brown", hamster, "Mumbai", "peanut.jpg", false, false,
+        pet("Peanut", "Roborovski Hamster", "6 months", "Male", "Small", "Sandy brown", hamster, "Badlapur", "peanut.jpg", false, false,
                 "Tiny, speedy and fun to watch. Needs a safe cage with a wheel and tunnels.");
 
         // ---- already adopted (for the Adopted Pets page) ----
-        Pet henry = adopted("Henry", "German Shepherd", "4 years", "Male", "Large", "Black and tan", dog, "Mumbai", "henry.jpg",
+        Pet henry = adopted("Henry", "German Shepherd", "4 years", "Male", "Large", "Black and tan", dog, "Badlapur", "henry.jpg",
                 "Smart and obedient, trained to sit, stay and come.", priya, LocalDate.of(2026, 11, 25));
-        Pet coco = adopted("Coco", "Cocker Spaniel", "2 years", "Female", "Medium", "Golden", dog, "Pune", "coco.jpg",
+        Pet coco = adopted("Coco", "Cocker Spaniel", "2 years", "Female", "Medium", "Golden", dog, "Badlapur", "coco.jpg",
                 "Gentle and cuddly, loves children.", amit, LocalDate.of(2026, 10, 12));
-        Pet leo = adopted("Leo", "Indian Cat (Silver Tabby)", "1 year", "Male", "Small", "Silver tabby", cat, "Thane", "leo.jpg",
+        Pet leo = adopted("Leo", "Indian Cat (Silver Tabby)", "1 year", "Male", "Small", "Silver tabby", cat, "Badlapur", "leo.jpg",
                 "Curious striped kitten who follows you everywhere.", rohit, LocalDate.of(2026, 9, 30));
-        adopted("Chintu", "Lovebird", "8 months", "Male", "Small", "Green and orange", bird, "Mumbai", "chintu.jpg",
+        adopted("Chintu", "Lovebird", "8 months", "Male", "Small", "Green and orange", bird, "Badlapur", "chintu.jpg",
                 "Cheerful lovebird, sings when the sun comes up.", pooja, LocalDate.of(2026, 11, 2));
-        adopted("Oreo", "Bombay Cat", "3 years", "Male", "Small", "Black", cat, "Mumbai", "oreo.jpg",
+        adopted("Oreo", "Bombay Cat", "3 years", "Male", "Small", "Black", cat, "Badlapur", "oreo.jpg",
                 "Sleek black cat who loves to nap in sunny corners. Found a loving home.", rohit, LocalDate.of(2026, 11, 20));
-        adopted("Fluffy", "Angora Rabbit", "2 years", "Female", "Small", "White", rabbit, "Pune", "fluffy.jpg",
+        adopted("Fluffy", "Angora Rabbit", "2 years", "Female", "Small", "White", rabbit, "Badlapur", "fluffy.jpg",
                 "Super soft and gentle, loves being brushed. Happily adopted.", neha, LocalDate.of(2026, 12, 2));
-        adopted("Nibbles", "Syrian Hamster", "1 year", "Male", "Small", "Golden", hamster, "Thane", "nibbles.jpg",
+        adopted("Nibbles", "Syrian Hamster", "1 year", "Male", "Small", "Golden", hamster, "Badlapur", "nibbles.jpg",
                 "Friendly golden hamster who loves his wheel. Found a caring family.", pooja, LocalDate.of(2026, 12, 8));
-        adopted("Snowy", "Angora Rabbit", "2 years", "Female", "Small", "White", rabbit, "Nashik", "snowy.jpg",
+        adopted("Snowy", "Angora Rabbit", "2 years", "Female", "Small", "White", rabbit, "Badlapur", "snowy.jpg",
                 "Fluffy and calm, loves being brushed.", karan, LocalDate.of(2026, 8, 15));
 
         // ---- adoption requests ----
