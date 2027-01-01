@@ -390,3 +390,28 @@ a.pf-row:active { background: #eef2f7; }
 .pf-locate-btn { padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: none; text-align: left; }
 .pf-locate-btn:hover, .pf-locate-btn:focus-visible { text-decoration: underline; }
 .pf-locate-row { margin-top: -12px; }
+
+/* ---- Polish: a pointer cursor on everything clickable (native controls + our custom ones) ---- */
+button:not(:disabled), a[href], [role="button"], label[for], summary,
+.nav-link, .dropdown-item, .dropdown-toggle, .page-link,
+.pf-chip, .pf-tab, .pf-bell, .form-check-input, select.form-select, select.form-control {
+  cursor: pointer;
+}
+/* a control that is off shows the "blocked" cursor, never a hand */
+button:disabled, .btn:disabled, .btn.disabled, fieldset:disabled .btn,
+.form-check-input:disabled, [aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* ---- Polish: a clear underline under the active / hovered top-bar link (wide screens) ---- */
+/* Not on the "More" toggle: its ::after is Bootstrap's dropdown caret, so we leave that one alone. */
+@media (min-width: 992px) {
+  .pf-navbar .navbar-nav .nav-link { position: relative; transition: color .15s ease; }
+  .pf-navbar .navbar-nav > .nav-item > .nav-link:not(.dropdown-toggle)::after {
+    content: ""; position: absolute; left: .5rem; right: .5rem; bottom: 2px; height: 2px;
+    background: #fff; border-radius: 2px; transform: scaleX(0); transform-origin: center;
+    transition: transform .18s ease;
+  }
+  .pf-navbar .navbar-nav > .nav-item > .nav-link:not(.dropdown-toggle):hover::after,
+  .pf-navbar .navbar-nav > .nav-item > .nav-link:not(.dropdown-toggle).active::after { transform: scaleX(1); }
+}
