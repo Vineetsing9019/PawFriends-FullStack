@@ -13,11 +13,13 @@ services:
         value: demo
       - key: JWT_SECRET
         generateValue: true
-      # Real email OTP. Set the VALUES in the Render dashboard (Environment tab), never here:
-      #   MAIL_USERNAME = the Gmail address that sends the codes
-      #   MAIL_PASSWORD = that Gmail's 16-character App Password (2-Step Verification must be on)
+      # Real email OTP over Brevo's HTTPS API (the free host blocks outbound SMTP, so Gmail
+      # cannot send here; Brevo's free plan sends over https, which is not blocked).
+      # Set the VALUES in the Render dashboard (Environment tab), never here:
+      #   BREVO_API_KEY      = the API key from the Brevo account (SMTP & API -> API keys)
+      #   BREVO_SENDER_EMAIL = a sender address verified in that Brevo account
       # With both set, the live site emails real codes instead of showing them on screen.
-      - key: MAIL_USERNAME
+      - key: BREVO_API_KEY
         sync: false
-      - key: MAIL_PASSWORD
+      - key: BREVO_SENDER_EMAIL
         sync: false
