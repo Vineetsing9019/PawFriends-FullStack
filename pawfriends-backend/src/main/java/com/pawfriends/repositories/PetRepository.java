@@ -11,11 +11,13 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.pawfriends.models.Category;
 import com.pawfriends.models.Pet;
+import com.pawfriends.models.User;
 
 import jakarta.persistence.LockModeType;
 
@@ -54,4 +56,14 @@ public interface PetRepository extends JpaRepository<Pet, Integer>, JpaSpecifica
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Pet p where p.id = :id")
     Optional<Pet> lockById(@Param("id") Integer id);
+
+    // Deleting an account: a shelter pet this person adopted keeps its status, but loses the link to them.
+    @Modifying
+    @Query("update Pet p set p.adoptedBy = null where p.adoptedBy = :user")
+    int clearAdoptedBy(@Param("user") User user);
+
+    // Deleting an account: remove the pets this person had listed (their dependent rows are gone first).
+    @Modifying
+    @Query("delete from Pet p where p.postedBy = :user")
+    int deletePostedBy(@Param("user") User user);
 }

@@ -74,6 +74,11 @@ public class Forms {
             @NotBlank(message = "Please enter a new password") @Pattern(regexp = PASSWORD, message = PASSWORD_MSG) String newPassword) {
     }
 
+    // Delete my account: the current password confirms it really is the owner
+    public record DeleteAccountForm(
+            @NotBlank(message = "Please enter your password to confirm") String password) {
+    }
+
     public record ProfileForm(
             @NotBlank(message = "Please enter your name") @Pattern(regexp = NAME, message = NAME_MSG) String name,
             @NotBlank(message = "Please enter your phone number") @Pattern(regexp = PHONE, message = PHONE_MSG) String phone,

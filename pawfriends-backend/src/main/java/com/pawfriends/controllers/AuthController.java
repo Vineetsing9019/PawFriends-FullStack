@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.pawfriends.config.ClientIp;
 import com.pawfriends.config.RateLimiter;
 import com.pawfriends.dto.Forms.ChangePasswordForm;
+import com.pawfriends.dto.Forms.DeleteAccountForm;
 import com.pawfriends.dto.Forms.EmailForm;
 import com.pawfriends.dto.Forms.LoginForm;
 import com.pawfriends.dto.Forms.OtpForm;
@@ -118,6 +120,13 @@ public class AuthController {
     @PutMapping("/me/password")
     public Map<String, Object> changePassword(@Valid @RequestBody ChangePasswordForm form, Principal principal) {
         return authService.changePassword(principal.getName(), form);
+    }
+
+    @Operation(summary = "Delete my account and all my data (needs the current password)")
+    @DeleteMapping("/me")
+    public Map<String, String> deleteAccount(@Valid @RequestBody DeleteAccountForm form, Principal principal) {
+        authService.deleteAccount(principal.getName(), form.password());
+        return Map.of("message", "Your account and all your data have been deleted.");
     }
 
     @Operation(summary = "Health check")

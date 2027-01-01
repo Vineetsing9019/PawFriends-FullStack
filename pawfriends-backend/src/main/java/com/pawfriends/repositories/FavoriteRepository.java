@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -30,4 +31,10 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Integer> {
     List<Favorite> findByPet(Pet pet);
 
     long countByUser(User user);
+
+    // Deleting an account: remove this person's favourites, and any favourite (by anyone) on a pet
+    // this person had listed (that listing is going away with them).
+    @Modifying
+    @Query("delete from Favorite f where f.user = :user or f.pet in (select p from Pet p where p.postedBy = :user)")
+    int deleteForUserAndTheirPets(@Param("user") User user);
 }

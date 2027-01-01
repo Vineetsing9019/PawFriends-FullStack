@@ -18,6 +18,12 @@ import com.pawfriends.dto.Forms.RegisterForm;
 import com.pawfriends.dto.Forms.ResetPasswordForm;
 import com.pawfriends.models.OtpCode;
 import com.pawfriends.models.User;
+import com.pawfriends.repositories.AdoptionRequestRepository;
+import com.pawfriends.repositories.FavoriteRepository;
+import com.pawfriends.repositories.NotificationRepository;
+import com.pawfriends.repositories.OtpCodeRepository;
+import com.pawfriends.repositories.PetRepository;
+import com.pawfriends.repositories.StoryRepository;
 import com.pawfriends.repositories.UserRepository;
 
 // Register, email OTP, login, forgot password, profile
@@ -44,6 +50,25 @@ public class AuthService {
 
     @Autowired
     private NotificationService notificationService;
+
+    // repositories used only when a member deletes their account (remove everything tied to them)
+    @Autowired
+    private AdoptionRequestRepository adoptionRequestRepository;
+
+    @Autowired
+    private FavoriteRepository favoriteRepository;
+
+    @Autowired
+    private StoryRepository storyRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private PetRepository petRepository;
+
+    @Autowired
+    private OtpCodeRepository otpCodeRepository;
 
     public static final String CODE_SENT_IF_WAITING = "If this email is waiting for a code, we sent a new one.";
     public static final String RESET_SENT_IF_ACCOUNT = "If this email has an account, we sent a reset code to it.";
@@ -229,6 +254,29 @@ public class AuthService {
         user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
         return "You are logged out on every device.";
+    }
+
+    // Delete my account: check the password, then remove everything that points at this person or at
+    // the pets they listed, and finally the account itself. One transaction: all of it, or none of it.
+    // Shelter pets they had adopted are kept (they are the shelter's), but lose the link to this person.
+    @Transactional
+    public void deleteAccount(String email, String password) {
+        User user = findUser(email);
+        if (user.isDemoAccount()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The demo accounts are shared with everyone and cannot be deleted. Register your own account to try this.");
+        }
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your password is wrong.");
+        }
+        adoptionRequestRepository.deleteForUserAndTheirPets(user);   // requests: theirs, and any on their listings
+        favoriteRepository.deleteForUserAndTheirPets(user);          // favourites: theirs, and any on their listings
+        storyRepository.deleteForUserAndTheirPets(user);             // stories: theirs, and any on their listings
+        notificationRepository.deleteAllOf(user);                    // their notifications
+        petRepository.clearAdoptedBy(user);                          // shelter pets they adopted: keep, unlink
+        petRepository.deletePostedBy(user);                          // their own listings: remove
+        otpCodeRepository.deleteByEmail(user.getEmail());            // any codes ever sent to their email
+        userRepository.delete(user);                                 // the account last of all
     }
 
     public User updateProfile(String email, ProfileForm form) {

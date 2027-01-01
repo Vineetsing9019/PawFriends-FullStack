@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -87,4 +88,9 @@ public interface AdoptionRequestRepository extends JpaRepository<AdoptionRequest
     Optional<AdoptionRequest> findFirstByPetAndStatusOrderByIdDesc(Pet pet, String status);
 
     long countByStatusAndVisitDateAfter(String status, LocalDateTime after);
+
+    // Deleting an account: remove this person's requests, and any request (by anyone) on a pet they listed.
+    @Modifying
+    @Query("delete from AdoptionRequest r where r.user = :user or r.pet in (select p from Pet p where p.postedBy = :user)")
+    int deleteForUserAndTheirPets(@Param("user") User user);
 }

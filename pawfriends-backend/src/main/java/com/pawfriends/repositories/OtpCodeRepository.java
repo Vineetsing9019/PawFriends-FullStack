@@ -30,4 +30,9 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, Integer> {
     @Modifying
     @Query("delete from OtpCode o where o.createdAt < :before")
     int deleteCreatedBefore(@Param("before") LocalDateTime before);
+
+    // Deleting an account: remove every code that was sent to this email (stored in small letters)
+    @Modifying
+    @Query("delete from OtpCode o where o.email = :email")
+    int deleteByEmail(@Param("email") String email);
 }
