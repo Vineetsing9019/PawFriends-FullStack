@@ -13,3 +13,11 @@ services:
         value: demo
       - key: JWT_SECRET
         generateValue: true
+      # Real email OTP. Set the VALUES in the Render dashboard (Environment tab), never here:
+      #   MAIL_USERNAME = the Gmail address that sends the codes
+      #   MAIL_PASSWORD = that Gmail's 16-character App Password (2-Step Verification must be on)
+      # With both set, the live site emails real codes instead of showing them on screen.
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
