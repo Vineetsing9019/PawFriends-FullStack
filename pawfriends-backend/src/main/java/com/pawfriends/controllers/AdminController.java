@@ -31,6 +31,7 @@ import com.pawfriends.models.Pet;
 import com.pawfriends.models.User;
 import com.pawfriends.repositories.CategoryRepository;
 import com.pawfriends.repositories.ListFilters;
+import com.pawfriends.repositories.PetRepository;
 import com.pawfriends.repositories.UserRepository;
 import com.pawfriends.services.AdoptionService;
 import com.pawfriends.services.ContactService;
@@ -63,6 +64,9 @@ public class AdminController {
 
     @Autowired
     private CategoryRepository categoryRepository;
+
+    @Autowired
+    private PetRepository petRepository;
 
     @Autowired
     private PublicLists publicLists;
@@ -199,6 +203,21 @@ public class AdminController {
         c = categoryRepository.save(c);
         publicLists.changed();
         return c;
+    }
+
+    @Operation(summary = "Delete a category (only when no pets use it)")
+    @DeleteMapping("/categories/{id}")
+    public Map<String, String> deleteCategory(@PathVariable Integer id) {
+        Category c = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+        long pets = petRepository.countByCategory(c);
+        if (pets > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This category still has " + pets + " pet" + (pets == 1 ? "" : "s") + ". Move or remove them first.");
+        }
+        categoryRepository.delete(c);
+        publicLists.changed();
+        return Map.of("message", "Category deleted");
     }
 
     // ---- contact messages ----
