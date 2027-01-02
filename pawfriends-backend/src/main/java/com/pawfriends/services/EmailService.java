@@ -64,7 +64,7 @@ public class EmailService {
     @Value("${app.brevo.sender-email:}")
     private String brevoSenderEmail;
 
-    @Value("${app.brevo.sender-name:Paw Friends}")
+    @Value("${app.brevo.sender-name:Animal Haven}")
     private String brevoSenderName;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -202,11 +202,11 @@ public class EmailService {
     private String template(String heading, String bodyHtml) {
         return "<div style='font-family:Arial,sans-serif;background:#f3f6fb;padding:24px'>"
                 + "<div style='max-width:520px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb'>"
-                + "<div style='background:#0d6efd;color:#fff;padding:16px 22px;font-size:20px;font-weight:bold'>&#128062; Paw Friends</div>"
+                + "<div style='background:#0d6efd;color:#fff;padding:16px 22px;font-size:20px;font-weight:bold'>&#128062; Animal Haven</div>"
                 + "<div style='padding:22px;color:#1f2937;font-size:15px;line-height:1.6'>"
                 + "<h2 style='margin:0 0 12px;font-size:19px'>" + heading + "</h2>" + bodyHtml + "</div>"
                 + "<div style='padding:14px 22px;background:#f8f9fa;color:#6b7280;font-size:12px'>"
-                + "Paw Friends - free pet adoption. You got this email because of an action on your account.</div>"
+                + "Animal Haven - free pet adoption. You got this email because of an action on your account.</div>"
                 + "</div></div>";
     }
 }

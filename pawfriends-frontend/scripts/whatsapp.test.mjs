@@ -23,7 +23,7 @@ test('no real number = no chat link', () => {
 });
 
 test('a chat link: the number, then the text exactly as written', () => {
-  const text = 'Hi मीरा, this is about मोती & Raja #1 🐶 on Paw Friends: https://example.com/PawFriends-FullStack/pets/7?a=1&b=2\nSecond line + 100%';
+  const text = 'Hi मीरा, this is about मोती & Raja #1 🐶 on Animal Haven: https://example.com/PawFriends-FullStack/pets/7?a=1&b=2\nSecond line + 100%';
   const href = waChat('+91 98765 43210', text);
   assert.match(href, /^https:\/\/wa\.me\/919876543210\?text=[A-Za-z0-9%._~!*'()-]+$/);   // nothing raw: no &, #, space, newline
   assert.equal(textOf(href), text);
@@ -39,21 +39,21 @@ test('a share link has no number', () => {
 });
 
 test('the shelter to an applicant', () => {
-  assert.equal(requestChatText('Amit Sharma', 'Bruno'), 'Hi Amit, regarding your adoption request for Bruno on Paw Friends: ');
-  assert.equal(waChat('98765 43210', requestChatText('Amit', 'Bruno')), 'https://wa.me/919876543210?text=' + encodeURIComponent('Hi Amit, regarding your adoption request for Bruno on Paw Friends: '));
+  assert.equal(requestChatText('Amit Sharma', 'Bruno'), 'Hi Amit, regarding your adoption request for Bruno on Animal Haven: ');
+  assert.equal(waChat('98765 43210', requestChatText('Amit', 'Bruno')), 'https://wa.me/919876543210?text=' + encodeURIComponent('Hi Amit, regarding your adoption request for Bruno on Animal Haven: '));
   assert.equal(waChat('', requestChatText('Amit', 'Bruno')), null);
 });
 
 test('the messages', () => {
   const link = 'https://example.com/PawFriends-FullStack/pets/7';
-  assert.equal(petChatText('Kiran Test Adopter', { id: 7, name: 'Jalebi' }, link), 'Hi Kiran, this is about Jalebi on Paw Friends: ' + link);
-  assert.equal(petChatText('', { id: 7, name: 'Jalebi' }, link), 'Hi, this is about Jalebi on Paw Friends: ' + link);
+  assert.equal(petChatText('Kiran Test Adopter', { id: 7, name: 'Jalebi' }, link), 'Hi Kiran, this is about Jalebi on Animal Haven: ' + link);
+  assert.equal(petChatText('', { id: 7, name: 'Jalebi' }, link), 'Hi, this is about Jalebi on Animal Haven: ' + link);
   assert.equal(adoptedShareText({ id: 7, name: 'Misty', breed: 'Persian', category: { name: 'Cat' } }, link),
-    'Misty the Persian found a loving home through Paw Friends 🏡\nAdoption is always free. See Misty: ' + link);
-  assert.equal(adoptedShareText({ id: 7, name: 'Misty' }, link), 'Misty found a loving home through Paw Friends 🏡\nAdoption is always free. See Misty: ' + link);
+    'Misty the Persian found a loving home through Animal Haven 🏡\nAdoption is always free. See Misty: ' + link);
+  assert.equal(adoptedShareText({ id: 7, name: 'Misty' }, link), 'Misty found a loving home through Animal Haven 🏡\nAdoption is always free. See Misty: ' + link);
   assert.equal(storyShareText({ text: ' Best  decision\never! ', userName: 'Neha Joshi', pet: { name: 'Misty' } }, 'https://example.com/stories'),
-    'A happy adoption story from Paw Friends 🐾\n“Best decision ever!”\nNeha, adopted Misty\nRead more stories: https://example.com/stories');
+    'A happy adoption story from Animal Haven 🐾\n“Best decision ever!”\nNeha, adopted Misty\nRead more stories: https://example.com/stories');
   const long = storyShareText({ text: 'word '.repeat(200), userName: 'Neha' }, 'L');
   assert.ok(long.length < 400 && long.includes('…”\nNeha\nRead more stories: L'));
-  assert.equal(appShareText('https://example.com/'), 'Paw Friends: adopt a rescued pet for free, or find a loving home for a pet you can no longer keep. 🐾\nhttps://example.com/');
+  assert.equal(appShareText('https://example.com/'), 'Animal Haven: adopt a rescued pet for free, or find a loving home for a pet you can no longer keep. 🐾\nhttps://example.com/');
 });

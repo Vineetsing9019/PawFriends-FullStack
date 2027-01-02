@@ -52,26 +52,26 @@ function oneLine(text, max) {
 
 // The shelter's WhatsApp number comes from the build (VITE_SUPPORT_WHATSAPP). Not set = no button anywhere.
 export function supportChat() {
-  return waChat(import.meta.env?.VITE_SUPPORT_WHATSAPP, 'Hi Paw Friends, I have a question about adoption.');
+  return waChat(import.meta.env?.VITE_SUPPORT_WHATSAPP, 'Hi Animal Haven, I have a question about adoption.');
 }
 
-// "Hi Kiran, this is about Jalebi on Paw Friends: <link to the pet>"
+// "Hi Kiran, this is about Jalebi on Animal Haven: <link to the pet>"
 export function petChatText(name, pet, link) {
   const who = firstName(name);
-  return 'Hi' + (who ? ' ' + who : '') + ', this is about ' + pet.name + ' on Paw Friends: ' + (link || siteLink('pets/' + pet.id));
+  return 'Hi' + (who ? ' ' + who : '') + ', this is about ' + pet.name + ' on Animal Haven: ' + (link || siteLink('pets/' + pet.id));
 }
 
 // The shelter to the person who sent an adoption request (the admin's request page)
-// "Hi Amit, regarding your adoption request for Bruno on Paw Friends: " (the admin types the rest)
+// "Hi Amit, regarding your adoption request for Bruno on Animal Haven: " (the admin types the rest)
 export function requestChatText(userName, petName) {
   const who = firstName(userName);
-  return 'Hi' + (who ? ' ' + who : '') + ', regarding your adoption request for ' + petName + ' on Paw Friends: ';
+  return 'Hi' + (who ? ' ' + who : '') + ', regarding your adoption request for ' + petName + ' on Animal Haven: ';
 }
 
 // An adopted pet (the Adopted page)
 export function adoptedShareText(pet, link) {
   const kind = pet.breed || pet.category?.name;
-  return pet.name + (kind ? ' the ' + kind : '') + ' found a loving home through Paw Friends 🏡\nAdoption is always free. See ' + pet.name + ': '
+  return pet.name + (kind ? ' the ' + kind : '') + ' found a loving home through Animal Haven 🏡\nAdoption is always free. See ' + pet.name + ': '
     + (link || siteLink('pets/' + pet.id));
 }
 
@@ -79,12 +79,12 @@ export function adoptedShareText(pet, link) {
 export function storyShareText(story, link) {
   const who = firstName(story.userName);
   const by = [who, story.pet?.name ? 'adopted ' + story.pet.name : ''].filter(Boolean).join(', ');
-  return 'A happy adoption story from Paw Friends 🐾\n“' + oneLine(story.text, 280) + '”' + (by ? '\n' + by : '')
+  return 'A happy adoption story from Animal Haven 🐾\n“' + oneLine(story.text, 280) + '”' + (by ? '\n' + by : '')
     + '\nRead more stories: ' + (link || siteLink('stories'));
 }
 
 // Tell a friend about the site
-export const APP_SHARE_TEXT = 'Paw Friends: adopt a rescued pet for free, or find a loving home for a pet you can no longer keep. 🐾';
+export const APP_SHARE_TEXT = 'Animal Haven: adopt a rescued pet for free, or find a loving home for a pet you can no longer keep. 🐾';
 export function appShareText(link) {
   return APP_SHARE_TEXT + '\n' + (link || siteLink());
 }

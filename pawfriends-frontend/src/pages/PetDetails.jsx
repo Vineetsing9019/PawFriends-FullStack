@@ -109,9 +109,9 @@ export default function PetDetails() {
           {pet.healthNotes && <><h2 className="h6">Health</h2><p className="text-muted">{pet.healthNotes}</p></>}
 
           <ul className="list-unstyled small text-muted mb-3">
-            <li>{fromShelter ? 'Listed by the Paw Friends shelter' : 'Listed by ' + (lister || 'the owner') + ', who is rehoming their own pet'}{pet.createdAt ? ' · ' + niceDate(pet.createdAt) : ''}</li>
+            <li>{fromShelter ? 'Listed by the Animal Haven shelter' : 'Listed by ' + (lister || 'the owner') + ', who is rehoming their own pet'}{pet.createdAt ? ' · ' + niceDate(pet.createdAt) : ''}</li>
             {available && (fromShelter
-              ? <li>Visits are at the Paw Friends shelter{pet.city ? ' in ' + pet.city : ''}.</li>
+              ? <li>Visits are at the Animal Haven shelter{pet.city ? ' in ' + pet.city : ''}.</li>
               : <li>The shelter checks every request first. After approval, {lister || 'the owner'} contacts you to arrange the meet{pet.city ? ' in ' + pet.city : ''}.</li>)}
           </ul>
 

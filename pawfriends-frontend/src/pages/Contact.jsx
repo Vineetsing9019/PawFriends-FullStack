@@ -33,7 +33,7 @@ export default function Contact() {
       <div className="row g-4">
         <div className="col-md-5">
           <div className="pf-box mb-3">
-            <h2 className="h5">Paw Friends Shelter</h2>
+            <h2 className="h5">Animal Haven Shelter</h2>
             <p className="mb-1 d-flex gap-2"><Icon name="geo" className="mt-1" /> Shelter Road, Badlapur, Thane, Maharashtra 421503</p>
             <p className="mb-0 d-flex align-items-center gap-2"><Icon name="phone" /> <a className="pf-tap" href="tel:+919876543200">+91 98765 43200</a></p>
             <p className="mb-0 d-flex align-items-center gap-2"><Icon name="mail" /> <a className="pf-tap" href="mailto:hello@pawfriends.in">hello@pawfriends.in</a></p>
@@ -41,7 +41,7 @@ export default function Contact() {
             {/* only when the build has a number (VITE_SUPPORT_WHATSAPP); without one nothing shows */}
             <WhatsAppLink className="mt-3" href={supportChat()}>Chat with us on WhatsApp</WhatsAppLink>
           </div>
-          <iframe className="pf-map" title="Map of the Paw Friends shelter" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=73.21%2C19.13%2C73.27%2C19.18&layer=mapnik"></iframe>
+          <iframe className="pf-map" title="Map of the Animal Haven shelter" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=73.21%2C19.13%2C73.27%2C19.18&layer=mapnik"></iframe>
         </div>
         <div className="col-md-7">
           <form onSubmit={handleSubmit(send)} className="pf-box">

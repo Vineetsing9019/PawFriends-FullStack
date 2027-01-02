@@ -1,6 +1,6 @@
-# Paw Friends: back end (Spring Boot REST API)
+# Animal Haven: back end (Spring Boot REST API)
 
-The REST API for [Paw Friends](../README.md), a free pet adoption website.
+The REST API for [Animal Haven](../README.md), a free pet adoption website.
 
 | | |
 |---|---|

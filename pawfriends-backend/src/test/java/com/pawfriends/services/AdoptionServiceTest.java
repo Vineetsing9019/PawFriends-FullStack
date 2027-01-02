@@ -249,16 +249,16 @@ class AdoptionServiceTest {
         locked(r);
         LocalDateTime when = LocalDateTime.of(2030, 1, 5, 11, 0);
 
-        adoptionService.scheduleVisit(10, when, "Paw Friends shelter, Thane", "Bring an ID");
+        adoptionService.scheduleVisit(10, when, "Animal Haven shelter, Thane", "Bring an ID");
 
         assertThat(r.getStatus()).isEqualTo("VISIT");
         assertThat(r.getVisitDate()).isEqualTo(when);
-        assertThat(r.getVisitPlace()).isEqualTo("Paw Friends shelter, Thane");
+        assertThat(r.getVisitPlace()).isEqualTo("Animal Haven shelter, Thane");
         assertThat(bella.getStatus()).isEqualTo("AVAILABLE");
         verify(notificationService).notify(eq(amit), startsWith("Visit booked: meet Bella on Sat 5 Jan 2030, 11:00 AM"), any(String.class));
 
         // moving the visit keeps it a visit
-        adoptionService.scheduleVisit(10, when.plusDays(1), "Paw Friends shelter, Thane", null);
+        adoptionService.scheduleVisit(10, when.plusDays(1), "Animal Haven shelter, Thane", null);
         assertThat(r.getVisitDate()).isEqualTo(when.plusDays(1));
 
         adoptionService.approve(10, null);

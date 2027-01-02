@@ -20,7 +20,7 @@ export function shareText(pet) {
   let line = 'Meet ' + pet.name;
   if (who) line += ', ' + (/^(8|11-|18-|[aeiou])/i.test(who) ? 'an ' : 'a ') + who;
   if (pet.city) line += ' in ' + pet.city;
-  return line + ', looking for a loving home. Adoption is FREE on Paw Friends:';
+  return line + ', looking for a loving home. Adoption is FREE on Animal Haven:';
 }
 
 // Share a pet with friends: WhatsApp, copy link, or the phone's share sheet

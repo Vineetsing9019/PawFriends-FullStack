@@ -33,7 +33,7 @@ export default function Adopted() {
 
   return (
     <div className="container">
-      <PageTitle tabTitle="Adopted pets" title={title} text="Every one of them was adopted for free through Paw Friends.">
+      <PageTitle tabTitle="Adopted pets" title={title} text="Every one of them was adopted for free through Animal Haven.">
         <select className="form-select" aria-label="Animal type" value={type} onChange={e => setType(e.target.value)}>
           <option value="">All types</option>
           {(categoryList || []).map(c => <option key={c.id}>{c.name}</option>)}

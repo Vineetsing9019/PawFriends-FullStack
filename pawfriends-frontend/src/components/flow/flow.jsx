@@ -44,7 +44,7 @@ export const OPEN_STATUSES = ['PENDING', 'VISIT'];
 
 // Sets the browser tab title on pages that have no <PageTitle>
 export function useTabTitle(title) {
-  useEffect(() => { if (title) document.title = title + ' | Paw Friends'; }, [title]);
+  useEffect(() => { if (title) document.title = title + ' | Animal Haven'; }, [title]);
 }
 
 // Always asks the server, never the saved copy in the browser.

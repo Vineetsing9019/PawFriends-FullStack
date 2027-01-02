@@ -1,6 +1,6 @@
-# Paw Friends: front end (React)
+# Animal Haven: front end (React)
 
-The React app for [Paw Friends](../README.md), a free pet adoption website.
+The React app for [Animal Haven](../README.md), a free pet adoption website.
 
 | | |
 |---|---|

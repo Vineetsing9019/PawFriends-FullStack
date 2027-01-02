@@ -40,10 +40,10 @@ const pets = Object.entries(snapshot)
 for (const p of pets) {
   const url = SITE + 'pets/' + p.id;
   const kind = [p.breed, p.category?.name].filter(Boolean).join(' · ');
-  const title = p.status === 'ADOPTED' ? `${p.name} found a home · Paw Friends` : `Adopt ${p.name} · Paw Friends`;
+  const title = p.status === 'ADOPTED' ? `${p.name} found a home · Animal Haven` : `Adopt ${p.name} · Animal Haven`;
   const facts = [kind, p.age, p.gender, p.city].filter(Boolean).join(', ');
   const text = (p.status === 'ADOPTED' ? `${p.name} was adopted for free. ` : `${p.name} is looking for a loving home. `) +
-    (facts ? facts + '. ' : '') + 'Adoption is free on Paw Friends.';
+    (facts ? facts + '. ' : '') + 'Adoption is free on Animal Haven.';
   let page = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
   page = setMeta(page, 'name', 'description', text);
   page = setMeta(page, 'property', 'og:type', 'article');
@@ -65,7 +65,7 @@ for (const p of pets) {
 }
 
 // the pet list itself: /pets must not fall into the 'pets' folder made above
-const list = html.replace(/<title>[^<]*<\/title>/, '<title>Adopt a pet · Paw Friends</title>')
+const list = html.replace(/<title>[^<]*<\/title>/, '<title>Adopt a pet · Animal Haven</title>')
   .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${SITE}pets$2`);
 fs.writeFileSync(path.join(dist, 'pets.html'), list);
 fs.writeFileSync(path.join(dist, 'pets', 'index.html'), list);

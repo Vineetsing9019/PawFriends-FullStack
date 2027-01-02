@@ -321,10 +321,10 @@ public class PetService {
                     approve ? "Your listing for " + pet.getName() + " is now live!" : "Your listing for " + pet.getName() + " was not accepted." + reason,
                     "/my-pets");
             emailService.sendToUser(owner,
-                    approve ? pet.getName() + " is now live on Paw Friends" : "Your listing for " + pet.getName() + " was not accepted",
+                    approve ? pet.getName() + " is now live on Animal Haven" : "Your listing for " + pet.getName() + " was not accepted",
                     approve ? "Your listing is live" : "Listing not accepted",
                     "<p>Hi " + esc(owner.getName()) + ", "
-                    + (approve ? "<b>" + esc(pet.getName()) + "</b> is now on the Paw Friends website. We will tell you when someone asks to adopt."
+                    + (approve ? "<b>" + esc(pet.getName()) + "</b> is now on the Animal Haven website. We will tell you when someone asks to adopt."
                                : "your listing for <b>" + esc(pet.getName()) + "</b> was not accepted."
                                  + (pet.getReviewNote() == null ? "" : "</p><p>Reason: " + esc(pet.getReviewNote())))
                     + "</p><p><a href='" + emailService.link("/my-pets") + "'>Open My Pets</a></p>");

@@ -19,7 +19,7 @@ export default function PageError({ standalone = false }) {
 
   useEffect(() => {
     console.error(error);
-    document.title = (notLoaded ? 'Page did not load' : 'Something went wrong') + ' · Paw Friends';
+    document.title = (notLoaded ? 'Page did not load' : 'Something went wrong') + ' · Animal Haven';
   }, [error, notLoaded]);
 
   // the internet came back: try the page again by ourselves

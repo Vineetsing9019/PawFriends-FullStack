@@ -98,7 +98,7 @@ public class OtpService {
         otpCodeRepository.save(otp);
 
         String why = VERIFY_EMAIL.equals(purpose) ? "verify your email" : "reset your password";
-        String subject = VERIFY_EMAIL.equals(purpose) ? "Your Paw Friends verification code" : "Your Paw Friends password reset code";
+        String subject = VERIFY_EMAIL.equals(purpose) ? "Your Animal Haven verification code" : "Your Animal Haven password reset code";
 
         String body = "<p>Hi " + EmailService.esc(name) + ",</p>"
                 + "<p>Use this code to " + why + ":</p>"

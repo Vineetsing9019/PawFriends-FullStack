@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 
-// Sets the browser tab title: "Pets · Paw Friends" (Home passes nothing: "Paw Friends · Free Pet Adoption")
+// Sets the browser tab title: "Pets · Animal Haven" (Home passes nothing: "Animal Haven · Free Pet Adoption")
 export function usePageTitle(title) {
   useEffect(() => {
-    document.title = title ? title + ' · Paw Friends' : 'Paw Friends · Free Pet Adoption';
+    document.title = title ? title + ' · Animal Haven' : 'Animal Haven · Free Pet Adoption';
   }, [title]);
 }
 

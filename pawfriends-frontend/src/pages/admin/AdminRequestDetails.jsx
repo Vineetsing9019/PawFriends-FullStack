@@ -84,7 +84,7 @@ export default function AdminRequestDetails() {
       const tomorrow11 = new Date(); tomorrow11.setDate(tomorrow11.getDate() + 1); tomorrow11.setHours(11, 0, 0, 0);
       setVisit({
         date: r.visitDate ? String(r.visitDate).slice(0, 16) : localInput(tomorrow11),
-        place: r.visitPlace || ('Paw Friends shelter' + (r.pet.city ? ', ' + r.pet.city : '')),
+        place: r.visitPlace || ('Animal Haven shelter' + (r.pet.city ? ', ' + r.pet.city : '')),
       });
     }
     setAsk(kind);

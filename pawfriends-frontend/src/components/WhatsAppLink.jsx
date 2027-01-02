@@ -13,12 +13,12 @@ export default function WhatsAppLink({ href, children, className = '', ...rest }
   )
 }
 
-// "Tell a friend about Paw Friends": the phone's own share sheet when it has one, else WhatsApp
+// "Tell a friend about Animal Haven": the phone's own share sheet when it has one, else WhatsApp
 export function TellAFriend({ className = '' }) {
   function share(e) {
     if (!navigator.share) return;          // the link opens WhatsApp
     e.preventDefault();
-    navigator.share({ title: 'Paw Friends', text: APP_SHARE_TEXT, url: siteLink() }).catch(() => {});
+    navigator.share({ title: 'Animal Haven', text: APP_SHARE_TEXT, url: siteLink() }).catch(() => {});
   }
-  return <WhatsAppLink href={waShare(appShareText())} onClick={share} className={className}>Tell a friend about Paw Friends</WhatsAppLink>;
+  return <WhatsAppLink href={waShare(appShareText())} onClick={share} className={className}>Tell a friend about Animal Haven</WhatsAppLink>;
 }

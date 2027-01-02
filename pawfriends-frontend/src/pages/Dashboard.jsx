@@ -42,7 +42,7 @@ export default function Dashboard() {
 
   return (
     <div className="container pf-flow pf-toast-room">
-      <PageTitle title={'Hi, ' + firstName(user.name) + ' 👋'} text={isNew ? 'Welcome to Paw Friends. Adoption is free.' : 'Here is what is happening with your adoptions.'} />
+      <PageTitle title={'Hi, ' + firstName(user.name) + ' 👋'} text={isNew ? 'Welcome to Animal Haven. Adoption is free.' : 'Here is what is happening with your adoptions.'} />
 
       {isNew &&
         <div className="pf-box mb-4">

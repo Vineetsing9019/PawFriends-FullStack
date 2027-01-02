@@ -132,6 +132,6 @@ public class AuthController {
     @Operation(summary = "Health check")
     @GetMapping("/ping")
     public ResponseEntity<String> ping() {
-        return ResponseEntity.ok("Paw Friends API is running");
+        return ResponseEntity.ok("Animal Haven API is running");
     }
 }

@@ -125,7 +125,7 @@ export default function Layout() {
       <a href="#main" className="visually-hidden-focusable pf-skip">Skip to content</a>
       <nav className="navbar navbar-expand-lg navbar-dark pf-navbar sticky-top">
         <div className="container">
-          <NavLink className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">{paw} Paw Friends</NavLink>
+          <NavLink className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">{paw} Animal Haven</NavLink>
 
           {/* bell + menu button: always in the top bar, on phones too */}
           <div className="d-flex align-items-center gap-1 ms-auto order-lg-last">
@@ -148,22 +148,27 @@ export default function Layout() {
               </div>}
             <ul className="navbar-nav me-auto">
               <li className="nav-item"><NavLink className="nav-link" to="/" end>Home</NavLink></li>
-              <li className="nav-item"><NavLink className="nav-link" to="/pets">Adopt a Pet</NavLink></li>
-              <li className="nav-item"><NavLink className="nav-link" to="/adopted">Adopted</NavLink></li>
-              <li className="nav-item"><NavLink className="nav-link" to="/stories">Stories</NavLink></li>
-              {user && !isAdmin && <>
-                <li className="nav-item"><NavLink className="nav-link" to="/my-requests">My Requests</NavLink></li>
-                <li className="nav-item"><NavLink className="nav-link" to="/favorites">Favourites</NavLink></li>
-              </>}
-              {isAdmin &&
+              {isAdmin ? <>
+                {/* Admins manage the shelter, they don't browse to adopt: show the admin menu, not the adopter one */}
+                <li className="nav-item"><NavLink className="nav-link" to="/admin/pets">Pets</NavLink></li>
+                <li className="nav-item"><NavLink className="nav-link" to="/admin/requests">Requests</NavLink></li>
                 <li className="nav-item"><NavLink className="nav-link" to="/admin">Admin</NavLink></li>
-              }
+              </> : <>
+                <li className="nav-item"><NavLink className="nav-link" to="/pets">Adopt a Pet</NavLink></li>
+                <li className="nav-item"><NavLink className="nav-link" to="/adopted">Adopted</NavLink></li>
+                <li className="nav-item"><NavLink className="nav-link" to="/stories">Stories</NavLink></li>
+                {/* Surrendering a pet is a primary journey, not a footer afterthought: give it its own tab. */}
+                <li className="nav-item"><NavLink className="nav-link fw-semibold" to="/rehome">Give a Pet</NavLink></li>
+                {user && <>
+                  <li className="nav-item"><NavLink className="nav-link" to="/my-requests">My Requests</NavLink></li>
+                  <li className="nav-item"><NavLink className="nav-link" to="/favorites">Favourites</NavLink></li>
+                </>}
+              </>}
               <li className="nav-item dropdown">
                 <a className={'nav-link dropdown-toggle' + (drop === 'more' ? ' show' : '')} href="#" role="button" aria-expanded={drop === 'more'} onClick={toggleDrop('more')}>More</a>
                 <ul className={'dropdown-menu' + (drop === 'more' ? ' show' : '')} data-bs-popper="static">
                   <li><NavLink className="dropdown-item" to="/how-it-works">How adoption works</NavLink></li>
                   <li><NavLink className="dropdown-item" to="/care-tips">Pet care tips</NavLink></li>
-                  <li><NavLink className="dropdown-item" to="/rehome">Rehome a pet</NavLink></li>
                   <li><NavLink className="dropdown-item" to="/faq">FAQ</NavLink></li>
                   <li><hr className="dropdown-divider" /></li>
                   <li><NavLink className="dropdown-item" to="/about">About us</NavLink></li>
@@ -208,7 +213,7 @@ export default function Layout() {
         <div className="container">
           <div className="row g-3">
             <div className="col-md-4">
-              <p className="h5 text-white d-flex align-items-center gap-2">{paw} Paw Friends</p>
+              <p className="h5 text-white d-flex align-items-center gap-2">{paw} Animal Haven</p>
               <p className="mb-0">Free animal adoption. Every pet deserves a loving home.</p>
             </div>
             <nav className="col-6 col-md-4" aria-label="Pages">
@@ -227,7 +232,7 @@ export default function Layout() {
             </nav>
           </div>
           <hr className="border-secondary" />
-          <p className="text-center small mb-0">&copy; 2026 Paw Friends · Adopt · Love · Care</p>
+          <p className="text-center small mb-0">&copy; 2026 Animal Haven · Adopt · Love · Care</p>
         </div>
       </footer>
 

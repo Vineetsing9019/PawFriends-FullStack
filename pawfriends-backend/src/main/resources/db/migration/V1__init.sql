@@ -1,4 +1,4 @@
--- Paw Friends: the whole MySQL 8 schema as it was when Flyway was added (round 3).
+-- Animal Haven: the whole MySQL 8 schema as it was when Flyway was added (round 3).
 -- It is exactly what Hibernate's "ddl-auto=update" used to create from the entity classes
 -- (taken with mysqldump from a database made that way), so an existing database already matches it.
 --

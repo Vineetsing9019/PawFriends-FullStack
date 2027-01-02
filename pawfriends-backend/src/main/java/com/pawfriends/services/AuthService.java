@@ -126,11 +126,11 @@ public class AuthService {
         user.setVerified(true);
         userRepository.save(user);
 
-        emailService.sendToUser(user, "Welcome to Paw Friends", "Welcome, " + EmailService.esc(user.getName()) + "!",
+        emailService.sendToUser(user, "Welcome to Animal Haven", "Welcome, " + EmailService.esc(user.getName()) + "!",
                 "<p>Your email is verified and your account is ready.</p>"
                 + "<p>Browse the pets waiting for a home and send an adoption request. Adoption is always free.</p>"
                 + "<p><a href='" + emailService.link("/pets") + "' style='background:#0d6efd;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none'>See the pets</a></p>");
-        notificationService.notify(user, "Welcome to Paw Friends! Your email is verified.", "/pets");
+        notificationService.notify(user, "Welcome to Animal Haven! Your email is verified.", "/pets");
 
         return loginResponse(user);
     }
@@ -221,7 +221,7 @@ public class AuthService {
         user.setTokenVersion(user.getTokenVersion() + 1);     // log out every device
         userRepository.save(user);
 
-        emailService.sendToUser(user, "Your Paw Friends password was changed", "Password changed",
+        emailService.sendToUser(user, "Your Animal Haven password was changed", "Password changed",
                 "<p>Hi " + EmailService.esc(user.getName()) + ", your password was just changed.</p>"
                 + "<p>If this was not you, please reset it again right away.</p>");
         return "Password changed. Please login with your new password.";

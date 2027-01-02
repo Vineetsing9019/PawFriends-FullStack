@@ -22,9 +22,9 @@ public class OpenApiConfig {
     public OpenAPI pawFriendsOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Paw Friends API")
+                        .title("Animal Haven API")
                         .version("1.0.0")
-                        .description("REST API of Paw Friends, a free pet adoption website. "
+                        .description("REST API of Animal Haven, a free pet adoption website. "
                                 + "Public endpoints work without a token; the others need the JWT from /api/auth/login, "
                                 + "and /api/admin/** needs an admin account.")
                         .contact(new Contact().name("Vineetsing Girase").url("https://github.com/Vineetsing9019"))

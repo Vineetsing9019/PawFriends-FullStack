@@ -12,7 +12,7 @@
 	<artifactId>pawfriends-backend</artifactId>
 	<version>1.0.0</version>
 	<name>pawfriends-backend</name>
-	<description>Paw Friends: free pet adoption website (Spring Boot back end)</description>
+	<description>Animal Haven: free pet adoption website (Spring Boot back end)</description>
 
 	<properties>
 		<java.version>17</java.version>

@@ -153,11 +153,11 @@ class AdoptionFlowTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.visitDate").value("Please choose a visit time in the future"));
         call(put("/api/admin/requests/" + id + "/visit"), admin,
-                "{\"visitDate\":\"2030-01-05T11:00\",\"visitPlace\":\"Paw Friends shelter, Thane\",\"note\":\"Bring an ID\"}")
+                "{\"visitDate\":\"2030-01-05T11:00\",\"visitPlace\":\"Animal Haven shelter, Thane\",\"note\":\"Bring an ID\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("VISIT"))
                 .andExpect(jsonPath("$.visitDate", startsWith("2030-01-05T11:00")))
-                .andExpect(jsonPath("$.visitPlace").value("Paw Friends shelter, Thane"));
+                .andExpect(jsonPath("$.visitPlace").value("Animal Haven shelter, Thane"));
         call(get("/api/pets/" + misty), null, null)
                 .andExpect(jsonPath("$.status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.pendingRequests").value(1));

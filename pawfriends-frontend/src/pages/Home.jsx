@@ -51,6 +51,26 @@ export default function Home() {
         </div>
       </section>
 
+      {/* The two things a visitor comes to do, side by side near the top: adopt, or hand in a pet. */}
+      <div className="container">
+        <div className="row g-3 my-4">
+          <div className="col-md-6">
+            <div className="pf-box h-100 d-flex flex-column">
+              <h2 className="h4 mb-1">Adopt a pet</h2>
+              <p className="text-muted flex-grow-1 mb-3">Give a rescued animal a loving home. Every adoption is free.</p>
+              <NavLink to="/pets" className="btn btn-warning fw-semibold align-self-start px-4">Browse pets</NavLink>
+            </div>
+          </div>
+          <div className="col-md-6">
+            <div className="pf-box h-100 d-flex flex-column">
+              <h2 className="h4 mb-1">Give a pet for adoption</h2>
+              <p className="text-muted flex-grow-1 mb-3">Can't keep your pet? List it with us and we'll find it a safe, loving home. No charge.</p>
+              <NavLink to="/rehome" className="btn btn-outline-primary fw-semibold align-self-start px-4">Give a pet</NavLink>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* phones: animal types, then the first pets, then the numbers. Bigger screens: the numbers first. */}
       <div className="container d-flex flex-column">
         <div className="row text-center g-3 pf-stats order-3 order-md-1">
@@ -114,12 +134,6 @@ export default function Home() {
             )}
           </div>
         </>}
-
-        <div className="pf-box text-center mt-5">
-          <h2 className="h4">Can't keep your pet?</h2>
-          <p className="text-muted">List it with us and we will find it a safe, loving home. No charge.</p>
-          <NavLink to="/rehome" className="btn btn-outline-primary">Rehome a pet</NavLink>
-        </div>
         </div>
       </div>
     </>

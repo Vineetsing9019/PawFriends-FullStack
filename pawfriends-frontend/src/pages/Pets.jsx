@@ -120,6 +120,9 @@ export default function Pets() {
   const loading = list.loading;
   // the cities come from the server; an older server has no such call, so they are read from the whole list
   const cities = [...new Set([...(cityList || (list.all || []).map(p => p.city)), city].filter(Boolean))].sort();
+  // The shelter serves one city today, so a city filter and a "near me" search only confuse: show them
+  // only once pets are listed in more than one city.
+  const multiCity = cities.length > 1;
 
   const filtered = t || category || city || gender || sort !== 'new' || !onlyAvailable;
   function clear() {
@@ -156,12 +159,13 @@ export default function Pets() {
             {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
           </select>
         </div>
-        <div className="col-6 col-md-2">
-          <select className="form-select" aria-label="City" value={city} onChange={e => set('city', e.target.value)}>
-            <option value="">All cities</option>
-            {cities.map(c => <option key={c}>{c}</option>)}
-          </select>
-        </div>
+        {multiCity &&
+          <div className="col-6 col-md-2">
+            <select className="form-select" aria-label="City" value={city} onChange={e => set('city', e.target.value)}>
+              <option value="">All cities</option>
+              {cities.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </div>}
         <div className="col-6 col-md-2">
           <select className="form-select" aria-label="Gender" value={gender} onChange={e => set('gender', e.target.value)}>
             <option value="">Any gender</option>
@@ -170,9 +174,10 @@ export default function Pets() {
           </select>
         </div>
         <div className="col-6 col-md-2">
+          {/* Sort is by when the pet was listed, not its age: say so, so "oldest" is not read as the oldest animal. */}
           <select className="form-select" aria-label="Sort by" value={sort} onChange={e => set('sort', e.target.value === 'new' ? '' : e.target.value)}>
-            <option value="new">Newest first</option>
-            <option value="old">Oldest first</option>
+            <option value="new">Recently added</option>
+            <option value="old">Added earliest</option>
             <option value="name">Name A-Z</option>
           </select>
         </div>

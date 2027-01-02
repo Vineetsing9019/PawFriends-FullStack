@@ -8,11 +8,11 @@ import { TellAFriend } from '../components/WhatsAppLink'
 export function About() {
   return (
     <div className="container">
-      <PageTitle title="About Paw Friends" />
+      <PageTitle title="About Animal Haven" />
       <div className="row g-4">
         <div className="col-md-7">
           <div className="pf-box">
-            <p>Paw Friends is a <b>free animal adoption website</b>. We rescue abandoned and injured animals, nurse them back to health, and find them loving homes.</p>
+            <p>Animal Haven is a <b>free animal adoption website</b>. We rescue abandoned and injured animals, nurse them back to health, and find them loving homes.</p>
             <p>We never charge for an adoption. We only ask that you give the animal a safe home, food, love and regular vet visits.</p>
             <h5 className="mt-4">What we do</h5>
             <ul>
@@ -28,7 +28,7 @@ export function About() {
               <li>Every listing from a pet owner is checked by our team before it is shown.</li>
             </ul>
             <h5 className="mt-4">About this website</h5>
-            <p className="mb-0">Paw Friends is a free demo project built by Vineetsing Girase with React and Spring Boot. The pets, people and stories on the online demo are sample data, and it resets from time to time. The code is open on <a href="https://github.com/Vineetsing9019/PawFriends-FullStack" target="_blank" rel="noreferrer">GitHub</a>.</p>
+            <p className="mb-0">Animal Haven is a free demo project built by Vineetsing Girase with React and Spring Boot. The pets, people and stories on the online demo are sample data, and it resets from time to time. The code is open on <a href="https://github.com/Vineetsing9019/PawFriends-FullStack" target="_blank" rel="noreferrer">GitHub</a>.</p>
           </div>
         </div>
         <div className="col-md-5">
@@ -64,17 +64,40 @@ export function HowItWorks() {
 
 export function CareTips() {
   const tips = [
-    ['🐶 Dogs', ['Two walks a day, more for big breeds.', 'Vaccines: first at 6–8 weeks, booster every year.', 'Never leave a dog in a parked car.', 'Deworm every 3 months.']],
-    ['🐱 Cats', ['Keep the litter tray clean every day.', 'Cats need scratching posts, or they use your sofa.', 'Indoor cats live longer: fit nets on the windows.', 'Fresh water in a wide bowl.']],
-    ['🦜 Birds', ['The cage should let the bird stretch both wings.', 'Fresh fruit and vegetables daily, never avocado or chocolate.', 'Cover the cage at night so the bird sleeps.', 'Let them fly in a closed room every day.']],
-    ['🐰 Rabbits', ['Hay is 80% of the diet.', 'Rabbits chew wires: cover them.', 'Keep them cool, above 28°C is dangerous.', 'They need a friend: adopt in pairs if you can.']],
-    ['🐄 Cows', ['Shade, clean water and space to walk.', 'Green fodder plus dry fodder every day.', 'Deworm and vaccinate with your local vet.', 'Clean the shed daily to avoid foot problems.']],
+    ['🐶', 'Dogs', ['Two walks a day, more for big breeds.', 'Vaccines: first at 6–8 weeks, booster every year.', 'Never leave a dog in a parked car.', 'Deworm every 3 months.']],
+    ['🐱', 'Cats', ['Keep the litter tray clean every day.', 'Cats need scratching posts, or they use your sofa.', 'Indoor cats live longer: fit nets on the windows.', 'Fresh water in a wide bowl.']],
+    ['🦜', 'Birds', ['The cage should let the bird stretch both wings.', 'Fresh fruit and vegetables daily, never avocado or chocolate.', 'Cover the cage at night so the bird sleeps.', 'Let them fly in a closed room every day.']],
+    ['🐰', 'Rabbits', ['Hay is 80% of the diet.', 'Rabbits chew wires: cover them.', 'Keep them cool, above 28°C is dangerous.', 'They need a friend: adopt in pairs if you can.']],
+    ['🐄', 'Cows', ['Shade, clean water and space to walk.', 'Green fodder plus dry fodder every day.', 'Deworm and vaccinate with your local vet.', 'Clean the shed daily to avoid foot problems.']],
   ];
   return (
-    <div className="container">
-      <PageTitle title="Pet care tips" text="The basics for a happy, healthy pet." />
-      <div className="row g-3">
-        {tips.map(([t, list]) => <div key={t} className="col-md-6 col-lg-4"><div className="pf-box h-100"><h5>{t}</h5><ul className="small mb-0">{list.map(l => <li key={l}>{l}</li>)}</ul></div></div>)}
+    <div className="container pb-5">
+      <PageTitle title="Pet care tips" text="Simple, vet-backed basics to keep your new friend happy and healthy." />
+      <div className="row g-3 g-lg-4">
+        {tips.map(([icon, name, list]) =>
+          <div key={name} className="col-md-6 col-lg-4">
+            <div className="card border-0 shadow-sm h-100 rounded-4">
+              <div className="card-body p-4">
+                <div className="d-flex align-items-center gap-3 mb-3">
+                  <span className="pf-care-icon d-inline-flex align-items-center justify-content-center rounded-circle"
+                    style={{ width: 48, height: 48, fontSize: 26, background: '#eef4ff' }}>{icon}</span>
+                  <h5 className="mb-0 fw-bold">{name}</h5>
+                </div>
+                <ul className="list-unstyled small mb-0 d-grid gap-2">
+                  {list.map(l =>
+                    <li key={l} className="d-flex gap-2">
+                      <span aria-hidden="true" style={{ color: '#2563eb', fontWeight: 700 }}>✓</span>
+                      <span>{l}</span>
+                    </li>)}
+                </ul>
+              </div>
+            </div>
+          </div>)}
+      </div>
+      <div className="text-center mt-4 p-4 rounded-4" style={{ background: '#eef4ff' }}>
+        <p className="h5 mb-2">Ready to give one of them a home?</p>
+        <p className="text-muted mb-3">Every adoption at Animal Haven is free.</p>
+        <NavLink to="/pets" className="btn btn-warning fw-semibold px-4">Adopt a pet</NavLink>
       </div>
     </div>
   )

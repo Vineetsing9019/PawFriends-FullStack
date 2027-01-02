@@ -50,7 +50,7 @@ public class DemoData implements CommandLineRunner {
             ready = true;
             return;         // sample data is off, or the data is already there
         }
-        log.info("Paw Friends: empty database, adding the sample data...");
+        log.info("Animal Haven: empty database, adding the sample data...");
 
         // ---- users ----
         User vineet = user("Vineet", "ROLE_ADMIN", "9876543200", "Mumbai");
@@ -183,11 +183,11 @@ public class DemoData implements CommandLineRunner {
 
         // ---- happy stories ----
         story(priya, henry, "Henry settled in within two days. He sleeps next to my son's bed and walks him to the school bus every morning. Adopting him was the best decision we made this year.");
-        story(amit, coco, "Coco is the heart of our home now. The kids fight over who gets to feed her. Thank you Paw Friends for making it so simple and free.");
+        story(amit, coco, "Coco is the heart of our home now. The kids fight over who gets to feed her. Thank you Animal Haven for making it so simple and free.");
         story(rohit, leo, "Leo is a tiny striped tornado. He broke two cups in the first week and we love him anyway.");
 
         ready = true;
-        log.info("Paw Friends: sample data ready (demo accounts: see the README).");
+        log.info("Animal Haven: sample data ready (demo accounts: see the README).");
     }
 
     private User user(String name, String role, String phone, String city) {
