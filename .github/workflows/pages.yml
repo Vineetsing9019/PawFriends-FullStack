@@ -42,7 +42,7 @@ jobs:
           # the shelter's WhatsApp number for "Chat with us on WhatsApp" on the Contact page (repo variable
           # SUPPORT_WHATSAPP, a 10-digit mobile). Not set = the button is not shown.
           VITE_SUPPORT_WHATSAPP: ${{ vars.SUPPORT_WHATSAPP || '7039376367' }}
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: pawfriends-frontend/dist
       - id: deployment
