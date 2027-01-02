@@ -20,7 +20,13 @@ export default function Profile() {
   const [showDelete, setShowDelete] = useState(false);
   const [pwd, setPwd] = useState('');
   const [delBusy, runDelete] = useBusy();
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm({ defaultValues: { name: user.name, phone: user.phone, city: user.city || '', address: user.address || '' } });
+  const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm({ defaultValues: { name: user.name, phone: user.phone, city: user.city || '', address: user.address || '' } });
+
+  // the form always starts from the saved profile, not from what was typed and cancelled before
+  function startEdit() {
+    reset({ name: user.name, phone: user.phone, city: user.city || '', address: user.address || '' });
+    setEdit(true);
+  }
 
   const save = form => run(async () => {
     try {
@@ -37,9 +43,9 @@ export default function Profile() {
     runDelete(async () => {
       try {
         await api('/me', { method: 'DELETE', body: { password: pwd } });
+        await navigate('/', { flushSync: true });     // leave first: this page needs a login, and would send us to /login
         logout();
         toast.show('Your account and all your data have been deleted.');
-        navigate('/');
       } catch (e) { if (!e.expired) toast.show(e.message, 'danger'); }
     });
   };
@@ -73,7 +79,7 @@ export default function Profile() {
                   <tr><td className="text-muted">Address</td><td>{user.address || '-'}</td></tr>
                 </tbody>
               </table>
-              <button className="btn btn-primary" onClick={() => setEdit(true)}>Edit profile</button>
+              <button className="btn btn-primary" onClick={startEdit}>Edit profile</button>
             </> :
               <form onSubmit={handleSubmit(save)}>
                 <div className="mb-3"><label className="form-label" htmlFor="p-name">Name</label><input id="p-name" autoComplete="name" className="form-control" {...register('name', NAME)} />{errors.name && <small className="text-danger">{errors.name.message}</small>}</div>
@@ -86,7 +92,8 @@ export default function Profile() {
               </form>}
           </div>
 
-          <div className="pf-box mt-3 border-danger-subtle">
+          {/* not for an admin: the shelter would be left with nobody to run it */}
+          {!isAdmin && <div className="pf-box mt-3 border-danger-subtle">
             <h2 className="h6 text-danger">Delete my account</h2>
             <p className="text-muted small mb-3">
               This removes your account and everything tied to it &mdash; your profile, your adoption
@@ -95,7 +102,7 @@ export default function Profile() {
             <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => setShowDelete(true)}>
               Delete my account
             </button>
-          </div>
+          </div>}
         </div>
       </div>
 

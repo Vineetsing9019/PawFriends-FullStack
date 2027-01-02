@@ -40,10 +40,14 @@ export default function Rehome() {
 
   if (!user) return (
     <div className="container">
-      <PageTitle title="Rehome a pet" text="Can't keep your pet? List it here and we will find it a safe home. It is free." />
+      <PageTitle title="Give a pet for adoption" text="Can't keep your pet? List it here and we will find it a safe home. It is free." />
       <div className="pf-box text-center">
-        <p>Listing is free. 1. Tell us about your pet and add a photo. 2. Our team checks the listing. 3. We tell you when someone asks, and you choose the new home together with us.</p>
-        <p className="small text-muted">New here? <NavLink to="/register">Create an account</NavLink> first.</p>
+        <ol className="pf-steps">
+          <li><span className="pf-step-n">1</span><span><b>Tell us about your pet</b><small className="text-muted d-block">A short form and a photo</small></span></li>
+          <li><span className="pf-step-n">2</span><span><b>Our team checks it</b><small className="text-muted d-block">Then everyone can see it</small></span></li>
+          <li><span className="pf-step-n">3</span><span><b>We find a new home</b><small className="text-muted d-block">We check every request and tell you who is chosen</small></span></li>
+        </ol>
+        <p className="small text-muted">New here? <NavLink to="/register" state={{ from: '/rehome' }}>Create an account</NavLink> first.</p>
         <button className="btn btn-primary" onClick={() => navigate('/login', { state: { from: '/rehome' } })}>Log in to list your pet</button>
       </div>
     </div>
@@ -73,7 +77,7 @@ export default function Rehome() {
 
   return (
     <div className="container pf-toast-room">
-      <PageTitle title="Rehome a pet" text="Can't keep your pet? List it here and we will find it a safe home. It is free." />
+      <PageTitle title="Give a pet for adoption" text="Can't keep your pet? List it here and we will find it a safe home. It is free." />
       <div className="alert alert-info small">Your listing goes to our team first. Once approved, it shows to everyone and people can request it.</div>
       <PetForm key="new" onSave={save} saveText="Submit for review" draftKey={'rehome:new:' + user.id} />
     </div>

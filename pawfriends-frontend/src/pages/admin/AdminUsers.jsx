@@ -47,14 +47,14 @@ export default function AdminUsers() {
         : <>
       <div className={'pf-box p-0 pf-list' + (list.busy ? ' is-busy' : '')}>
         <table className="table table-hover table-sm mb-0 pf-table-cards">
-          <thead><tr><th>Name</th><th>Email</th><th className="d-none d-md-table-cell">City</th><th className="d-none d-md-table-cell">Joined</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th className="d-none d-lg-table-cell">City</th><th className="d-none d-lg-table-cell">Joined</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {shown.map(u =>
               <tr key={u.id}>
                 <td><b>{u.name}</b> {u.role === 'ROLE_ADMIN' && <span className="badge text-bg-dark">Admin</span>}</td>
                 <td className="text-break">{u.email}<small className="text-muted d-block">{u.phone}</small></td>
-                <td className="d-none d-md-table-cell">{u.city}</td>
-                <td className="d-none d-md-table-cell">{niceDate(u.createdAt)}</td>
+                <td className="d-none d-lg-table-cell">{u.city}</td>
+                <td className="d-none d-lg-table-cell">{niceDate(u.createdAt)}</td>
                 <td data-label="Status">{!u.verified ? <span className="badge text-bg-warning">Not verified</span> : u.active ? <span className="badge text-bg-success">Active</span> : <span className="badge text-bg-danger">Blocked</span>}</td>
                 <td className="text-end pf-actions">{u.role !== 'ROLE_ADMIN' && <button className={'btn btn-sm ' + (u.active ? 'btn-outline-danger' : 'btn-outline-success')} onClick={() => { setError(''); setAsk(u); }}>{u.active ? 'Block' : 'Unblock'}</button>}</td>
               </tr>)}

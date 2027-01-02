@@ -86,7 +86,7 @@ public class AuthService {
 
         User existing = userRepository.findByEmailIgnoreCase(email).orElse(null);
         if (existing != null && existing.isVerified()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already registered. Please login.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This email is already registered. Please log in.");
         }
 
         OtpService.Pending pending = new OtpService.Pending(form.name().trim(), passwordEncoder.encode(form.password()),
@@ -224,7 +224,7 @@ public class AuthService {
         emailService.sendToUser(user, "Your Animal Haven password was changed", "Password changed",
                 "<p>Hi " + EmailService.esc(user.getName()) + ", your password was just changed.</p>"
                 + "<p>If this was not you, please reset it again right away.</p>");
-        return "Password changed. Please login with your new password.";
+        return "Password changed. Please log in with your new password.";
     }
 
     // returns { message, token }: older tokens (other devices) stop working, the new token keeps this device logged in
@@ -265,6 +265,10 @@ public class AuthService {
         if (user.isDemoAccount()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "The demo accounts are shared with everyone and cannot be deleted. Register your own account to try this.");
+        }
+        if ("ROLE_ADMIN".equals(user.getRole())) {
+            // the shelter would be left with nobody to run it
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An admin account cannot be deleted here.");
         }
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your password is wrong.");

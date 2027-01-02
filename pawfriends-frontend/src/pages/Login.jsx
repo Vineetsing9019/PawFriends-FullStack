@@ -24,7 +24,7 @@ export default function Login() {
   const [params] = useSearchParams();
   const [error, setError] = useState('');
   const [busy, run] = useBusy();
-  usePageTitle('Login');
+  usePageTitle('Log in');
 
   // already logged in (an old /login link, or Back after logging in): go on to the page, do not show the form
   useEffect(() => {
@@ -74,17 +74,17 @@ export default function Login() {
           <div className="text-end mb-3">
             <NavLink to="/forgot-password" className="small">Forgot password?</NavLink>
           </div>
-          <button className="btn btn-primary w-100" disabled={busy}>{busy ? 'Logging in...' : 'Login'}</button>
+          <button className="btn btn-primary w-100" disabled={busy}>{busy ? 'Logging in...' : 'Log in'}</button>
         </form>
 
-        <p className="text-center small mt-3 mb-3">New here? <NavLink to="/register">Create an account</NavLink></p>
+        <p className="text-center small mt-3 mb-3">New here? <NavLink to="/register" state={{ from: location.state?.from }}>Create an account</NavLink></p>
         <div className="pf-hint">
           <b>Try the demo in one tap</b>
           <div className="d-flex gap-2 mt-2">
             {DEMO.map((d) => (
-              <button key={d.email} type="button" className="btn btn-outline-primary btn-sm flex-fill" disabled={busy}
+              <button key={d.email} type="button" className="btn btn-outline-primary btn-sm flex-fill d-inline-flex justify-content-center gap-1" disabled={busy}
                 onClick={() => onSubmit({ email: d.email, password: d.password })}>
-                {d.label} <span className="text-muted">({d.who})</span>
+                <span>{d.label}</span> <span className="text-muted">({d.who})</span>
               </button>
             ))}
           </div>

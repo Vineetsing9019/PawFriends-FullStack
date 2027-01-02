@@ -18,9 +18,10 @@ function buildSteps(r) {
   const visitText = 'Visit on ' + niceVisit(r.visitDate) + (r.visitPlace ? ', ' + r.visitPlace : '');
   const steps = [{ label: 'Request sent', date: r.requestDate, state: 'done' }];
 
-  steps.push(s === 'PENDING'
+  // cancelled before anyone looked at it: there was no check to show
+  if (s !== 'CANCELLED' || r.visitDate) steps.push(s === 'PENDING'
     ? { label: 'Shelter is checking your request', hint: 'Usually answered within 3 days', state: 'now' }
-    : { label: 'Shelter checked your request', state: s === 'CANCELLED' && !r.visitDate ? 'next' : 'done' });
+    : { label: 'Shelter checked your request', state: 'done' });
 
   // a visit that is still in the future is never shown as done
   const ahead = !!r.visitDate && isFuture(r.visitDate);
@@ -50,9 +51,16 @@ export default function RequestDetails() {
   const [error, setError] = useState('');
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [hasStory, setHasStory] = useState(true);   // true until we know: the button never shows and then goes away
   useTabTitle(r ? 'Request for ' + r.pet.name : error ? 'Request not found' : 'My request');
 
   useEffect(() => { api('/requests/' + id).then(setR).catch(e => setError(e.message)); }, [id]);
+
+  // one story per adopted pet: no "Write your happy story" button once it is written
+  const adoptedPet = r?.status === 'APPROVED' ? r.pet.id : null;
+  useEffect(() => {
+    if (adoptedPet) api('/stories').then(list => setHasStory((list || []).some(s => s.pet?.id === adoptedPet))).catch(() => {});
+  }, [adoptedPet]);
 
   async function cancel() {
     setBusy(true);
@@ -148,12 +156,12 @@ export default function RequestDetails() {
               <div className="col-12">Address: {r.address}</div>
             </div>
             {open && <button className="btn btn-outline-danger btn-sm mt-3" onClick={() => setAsk(true)}>Cancel this request</button>}
-            {r.status === 'APPROVED' && <NavLink to="/write-story" className="btn btn-primary mt-3">Write your happy story</NavLink>}
+            {r.status === 'APPROVED' && !hasStory && <NavLink to="/write-story" className="btn btn-primary mt-3">Write your happy story</NavLink>}
           </div>
         </div>
       </div>
       <ConfirmModal show={ask} title="Cancel your request?" text={'The shelter will not consider you for ' + r.pet.name + ' any more.'}
-        confirmText={busy ? 'Cancelling...' : 'Yes, cancel it'} busy={busy} danger onConfirm={() => !busy && cancel()} onCancel={() => setAsk(false)} />
+        confirmText={busy ? 'Cancelling...' : 'Yes, cancel it'} cancelText="Keep my request" busy={busy} danger onConfirm={() => !busy && cancel()} onCancel={() => setAsk(false)} />
     </div>
   )
 }

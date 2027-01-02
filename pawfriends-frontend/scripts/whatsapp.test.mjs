@@ -23,7 +23,7 @@ test('no real number = no chat link', () => {
 });
 
 test('a chat link: the number, then the text exactly as written', () => {
-  const text = 'Hi मीरा, this is about मोती & Raja #1 🐶 on Animal Haven: https://example.com/PawFriends-FullStack/pets/7?a=1&b=2\nSecond line + 100%';
+  const text = 'Hi मीरा, this is about मोती & Raja #1 🐶 on Animal Haven: https://example.com/Animal-Haven/pets/7?a=1&b=2\nSecond line + 100%';
   const href = waChat('+91 98765 43210', text);
   assert.match(href, /^https:\/\/wa\.me\/919876543210\?text=[A-Za-z0-9%._~!*'()-]+$/);   // nothing raw: no &, #, space, newline
   assert.equal(textOf(href), text);
@@ -45,7 +45,7 @@ test('the shelter to an applicant', () => {
 });
 
 test('the messages', () => {
-  const link = 'https://example.com/PawFriends-FullStack/pets/7';
+  const link = 'https://example.com/Animal-Haven/pets/7';
   assert.equal(petChatText('Kiran Test Adopter', { id: 7, name: 'Jalebi' }, link), 'Hi Kiran, this is about Jalebi on Animal Haven: ' + link);
   assert.equal(petChatText('', { id: 7, name: 'Jalebi' }, link), 'Hi, this is about Jalebi on Animal Haven: ' + link);
   assert.equal(adoptedShareText({ id: 7, name: 'Misty', breed: 'Persian', category: { name: 'Cat' } }, link),

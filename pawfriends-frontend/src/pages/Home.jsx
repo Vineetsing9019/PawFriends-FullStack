@@ -43,7 +43,7 @@ export default function Home() {
           <p className="pf-tagline">GIVE HOME - MAKE HOME</p>
           {/* the one main action: search (an empty search opens the whole list) */}
           <form className="input-group pf-hero-search" role="search" onSubmit={search}>
-            <input type="search" className="form-control" placeholder="Search: dog, Pune, Labrador…" aria-label="Search pets by animal, city or breed"
+            <input type="search" className="form-control" placeholder="Search: dog, Persian, Labrador…" aria-label="Search pets by animal, city or breed"
               enterKeyHint="search" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
             <button className="btn btn-warning fw-semibold px-3" aria-label="Search pets"><Icon name="search" /><span className="d-none d-md-inline ms-2">Find a pet</span></button>
           </form>
@@ -111,10 +111,10 @@ export default function Home() {
         <div className="order-4">
         <h2 className="h3 mt-4 mb-3">How adoption works</h2>
         <div className="row g-3">
-          <div className="col-md-3"><div className="pf-step"><b>1. Find</b><p>Search pets by type, city or name.</p></div></div>
+          <div className="col-md-3"><div className="pf-step"><b>1. Find</b><p>Search pets by type, breed or name.</p></div></div>
           <div className="col-md-3"><div className="pf-step"><b>2. Request</b><p>Log in and tell us about your home.</p></div></div>
-          <div className="col-md-3"><div className="pf-step"><b>3. Approval</b><p>The shelter checks and emails you.</p></div></div>
-          <div className="col-md-3"><div className="pf-step"><b>4. Take home</b><p>Pick up your new friend, for free.</p></div></div>
+          <div className="col-md-3"><div className="pf-step"><b>3. Approval</b><p>The shelter checks and books a visit.</p></div></div>
+          <div className="col-md-3"><div className="pf-step"><b>4. Take home</b><p>Meet your new friend and take them home.</p></div></div>
         </div>
         <div className="text-center mt-3"><NavLink to="/how-it-works" className="btn btn-outline-primary btn-sm">Read the full guide</NavLink></div>
 

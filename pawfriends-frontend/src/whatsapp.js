@@ -29,7 +29,7 @@ export function waShare(text) {
   return 'https://wa.me/?text=' + encodeURIComponent(text || '');
 }
 
-// Full link to a page of this site: "pets/12" -> "https://…/PawFriends-FullStack/pets/12" ('' = the home page)
+// Full link to a page of this site: "pets/12" -> "https://…/Animal-Haven/pets/12" ('' = the home page)
 export function siteLink(path = '') {
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
   const base = import.meta.env?.BASE_URL || '/';

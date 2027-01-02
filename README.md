@@ -1,21 +1,21 @@
-# 🐾 Paw Friends: Free Pet Adoption Website (Full Stack)
+# 🐾 Animal Haven: Free Pet Adoption Website (Full Stack)
 
-[![CI](https://github.com/Vineetsing9019/PawFriends-FullStack/actions/workflows/ci.yml/badge.svg)](https://github.com/Vineetsing9019/PawFriends-FullStack/actions/workflows/ci.yml)
-[![Pages](https://github.com/Vineetsing9019/PawFriends-FullStack/actions/workflows/pages.yml/badge.svg)](https://vineetsing9019.github.io/PawFriends-FullStack/)
+[![CI](https://github.com/Vineetsing9019/Animal-Haven/actions/workflows/ci.yml/badge.svg)](https://github.com/Vineetsing9019/Animal-Haven/actions/workflows/ci.yml)
+[![Pages](https://github.com/Vineetsing9019/Animal-Haven/actions/workflows/pages.yml/badge.svg)](https://vineetsing9019.github.io/Animal-Haven/)
 ![Java 17](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4.0-6db33f)
 ![React 19](https://img.shields.io/badge/React-19-61dafb)
 ![MySQL 8](https://img.shields.io/badge/MySQL-8-4479a1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Paw Friends** is a full stack web application where people can adopt pets for free, list a pet that needs a new home, and track their adoption requests. An admin reviews every listing and every request.
+**Animal Haven** is a full stack web application where people can adopt pets for free, list a pet that needs a new home, and track their adoption requests. An admin reviews every listing and every request.
 
 Built with **React** (front end), **Java Spring Boot** (REST API) and **MySQL** (database).
 There are no payments anywhere: adoption is always free.
 
 ## 🌐 Live demo
 
-**Website:** https://vineetsing9019.github.io/PawFriends-FullStack/
+**Website:** https://vineetsing9019.github.io/Animal-Haven/
 **API:** https://pawfriends-demo-api.onrender.com/api/ping
 
 | Login | Email | Password |
@@ -27,7 +27,7 @@ Or just tap **Try as User** / **Try as Admin** on the login page.
 
 Notes about the online demo:
 - It runs on free hosting. The first visit after a quiet time can take **2 to 3 minutes** while the server wakes up (the site shows a countdown).
-- If the API is asleep or paused, the website still shows the pets from a copy saved at build time (`public/snapshot.json`), but logging in and sending requests need the API. To try everything, run it on your PC ([local](#how-to-run) or [Docker](#option-b-docker-compose)).
+- If the API is asleep or paused, the website still shows the pets from a copy saved at build time (`public/snapshot.json`), but logging in and sending requests need the API. After changing the sample data (`DemoData.java`), start the API and run `npm run snapshot` in `pawfriends-frontend` to refresh that copy. To try everything, run it on your PC ([local](#how-to-run) or [Docker](#option-b-docker-compose)).
 - The free host blocks email, so in the online demo the **OTP code is shown on the screen** when you register. Password reset is switched off there, and the demo accounts' passwords cannot be changed, so nobody can lock others out. When you run the app on your own PC with a Gmail set up, the code goes to the real inbox.
 - The online demo uses an in-memory database with the same sample data. It resets whenever the server restarts.
 - How it is hosted: the React site is on **GitHub Pages** (built by `.github/workflows/pages.yml`), and the Spring Boot API runs on **Render** (`render.yaml`, `pawfriends-backend/Dockerfile`, profile `demo`).
@@ -67,7 +67,7 @@ Notes about the online demo:
 - **Adopted Pets** page: pets that found a home, and who adopted them
 - **City: type it, or "📍 Use my live location"** on Register, Profile and the pet form (browser Geolocation API + a free no-key reverse geocoder); **Pets near me** sets the City filter. Typing always works when the location is refused
 - **Share a pet on WhatsApp**, copy the link, or use the phone's share menu
-- **WhatsApp, the free way** (plain `wa.me` links, no Business API, no key): share a happy story or an adopted pet, "Tell a friend about Paw Friends", and "Chat with us on WhatsApp" on the Contact page when the build has `VITE_SUPPORT_WHATSAPP`
+- **WhatsApp, the free way** (plain `wa.me` links, no Business API, no key): share a happy story or an adopted pet, "Tell a friend about Animal Haven", and "Chat with us on WhatsApp" on the Contact page when the build has `VITE_SUPPORT_WHATSAPP`
 - After the shelter approves a request for a pet listed by its owner, the owner and the adopter (only these two) get a **Chat on WhatsApp** button to plan the hand-over
 - Happy stories, How it works, Care tips, FAQ, About, Privacy and Contact pages
 
@@ -166,7 +166,7 @@ Mobile view:
 ## Project structure
 
 ```
-PawFriends-FullStack/
+Animal-Haven/
 ├── pawfriends-backend/          Spring Boot project (open this in STS)
 │   ├── pom.xml
 │   ├── secret.properties.example
@@ -316,7 +316,7 @@ A new account registered with your own email gets real emails.
 
 1. Use any Gmail account.
 2. Google Account → **Security** → turn on **2-Step Verification**.
-3. Security → **App passwords** → app name `Paw Friends` → **Create**. Google shows a 16-letter password.
+3. Security → **App passwords** → app name `Animal Haven` → **Create**. Google shows a 16-letter password.
 4. Put the Gmail and that password in `secret.properties`:
    ```properties
    spring.mail.username=yourgmail@gmail.com

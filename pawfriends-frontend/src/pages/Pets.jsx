@@ -148,32 +148,32 @@ export default function Pets() {
       <PageTitle tabTitle="Adopt a pet" title="Pets looking for a home" />
 
       <div className="pf-filters row g-2 mb-3" role="search">
-        <div className="col-12 col-md-4">
-          <input type="search" className="form-control" placeholder="Search: dog, Pune, Labrador…" aria-label="Search by animal, name, breed or city"
+        <div className="col-12 col-lg-4">
+          <input type="search" className="form-control" placeholder="Search: dog, Persian, Labrador…" aria-label="Search by animal, name, breed or city"
             enterKeyHint="search" autoComplete="off" value={text} onChange={e => type(e.target.value)} onBlur={leaveSearch}
             onKeyDown={e => { if (e.key === 'Enter') { leaveSearch(); e.currentTarget.blur(); } }} />
         </div>
-        <div className="col-6 col-md-2">
+        <div className="col-6 col-md">
           <select className="form-select" aria-label="Animal type" value={category} onChange={e => set('category', e.target.value)}>
             <option value="">All types</option>
             {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
           </select>
         </div>
         {multiCity &&
-          <div className="col-6 col-md-2">
+          <div className="col-6 col-md">
             <select className="form-select" aria-label="City" value={city} onChange={e => set('city', e.target.value)}>
               <option value="">All cities</option>
               {cities.map(c => <option key={c}>{c}</option>)}
             </select>
           </div>}
-        <div className="col-6 col-md-2">
+        <div className="col-6 col-md">
           <select className="form-select" aria-label="Gender" value={gender} onChange={e => set('gender', e.target.value)}>
             <option value="">Any gender</option>
             <option>Male</option>
             <option>Female</option>
           </select>
         </div>
-        <div className="col-6 col-md-2">
+        <div className={(multiCity ? 'col-6' : 'col-12') + ' col-md'}>
           {/* Sort is by when the pet was listed, not its age: say so, so "oldest" is not read as the oldest animal. */}
           <select className="form-select" aria-label="Sort by" value={sort} onChange={e => set('sort', e.target.value === 'new' ? '' : e.target.value)}>
             <option value="new">Recently added</option>
@@ -187,7 +187,7 @@ export default function Pets() {
           <input className="form-check-input" type="checkbox" id="av" checked={onlyAvailable} onChange={e => set('all', e.target.checked ? '' : '1')} />
           <label className="form-check-label small" htmlFor="av">Show only pets available now</label>
         </div>
-        <UseMyLocation label="Pets near me" onCity={nearMe} />
+        {multiCity && <UseMyLocation label="Pets near me" onCity={nearMe} />}
         <div className="small text-muted" aria-live="polite">
           {loading ? 'Loading pets…' : list.error && !shown.length ? '' : <>{list.total} pet{list.total === 1 ? '' : 's'} found</>}
           {filtered && <> · <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={clear}>Clear filters</button></>}
@@ -199,7 +199,7 @@ export default function Pets() {
         ? <LoadError what="the pets" error={list.error} onRetry={list.reload} />
         : shown.length === 0
         ? <Empty title={asked ? 'No pets match ' + asked : 'No pets match'}
-          text={filtered ? 'Clear the filters to see every pet, or try one simple word like "dog" or your city.' : 'No pets are listed right now. Please come back soon.'}
+          text={filtered ? 'Clear the filters to see every pet, or try one simple word like "dog" or "Labrador".' : 'No pets are listed right now. Please come back soon.'}
           onAction={filtered ? clear : undefined} actionText="Clear filters" />
         : <>
           <div className={'row g-3 pf-list' + (list.busy ? ' is-busy' : '')} aria-busy={list.busy || undefined}>

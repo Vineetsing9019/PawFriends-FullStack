@@ -1,4 +1,4 @@
-# Render blueprint for the online demo of the Paw Friends API (free plan).
+# Render blueprint for the online demo of the Animal Haven API (free plan).
 # Runs the "demo" profile: in-memory H2 database with sample data, no MySQL needed.
 services:
   - type: web

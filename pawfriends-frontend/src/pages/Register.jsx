@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { NAME, EMAIL, PHONE, PHONE_INPUT, CITY, PASSWORD, cleanPhone } from '../rules'
 import { useBusy } from '../components/core/useBusy'
@@ -12,6 +12,7 @@ import UseMyLocation from '../components/UseMyLocation'
 export default function Register() {
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm();
   const navigate = useNavigate();
+  const from = useLocation().state?.from;   // the page that asked for a login (e.g. the adopt form): go there at the end
   const [error, setError] = useState('');
   const [busy, run] = useBusy();
   usePageTitle('Create an account');
@@ -21,7 +22,7 @@ export default function Register() {
     try {
       const data = await api('/auth/register', { method: 'POST', body: { ...form, phone: cleanPhone(form.phone) } });
       rememberVerify(data.email, data.message);   // a refresh or a new tab on the next page still knows the email
-      navigate('/verify-email', { state: { email: data.email, message: data.message } });
+      navigate('/verify-email', { state: { email: data.email, message: data.message, from } });
     } catch (e) {
       setError(e.message);
     }
@@ -76,7 +77,7 @@ export default function Register() {
           </div>
           <button className="btn btn-primary w-100" disabled={busy}>{busy ? 'Sending code...' : 'Register'}</button>
         </form>
-        <p className="text-center small mt-3 mb-0">Already have an account? <NavLink to="/login">Log in</NavLink></p>
+        <p className="text-center small mt-3 mb-0">Already have an account? <NavLink to="/login" state={{ from }}>Log in</NavLink></p>
       </div>
     </div>
   )

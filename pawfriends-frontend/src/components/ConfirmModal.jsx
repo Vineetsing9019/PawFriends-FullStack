@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 
 // Simple "Are you sure?" box.
 // busy = the action is running: both buttons are off and the box cannot be closed, so a second tap does nothing.
-export default function ConfirmModal({ show, title, text, confirmText = 'Yes', danger, busy = false, onConfirm, onCancel, children }) {
+export default function ConfirmModal({ show, title, text, confirmText = 'Yes', cancelText = 'Cancel', danger, busy = false, onConfirm, onCancel, children }) {
   const titleId = useId();
   const box = useRef(null);
   const cancelButton = useRef(null);
@@ -46,7 +46,7 @@ export default function ConfirmModal({ show, title, text, confirmText = 'Yes', d
         {text && <p className="text-muted">{text}</p>}
         {children}
         <div className="d-flex justify-content-end gap-2 mt-3">
-          <button type="button" ref={cancelButton} className="btn btn-outline-secondary" onClick={onCancel} disabled={busy}>Cancel</button>
+          <button type="button" ref={cancelButton} className="btn btn-outline-secondary" onClick={onCancel} disabled={busy}>{cancelText}</button>
           <button type="button" className={'btn ' + (danger ? 'btn-danger' : 'btn-primary')} onClick={onConfirm} disabled={busy}>{confirmText}</button>
         </div>
       </div>

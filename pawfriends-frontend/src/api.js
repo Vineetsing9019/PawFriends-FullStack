@@ -1,7 +1,7 @@
 // Talks to the Spring Boot API. Every call goes through here.
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
 
-// "/" on your PC, "/PawFriends-FullStack/" on GitHub Pages
+// "/" on your PC, "/Animal-Haven/" on GitHub Pages
 export const BASE = import.meta.env.BASE_URL;
 
 // When the site was opened: main.jsx pings the server at this moment so it starts waking up at once

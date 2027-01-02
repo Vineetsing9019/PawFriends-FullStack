@@ -27,7 +27,7 @@ function leanBootstrap() {
 }
 
 // The public address of the site, for link previews (og:image must be a full link)
-export const SITE_URL = process.env.VITE_SITE_URL || 'https://vineetsing9019.github.io/PawFriends-FullStack/'
+export const SITE_URL = process.env.VITE_SITE_URL || 'https://vineetsing9019.github.io/Animal-Haven/'
 
 // The API the site talks to, for <link rel="preconnect"> in index.html: VITE_API_URL when it is set
 // (shell or .env file), else the free online demo server.
@@ -43,7 +43,7 @@ function apiKnown(mode) {
 }
 
 export default defineConfig(({ mode, command }) => ({
-  // On GitHub Pages the site lives under /PawFriends-FullStack/ (set by the deploy workflow)
+  // On GitHub Pages the site lives under /Animal-Haven/ (set by the deploy workflow)
   base: process.env.VITE_BASE || "/",
   plugins: [
     react(),

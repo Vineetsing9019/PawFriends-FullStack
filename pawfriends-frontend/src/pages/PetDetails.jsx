@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { useToast } from '../toast'
 import StatusBadge from '../components/StatusBadge'
 import ShareButtons, { shareText } from '../components/ShareButtons'
+import { LoadError } from '../components/Empty'
 import Loading from '../components/Loading'
 import PetPhoto from '../components/PetPhoto'
 import Icon from '../components/Icon'
@@ -17,23 +18,24 @@ export default function PetDetails() {
   const toast = useToast();
   const navigate = useNavigate();
   const [pet, setPet] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
+  const [again, setAgain] = useState(0);     // +1 = try to load the pet again
   const [saved, setSaved] = useState(false);
   const [myRequest, setMyRequest] = useState(null);
   const [zoom, setZoom] = useState(false);
   const savingFav = useRef(false);   // a double tap on the heart must not save and un-save
   const shareRow = useRef(null);
-  useTabTitle(pet ? pet.name + (pet.breed ? ', ' + pet.breed : '') + ' for adoption' : error ? 'Pet not found' : 'Pet');
+  useTabTitle(pet ? pet.name + (pet.breed ? ', ' + pet.breed : '') + ' for adoption' : error ? (error.status === 404 ? 'Pet not found' : 'Could not load the pet') : 'Pet');
 
   useEffect(() => {
-    setPet(null); setError(''); setMyRequest(null); setZoom(false);
+    setPet(null); setError(null); setMyRequest(null); setZoom(false);
     // a saved copy may show first when the server is slow; onLive brings the server's answer (or "hidden now") after it
-    api('/pets/' + id, { onLive: (data, err) => (err ? setError(err.message) : setPet(data)) }).then(setPet).catch(e => setError(e.message));
+    api('/pets/' + id, { onLive: (data, err) => (err ? setError(err) : setPet(data)) }).then(setPet).catch(setError);
     if (user && !isAdmin) {
       api('/favorites/ids').then(ids => setSaved(ids.includes(Number(id)))).catch(() => {});
       api('/requests/my').then(list => setMyRequest(list.find(r => r.pet.id === Number(id) && OPEN_STATUSES.includes(r.status)) || null)).catch(() => {});
     }
-  }, [id, user]);
+  }, [id, user, again]);
 
   async function toggleFavorite() {
     if (savingFav.current) return;
@@ -54,6 +56,8 @@ export default function PetDetails() {
     catch { shareRow.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   }
 
+  // no internet or a server problem is not "this pet is gone": say so and offer Retry
+  if (error && error.status !== 404) return <div className="container"><LoadError what="this pet" error={error} onRetry={() => setAgain(n => n + 1)} /></div>;
   if (error) return <NotFoundCard title="We couldn't find this pet" text="It may have found a home already, or the link is wrong. Many other pets are waiting for you." />;
   if (!pet) return <Loading />;
 
@@ -109,7 +113,7 @@ export default function PetDetails() {
           {pet.healthNotes && <><h2 className="h6">Health</h2><p className="text-muted">{pet.healthNotes}</p></>}
 
           <ul className="list-unstyled small text-muted mb-3">
-            <li>{fromShelter ? 'Listed by the Animal Haven shelter' : 'Listed by ' + (lister || 'the owner') + ', who is rehoming their own pet'}{pet.createdAt ? ' · ' + niceDate(pet.createdAt) : ''}</li>
+            <li>{fromShelter ? 'Listed by the Animal Haven shelter' : 'Listed by ' + (lister || 'the owner') + ', who is looking for a new home for their pet'}{pet.createdAt ? ' · ' + niceDate(pet.createdAt) : ''}</li>
             {available && (fromShelter
               ? <li>Visits are at the Animal Haven shelter{pet.city ? ' in ' + pet.city : ''}.</li>
               : <li>The shelter checks every request first. After approval, {lister || 'the owner'} contacts you to arrange the meet{pet.city ? ' in ' + pet.city : ''}.</li>)}

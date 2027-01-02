@@ -1,3 +1,10 @@
+const WORDS = { REVIEW: 'In review', VISIT: 'Visit booked', WITHDRAWN: 'Removed' };
+
+// "AVAILABLE" -> "Available", "REVIEW" -> "In review": the words for a status in a menu
+export function statusWord(status) {
+  return WORDS[status] || (status ? status[0] + status.slice(1).toLowerCase() : '');
+}
+
 // Coloured label for a status
 export default function StatusBadge({ status }) {
   const colours = {
@@ -11,6 +18,5 @@ export default function StatusBadge({ status }) {
     CANCELLED: 'text-bg-secondary',
     WITHDRAWN: 'text-bg-secondary',
   };
-  const words = { REVIEW: 'IN REVIEW', VISIT: 'VISIT BOOKED', WITHDRAWN: 'REMOVED' };
-  return <span className={'badge ' + (colours[status] || 'text-bg-secondary')}>{words[status] || status}</span>
+  return <span className={'badge ' + (colours[status] || 'text-bg-secondary')}>{statusWord(status).toUpperCase()}</span>
 }

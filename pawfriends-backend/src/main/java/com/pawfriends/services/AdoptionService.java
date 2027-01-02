@@ -127,7 +127,7 @@ public class AdoptionService {
 
     // My requests, newest first: the plain list, or one page when "page" is sent (status = optional filter)
     public Object myRequests(User user, Integer page, Integer size, String status) {
-        return list(ListFilters.requests(user, status, null, false), Sort.by(Sort.Order.desc("id")), page, size);
+        return list(ListFilters.requests(user, status, null, false), Sort.by(Sort.Order.desc("requestDate"), Sort.Order.desc("id")), page, size);
     }
 
     public AdoptionRequest myRequest(Integer id, User user) {
@@ -331,15 +331,18 @@ public class AdoptionService {
                     + "<p>Many other pets are still waiting. <a href='" + emailService.link("/pets") + "'>See them here</a>.</p>");
         }
 
+        // the shelter's own pet: the shelter calls. A pet listed by a person: that person calls.
+        User owner = pet.getPostedBy();
+        String caller = owner == null ? "We" : User.firstName(owner.getName()) + ", the current owner,";
+
         emailService.sendToUser(adopter, "Congratulations! Your request for " + pet.getName() + " is approved", "Approved!",
                 "<p>Hi " + esc(adopter.getName()) + ", great news: <b>" + esc(pet.getName()) + "</b> is yours!</p>"
                 + (note != null && !note.isBlank() ? "<p>Message from the shelter: " + esc(note) + "</p>" : "")
-                + "<p>We will call you on " + esc(r.getPhone()) + " to arrange the pick-up. Adoption is free.</p>"
+                + "<p>" + esc(caller) + " will call you on " + esc(r.getPhone()) + " to arrange the pick-up. Adoption is free.</p>"
                 + "<p><a href='" + emailService.link("/my-requests/" + r.getId()) + "'>See your request</a></p>");
-        notificationService.notify(adopter, "Approved! " + pet.getName() + " is yours. We will call you soon.", "/my-requests/" + r.getId());
+        notificationService.notify(adopter, "Approved! " + pet.getName() + " is yours. " + caller + " will call you soon.", "/my-requests/" + r.getId());
 
         // a pet listed by a user: the owner now gets the adopter's name and phone for the hand-over
-        User owner = pet.getPostedBy();
         if (owner != null) {
             notificationService.notify(owner, pet.getName() + " is adopted by " + adopter.getName() + " (phone " + r.getPhone()
                     + "). Please call them to arrange the hand-over.", "/my-pets");

@@ -60,7 +60,7 @@ export default function ResetPassword() {
           </div>
           <button className="btn btn-primary w-100" disabled={busy}>{busy ? 'Saving...' : 'Change password'}</button>
         </form>
-        <p className="text-center small mt-3 mb-0"><NavLink to="/forgot-password">Send the code again</NavLink> · <NavLink to="/login">Login</NavLink></p>
+        <p className="text-center small mt-3 mb-0"><NavLink to="/forgot-password">Send the code again</NavLink> · <NavLink to="/login">Log in</NavLink></p>
       </div>
     </div>
   )

@@ -1,5 +1,5 @@
 # Builds the React front end and publishes it on GitHub Pages:
-# https://vineetsing9019.github.io/PawFriends-FullStack/
+# https://vineetsing9019.github.io/Animal-Haven/
 name: Deploy front end to GitHub Pages
 
 on:
@@ -37,7 +37,7 @@ jobs:
       # build, then one page per pet with its own link preview + sitemap.xml + 404.html (scripts/prerender-pets.mjs)
       - run: npm run build:pages
         env:
-          VITE_BASE: /PawFriends-FullStack/
+          VITE_BASE: /Animal-Haven/
           VITE_API_URL: ${{ vars.API_URL || 'https://pawfriends-demo-api.onrender.com' }}
           # the shelter's WhatsApp number for "Chat with us on WhatsApp" on the Contact page (repo variable
           # SUPPORT_WHATSAPP, a 10-digit mobile). Not set = the button is not shown.

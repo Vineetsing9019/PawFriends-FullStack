@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Navigate, NavLink } from 'react-router-dom'
 import { api, thumbUrl, niceDate } from '../api'
 import { useAuth } from '../auth'
 import StatusBadge from '../components/StatusBadge'
@@ -9,7 +9,7 @@ import { firstName } from '../components/flow/flow'
 
 // The user's own home page after login
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   // null = still loading (so the page never flashes zeros)
   const [requests, setRequests] = useState(null);
   const [favs, setFavs] = useState(null);
@@ -17,12 +17,14 @@ export default function Dashboard() {
   const [storyPetIds, setStoryPetIds] = useState(null);   // pets that already have a happy story
 
   useEffect(() => {
+    if (isAdmin) return;
     api('/requests/my').then(list => setRequests([...list].sort((a, b) => new Date(b.requestDate) - new Date(a.requestDate)))).catch(() => setRequests([]));
     api('/favorites').then(setFavs).catch(() => setFavs([]));
     api('/pets/mine').then(setMine).catch(() => setMine([]));
     api('/stories').then(list => setStoryPetIds((list || []).map(st => st.pet?.id))).catch(() => setStoryPetIds([]));
   }, []);
 
+  if (isAdmin) return <Navigate to="/admin" replace />;   // admins have their own dashboard
   if (!requests || !favs || !mine) return <Loading />;
 
   const approved = requests.filter(r => r.status === 'APPROVED');
@@ -42,7 +44,7 @@ export default function Dashboard() {
 
   return (
     <div className="container pf-flow pf-toast-room">
-      <PageTitle title={'Hi, ' + firstName(user.name) + ' 👋'} text={isNew ? 'Welcome to Animal Haven. Adoption is free.' : 'Here is what is happening with your adoptions.'} />
+      <PageTitle tabTitle="My dashboard" title={'Hi, ' + firstName(user.name) + ' 👋'} text={isNew ? 'Welcome to Animal Haven. Adoption is free.' : 'Here is what is happening with your adoptions.'} />
 
       {isNew &&
         <div className="pf-box mb-4">
@@ -79,7 +81,7 @@ export default function Dashboard() {
             <h2 className="h5">{isNew ? 'Other things you can do' : 'Quick actions'}</h2>
             <div className="d-grid gap-2">
               {!isNew && <NavLink to="/pets" className="btn btn-warning fw-semibold">Find a pet to adopt</NavLink>}
-              <NavLink to="/rehome" className="btn btn-outline-primary">List a pet for rehoming</NavLink>
+              <NavLink to="/rehome" className="btn btn-outline-primary">Give a pet for adoption</NavLink>
               {needsStory && <NavLink to="/write-story" className="btn btn-outline-primary">Write your happy story</NavLink>}
               <NavLink to="/profile" className="btn btn-outline-secondary">Edit my profile</NavLink>
             </div>

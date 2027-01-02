@@ -103,11 +103,11 @@ export default function AdminRequestDetails() {
     try {
       const d = await api(path, { method: 'PUT', body });
       if (ask === 'visit') {
-        toast.show('Visit booked. ' + r.user.name + ' gets an email.');
+        toast.show('Visit booked. ' + r.user.name + ' has been told.');
         setR(d && d.id ? d : { ...r, status: 'VISIT', visitDate: visit.date, visitPlace: visit.place, adminNote: note });
         setAsk(null);
       } else {
-        toast.show(ask === 'approve' ? r.pet.name + ' is adopted by ' + r.user.name + '. Email sent.' : 'Request rejected. Email sent.');
+        toast.show(ask === 'approve' ? r.pet.name + ' is adopted by ' + r.user.name + '.' : 'Request rejected. ' + r.user.name + ' has been told.');
         navigate('/admin/requests');
       }
     } catch (e) {
@@ -133,7 +133,7 @@ export default function AdminRequestDetails() {
     visit: (r.status === 'VISIT' ? 'Change the visit' : 'Schedule a visit') + ' with ' + r.user.name,
   };
   const texts = {
-    approve: 'The pet becomes ADOPTED and the applicant gets an email.' + (others.length ? ' ' + others.length + ' other ' + (others.length === 1 ? 'request' : 'requests') + ' for ' + r.pet.name + ' will be rejected automatically.' : ''),
+    approve: 'The pet becomes Adopted and the applicant gets an email.' + (others.length ? ' ' + others.length + ' other ' + (others.length === 1 ? 'request' : 'requests') + ' for ' + r.pet.name + ' will be rejected automatically.' : ''),
     reject: 'The applicant gets an email with your reason.',
     visit: r.user.name + ' gets a notification and an email with the date and place. ' + r.pet.name + ' stays open for others until you approve.',
   };
@@ -147,8 +147,8 @@ export default function AdminRequestDetails() {
           <div className="pf-box text-center">
             <PetPhoto image={r.pet.imageUrl} alt={r.pet.name} className="rounded" height={220} />
             <h5 className="mt-2 mb-0">{r.pet.name}</h5>
-            <p className="text-muted small">{r.pet.breed} · <StatusBadge status={r.pet.status} /></p>
-            {canAct && others.length > 0 && <div className="alert alert-warning small py-2 mb-0">{others.length} other open request(s) for {r.pet.name}: {others.map(o => o.name).join(', ')}. Approving this one rejects them automatically.</div>}
+            <p className="text-muted small">{r.pet.breed ? r.pet.breed + ' · ' : ''}<StatusBadge status={r.pet.status} /></p>
+            {canAct && others.length > 0 && <div className="alert alert-warning small py-2 mb-0">{others.length} other open {others.length === 1 ? 'request' : 'requests'} for {r.pet.name}: {others.map(o => o.name).join(', ')}. Approving this one rejects {others.length === 1 ? 'it' : 'them'} automatically.</div>}
           </div>
         </div>
         <div className="col-md-7">

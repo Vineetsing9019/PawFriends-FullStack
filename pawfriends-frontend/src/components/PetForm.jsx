@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, imageUrl } from '../api'
 import { NAME, CITY, AGE, text, optional } from '../rules'
+import StatusBadge, { statusWord } from './StatusBadge'
 import UseMyLocation from './UseMyLocation'
 import { shrinkPhoto, MAX_UPLOAD } from './flow/shrinkPhoto'
 import { loadDraft, saveDraft, clearDraft } from './flow/flow'
 
 const FIELDS = ['name', 'categoryId', 'breed', 'age', 'gender', 'size', 'color', 'city', 'description', 'healthNotes'];
 const DRAFT_FIELDS = [...FIELDS, 'vaccinated', 'neutered'];
-const STATUSES = ['AVAILABLE', 'REVIEW', 'ADOPTED', 'REJECTED'];
+// what an admin may choose. Not ADOPTED: a pet becomes adopted only when a request is approved
+const STATUSES = ['AVAILABLE', 'REVIEW', 'REJECTED'];
 const EMPTY = { name: '', categoryId: '', breed: '', age: '', gender: '', size: '', color: '', city: '', description: '', healthNotes: '', vaccinated: false, neutered: false };
 
 // Shared pet form: used by the admin (add / edit) and by users (rehome).
@@ -127,24 +129,26 @@ export default function PetForm({ pet, onSave, saveText = 'Save', showStatus = f
                 <option value="">Choose...</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
               </select>{errors.categoryId && <small className="text-danger">{errors.categoryId.message}</small>}</div>
-            <div className="col-md-6"><label className="form-label" htmlFor="f-breed">Breed</label><input id="f-breed" className="form-control" {...register('breed', optional(40))} />{errors.breed && <small className="text-danger">{errors.breed.message}</small>}</div>
+            <div className="col-md-6"><label className="form-label" htmlFor="f-breed">Breed (optional)</label><input id="f-breed" className="form-control" {...register('breed', optional(40))} />{errors.breed && <small className="text-danger">{errors.breed.message}</small>}</div>
             <div className="col-md-6"><label className="form-label" htmlFor="f-age">Age</label><input id="f-age" className="form-control" placeholder="e.g. 2 years" {...register('age', AGE)} />{errors.age && <small className="text-danger">{errors.age.message}</small>}</div>
             <div className="col-md-4"><label className="form-label" htmlFor="f-gender">Gender</label>
               <select id="f-gender" className="form-select" {...register('gender', { required: 'Please choose' })}><option value="">Choose...</option><option>Male</option><option>Female</option></select>
               {errors.gender && <small className="text-danger">{errors.gender.message}</small>}</div>
-            <div className="col-md-4"><label className="form-label" htmlFor="f-size">Size</label>
+            <div className="col-md-4"><label className="form-label" htmlFor="f-size">Size (optional)</label>
               <select id="f-size" className="form-select" {...register('size')}><option value="">Choose...</option><option>Small</option><option>Medium</option><option>Large</option></select></div>
-            <div className="col-md-4"><label className="form-label" htmlFor="f-color">Colour</label><input id="f-color" className="form-control" {...register('color', optional(30))} />{errors.color && <small className="text-danger">{errors.color.message}</small>}</div>
+            <div className="col-md-4"><label className="form-label" htmlFor="f-color">Colour (optional)</label><input id="f-color" className="form-control" {...register('color', optional(30))} />{errors.color && <small className="text-danger">{errors.color.message}</small>}</div>
             <div className="col-md-6"><label className="form-label" htmlFor="f-city">City</label><input id="f-city" className="form-control" {...register('city', CITY)} />{errors.city && <small className="text-danger">{errors.city.message}</small>}
               <UseMyLocation onCity={city => setValue('city', city, { shouldValidate: true, shouldDirty: true })} /></div>
-            <div className="col-md-6 d-flex align-items-end gap-3">
-              <div className="form-check"><input className="form-check-input" type="checkbox" id="vac" {...register('vaccinated')} /><label className="form-check-label" htmlFor="vac">Vaccinated</label></div>
-              <div className="form-check"><input className="form-check-input" type="checkbox" id="neu" {...register('neutered')} /><label className="form-check-label" htmlFor="neu">Neutered</label></div>
+            <div className="col-md-6 d-flex flex-wrap align-items-end column-gap-3">
+              <div className="form-check"><input className="form-check-input" type="checkbox" id="vac" {...register('vaccinated')} /><label className="form-check-label text-nowrap" htmlFor="vac">Vaccinated</label></div>
+              <div className="form-check"><input className="form-check-input" type="checkbox" id="neu" {...register('neutered')} /><label className="form-check-label text-nowrap" htmlFor="neu">Neutered</label></div>
             </div>
             <div className="col-12"><label className="form-label" htmlFor="f-description">Description</label><textarea id="f-description" className="form-control" rows={3} {...register('description', text('description', 10, 500))} />{errors.description && <small className="text-danger">{errors.description.message}</small>}</div>
-            <div className="col-12"><label className="form-label" htmlFor="f-healthNotes">Health notes</label><input id="f-healthNotes" className="form-control" {...register('healthNotes', optional(200))} />{errors.healthNotes && <small className="text-danger">{errors.healthNotes.message}</small>}</div>
-            {showStatus && <div className="col-md-6"><label className="form-label" htmlFor="f-status">Status</label>
-              <select id="f-status" className="form-select" {...register('status')}>{statuses.map(st => <option key={st}>{st}</option>)}</select></div>}
+            <div className="col-12"><label className="form-label" htmlFor="f-healthNotes">Health notes (optional)</label><input id="f-healthNotes" className="form-control" {...register('healthNotes', optional(200))} />{errors.healthNotes && <small className="text-danger">{errors.healthNotes.message}</small>}</div>
+            {showStatus && <div className="col-md-6">{pet?.status === 'ADOPTED'
+              ? <><span className="form-label d-block">Status</span><StatusBadge status="ADOPTED" /> <small className="text-muted">An adopted pet keeps its status.</small></>
+              : <><label className="form-label" htmlFor="f-status">Status</label>
+                <select id="f-status" className="form-select" {...register('status')}>{statuses.map(st => <option key={st} value={st}>{statusWord(st)}</option>)}</select></>}</div>}
           </div>
         </div>
       </div>

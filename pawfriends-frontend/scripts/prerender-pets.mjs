@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
-const SITE = (process.env.VITE_SITE_URL || 'https://vineetsing9019.github.io/PawFriends-FullStack/').replace(/\/?$/, '/');
+const SITE = (process.env.VITE_SITE_URL || 'https://vineetsing9019.github.io/Animal-Haven/').replace(/\/?$/, '/');
 const API = process.env.VITE_API_URL || 'https://pawfriends-demo-api.onrender.com';
 
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');

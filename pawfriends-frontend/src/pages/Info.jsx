@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import PageTitle, { usePageTitle } from '../components/PageTitle'
 import { TellAFriend } from '../components/WhatsAppLink'
+import { useAuth } from '../auth'
 
 // The simple text pages, all in one file
 
 export function About() {
   return (
     <div className="container">
-      <PageTitle title="About Animal Haven" />
+      <PageTitle tabTitle="About us" title="About Animal Haven" />
       <div className="row g-4">
         <div className="col-md-7">
           <div className="pf-box">
@@ -17,7 +18,7 @@ export function About() {
             <h5 className="mt-4">What we do</h5>
             <ul>
               <li>Rescue dogs, cats, birds, rabbits and farm animals.</li>
-              <li>Vaccinate, treat and neuter every animal before adoption.</li>
+              <li>Give every shelter animal a vet check before adoption. Each pet's page says if it is vaccinated and neutered.</li>
               <li>Check every adoption request so each pet goes to the right family.</li>
               <li>Help families who can no longer keep their pet to rehome it safely.</li>
             </ul>
@@ -28,7 +29,7 @@ export function About() {
               <li>Every listing from a pet owner is checked by our team before it is shown.</li>
             </ul>
             <h5 className="mt-4">About this website</h5>
-            <p className="mb-0">Animal Haven is a free demo project built by Vineetsing Girase with React and Spring Boot. The pets, people and stories on the online demo are sample data, and it resets from time to time. The code is open on <a href="https://github.com/Vineetsing9019/PawFriends-FullStack" target="_blank" rel="noreferrer">GitHub</a>.</p>
+            <p className="mb-0">Animal Haven is a free demo project built by Vineetsing Girase with React and Spring Boot. The pets, people and stories on the online demo are sample data, and it resets from time to time. The code is open on <a href="https://github.com/Vineetsing9019/Animal-Haven" target="_blank" rel="noreferrer">GitHub</a>.</p>
           </div>
         </div>
         <div className="col-md-5">
@@ -42,12 +43,13 @@ export function About() {
 }
 
 export function HowItWorks() {
+  const { isAdmin } = useAuth()
   const steps = [
     ['Create an account', 'Register with your email. We send a 6-digit code to make sure the email is really yours.'],
-    ['Find a pet', 'Browse by type, city and gender. Tap the heart to save your favourites and share pets with friends on WhatsApp.'],
-    ['Send a request', 'Tell us about your home, your experience and why you chose this pet. You can have up to 3 pending requests.'],
-    ['We check', 'Our team reads every request. If several people asked for the same pet, we pick the best home. You get an email either way.'],
-    ['Meet and take home', 'After approval we call you to arrange the pick-up at the shelter. Adoption is free.'],
+    ['Find a pet', 'Browse by type and gender. Tap the heart to save your favourites and share pets with friends on WhatsApp.'],
+    ['Send a request', 'Tell us about your home, your experience and why you chose this pet. You can have up to 3 open requests.'],
+    ['We check', 'Our team reads every request. If several people asked for the same pet, we pick the best home. You get our answer by email and in the app.'],
+    ['Meet and take home', 'If it looks like a good match, we book a visit so you can meet the pet. After we approve, you take them home. Adoption is free.'],
     ['Share your story', 'Once settled, write a happy story so others are inspired to adopt.'],
   ];
   return (
@@ -57,7 +59,7 @@ export function HowItWorks() {
         {steps.map(([t, d], i) =>
           <div key={i} className="col-md-6 col-lg-4"><div className="pf-step h-100"><b>{i + 1}. {t}</b><p>{d}</p></div></div>)}
       </div>
-      <div className="text-center mt-4"><NavLink to="/pets" className="btn btn-warning fw-semibold">Start now</NavLink></div>
+      {!isAdmin && <div className="text-center mt-4"><NavLink to="/pets" className="btn btn-warning fw-semibold">Start now</NavLink></div>}
     </div>
   )
 }
@@ -72,7 +74,7 @@ export function CareTips() {
   ];
   return (
     <div className="container pb-5">
-      <PageTitle title="Pet care tips" text="Simple, vet-backed basics to keep your new friend happy and healthy." />
+      <PageTitle title="Pet care tips" text="Simple basics to keep your new friend happy and healthy." />
       <div className="row g-3 g-lg-4">
         {tips.map(([icon, name, list]) =>
           <div key={name} className="col-md-6 col-lg-4">
@@ -108,11 +110,11 @@ export function Faq() {
     ['Is adoption really free?', 'Yes. We never charge any fee. We only check that the pet goes to a good home.'],
     ['Why do I need to verify my email?', 'So we can reach you about your request, and so nobody can register with your email.'],
     ['What does "already requested" mean on a pet?', 'Someone else has already sent a request for that pet. You can still request it: the shelter chooses the best home.'],
-    ['How long does approval take?', 'Usually 2 to 5 days. You get an email and a notification in the app.'],
-    ['Can I cancel a request?', 'Yes, from My Requests, as long as it is still pending.'],
-    ['Can I list my own pet?', 'Yes, use "Rehome a pet". Our team reviews it before it shows on the site.'],
+    ['How long does approval take?', 'We usually answer within 3 days. You get an email and a notification in the app.'],
+    ['Can I cancel a request?', 'Yes, from My Requests, as long as the shelter has not approved or rejected it.'],
+    ['Can I list my own pet?', 'Yes, use "Give a Pet" in the menu. Our team reviews it before it shows on the site.'],
     ['What if I forget my password?', 'Click "Forgot password" on the login page. We email you a reset code.'],
-    ['Can I visit the pet before adopting?', 'Yes. After approval we call you to arrange a visit and the pick-up.'],
+    ['Can I visit the pet before adopting?', 'Yes. If your request looks like a good match, the shelter books a visit so you can meet the pet before the final answer.'],
   ];
   const [open, setOpen] = useState(0);   // the question that is open (one at a time; tap it again to close)
   return (
@@ -134,14 +136,14 @@ export function Privacy() {
     <div className="container">
       <PageTitle title="Privacy policy" />
       <div className="pf-box">
-        <p>We keep only what we need to arrange adoptions: your name, email, mobile, city and the requests you send.</p>
+        <p>We keep only what we need to arrange adoptions: your name, email, mobile, city, address (if you give one) and the requests you send.</p>
         <ul>
           <li>Your email is used for the verification code, password reset and updates on your requests.</li>
           <li>Your mobile is shared only with our shelter team to arrange the pick-up. One exception: when a request for a pet listed by its owner is approved, the owner and the adopter see each other's mobile, so they can call or WhatsApp to plan the hand-over.</li>
           <li>Passwords are stored encrypted. We cannot see them.</li>
           <li>"Use my live location" is optional. Your browser asks you first. The location is sent once to a free lookup service (BigDataCloud) to find the city name. Only the city name goes into the form; we do not save your exact location.</li>
           <li>We never sell or share your details with anyone else.</li>
-          <li>Write to us from the Contact page to delete your account.</li>
+          <li>You can delete your account and all its data yourself, from <NavLink to="/profile">My profile</NavLink>.</li>
         </ul>
       </div>
     </div>

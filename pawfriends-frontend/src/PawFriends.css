@@ -21,7 +21,7 @@ a { color: #0a58ca; }
 .pf-hero h1 { font-size: 60px; font-weight: 700; }
 .pf-tagline { letter-spacing: 4px; font-size: 18px; margin-bottom: 28px; }
 
-.pf-stats { margin-top: -40px; position: relative; }
+.pf-stats { position: relative; }
 .pf-stat { background: #fff; border-radius: 15px; padding: 16px 8px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
 .pf-stat h3 { color: var(--pf-main); margin: 0; font-weight: 700; }
 .pf-stat span { color: #6b7280; font-size: 14px; }
@@ -168,6 +168,8 @@ a { color: #0a58ca; }
   .pf-table-cards td.pf-actions:empty { display: none; }
   .pf-table-cards td.pf-actions .btn { margin: 0 !important; min-height: 40px; display: inline-flex; align-items: center; }
 }
+/* tablets and up: a narrow column breaks between words, never letter by letter */
+@media (min-width: 768px) { .pf-table-cards th, .pf-table-cards td { overflow-wrap: break-word; } }
 @media (max-width: 767.98px) {
   .pf-table-cards td[data-label] { display: inline-block; width: auto; margin-right: 16px; }
 }
@@ -383,7 +385,7 @@ a.pf-row:active { background: #eef2f7; }
 .pf-wa .pf-icon { font-size: 18px; flex-shrink: 0; }
 .pf-wa > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 /* the buttons beside a WhatsApp button in the same row get its height, so the row is level */
-.pf-wa ~ .btn-sm { min-height: 44px; display: inline-flex; align-items: center; }
+.pf-wa ~ .btn-sm, .btn-sm:has(~ .pf-wa) { min-height: 44px; display: inline-flex; align-items: center; }
 
 /* "Use my live location" under a City box: a text link with a 44px tap height; the result line sits under it */
 .pf-locate { margin-top: 2px; }

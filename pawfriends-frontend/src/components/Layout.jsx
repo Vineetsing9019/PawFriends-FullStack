@@ -74,13 +74,6 @@ export default function Layout() {
     void el.offsetWidth;            // start the animation again
     el.classList.add('pf-enter');
   }, [location.pathname]);
-  useEffect(() => {
-    const onTap = e => { if (!e.target.closest?.('.pf-navbar')) closeMenu(); };
-    const onKey = e => { if (e.key === 'Escape') closeMenu(); };
-    document.addEventListener('pointerdown', onTap);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('pointerdown', onTap); document.removeEventListener('keydown', onKey); };
-  }, []);
 
   // bell count: at login, every 60 s while the tab is in front, when the tab comes back, and on a page change
   // only if the last answer is older than 30 s (20 pages in a minute = 2 calls, not 20); 0 once the list is read
@@ -106,17 +99,22 @@ export default function Layout() {
     return () => window.removeEventListener('pf-notif-read', onRead);
   }, []);
 
-  function doLogout() {
+  // leave the page first, then log out: a page that needs a login would otherwise send the visitor to /login
+  // with "come back here", and the next person to log in would land on this person's page
+  async function doLogout() {
+    await navigate('/', { flushSync: true });
     logout();
     toast.show('You are logged out');
-    navigate('/login');
   }
+
+  // "Admin" in the top bar: every admin page that has no link of its own there (so only one link is lit)
+  const inAdmin = /^\/admin(?!\/(pets|requests))/.test(location.pathname);
 
   const paw = <img src={BASE + 'paw.svg'} alt="" width="26" height="26" className="pf-logo" />;
 
   // phones: the main places are one tap away in a bottom bar, like an app (not on the pet / adopt pages, which have their own bottom button)
   const tabs = /^\/(pets\/\d+|adopt\/)/.test(location.pathname) ? null
-    : isAdmin ? [['/', 'home', 'Home'], ['/pets', 'search', 'Pets'], ['/admin/requests', 'requests', 'Requests'], ['/admin', 'admin', 'Admin']]
+    : isAdmin ? [['/', 'home', 'Home'], ['/admin/pets', 'search', 'Pets'], ['/admin/requests', 'requests', 'Requests'], ['/admin', 'admin', 'Admin']]
     : user ? [['/', 'home', 'Home'], ['/pets', 'search', 'Adopt'], ['/favorites', 'heart', 'Saved'], ['/my-requests', 'requests', 'Requests'], ['/dashboard', 'person', 'Me']]
     : [['/', 'home', 'Home'], ['/pets', 'search', 'Adopt'], ['/stories', 'stories', 'Stories'], ['/login', 'login', 'Log in']];
 
@@ -152,7 +150,7 @@ export default function Layout() {
                 {/* Admins manage the shelter, they don't browse to adopt: show the admin menu, not the adopter one */}
                 <li className="nav-item"><NavLink className="nav-link" to="/admin/pets">Pets</NavLink></li>
                 <li className="nav-item"><NavLink className="nav-link" to="/admin/requests">Requests</NavLink></li>
-                <li className="nav-item"><NavLink className="nav-link" to="/admin">Admin</NavLink></li>
+                <li className="nav-item"><NavLink className={() => 'nav-link' + (inAdmin ? ' active' : '')} to="/admin" end>Admin</NavLink></li>
               </> : <>
                 <li className="nav-item"><NavLink className="nav-link" to="/pets">Adopt a Pet</NavLink></li>
                 <li className="nav-item"><NavLink className="nav-link" to="/adopted">Adopted</NavLink></li>
@@ -183,11 +181,11 @@ export default function Layout() {
                     <Icon name="person" /> {user.name} {isAdmin && <span className="badge text-bg-dark ms-1">Admin</span>}
                   </button>
                   <ul className={'dropdown-menu dropdown-menu-lg-end' + (drop === 'user' ? ' show' : '')} data-bs-popper="static">
-                    <li><NavLink className="dropdown-item" to="/dashboard">My dashboard</NavLink></li>
+                    <li><NavLink className="dropdown-item" to={isAdmin ? '/admin' : '/dashboard'} end>{isAdmin ? 'Admin dashboard' : 'My dashboard'}</NavLink></li>
                     <li><NavLink className="dropdown-item" to="/profile">My profile</NavLink></li>
                     {!isAdmin && <li><NavLink className="dropdown-item" to="/my-pets">Pets I listed</NavLink></li>}
                     <li><hr className="dropdown-divider" /></li>
-                    <li><button className="dropdown-item d-flex align-items-center gap-2" onClick={doLogout}><Icon name="logout" /> Logout</button></li>
+                    <li><button className="dropdown-item d-flex align-items-center gap-2" onClick={doLogout}><Icon name="logout" /> Log out</button></li>
                   </ul>
                 </div>
                 : <div className="d-none d-lg-flex gap-2">
@@ -221,7 +219,7 @@ export default function Layout() {
               <NavLink to="/pets" className="d-block">Adopt a pet</NavLink>
               <NavLink to="/adopted" className="d-block">Adopted pets</NavLink>
               <NavLink to="/stories" className="d-block">Happy stories</NavLink>
-              <NavLink to="/rehome" className="d-block">Rehome a pet</NavLink>
+              <NavLink to="/rehome" className="d-block">Give a pet</NavLink>
             </nav>
             <nav className="col-6 col-md-4" aria-label="Help">
               <p className="h6 text-white">Help</p>
@@ -232,7 +230,7 @@ export default function Layout() {
             </nav>
           </div>
           <hr className="border-secondary" />
-          <p className="text-center small mb-0">&copy; 2026 Animal Haven · Adopt · Love · Care</p>
+          <p className="text-center small mb-0">&copy; {new Date().getFullYear()} Animal Haven · Adopt · Love · Care</p>
         </div>
       </footer>
 

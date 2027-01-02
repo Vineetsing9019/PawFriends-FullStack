@@ -3,12 +3,9 @@ package com.pawfriends.services;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.pawfriends.dto.Forms.PetForm;
 import com.pawfriends.dto.PageDto;
-import com.pawfriends.dto.PageDto;
 import com.pawfriends.models.AdoptionRequest;
 import com.pawfriends.models.Category;
 import com.pawfriends.models.Pet;
@@ -32,7 +28,6 @@ import com.pawfriends.models.User;
 import com.pawfriends.repositories.AdoptionRequestRepository;
 import com.pawfriends.repositories.CategoryRepository;
 import com.pawfriends.repositories.FavoriteRepository;
-import com.pawfriends.repositories.ListFilters;
 import com.pawfriends.repositories.ListFilters;
 import com.pawfriends.repositories.PetRepository;
 import com.pawfriends.repositories.StoryRepository;
@@ -187,7 +182,7 @@ public class PetService {
         pet.setStatus("REVIEW");
         pet.setPostedBy(user);
         pet = petRepository.save(pet);
-        notificationService.notifyAdmins(user.getName() + " listed a new pet for rehoming: " + pet.getName(), "/admin/pets");
+        notificationService.notifyAdmins(user.getName() + " listed a new pet for adoption: " + pet.getName(), "/admin/listings");
         return pet;
     }
 
@@ -244,7 +239,7 @@ public class PetService {
         pet = petRepository.save(pet);
         forgetPhoto(oldPhoto, pet);
         publicLists.changed();
-        notificationService.notifyAdmins(user.getName() + " changed the listing for " + pet.getName() + ". Please review it.", "/admin/pets");
+        notificationService.notifyAdmins(user.getName() + " changed the listing for " + pet.getName() + ". Please review it.", "/admin/listings");
         return pet;
     }
 

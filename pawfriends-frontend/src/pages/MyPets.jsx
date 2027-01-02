@@ -25,7 +25,6 @@ export default function MyPets() {
   const [busy, setBusy] = useState(false);
   const [removeError, setRemoveError] = useState('');
 
-
   // /my-pets?remove=30 (from the pet page) opens the remove box for pet 30
   useEffect(() => {
     const id = Number(params.get('remove'));
@@ -49,16 +48,17 @@ export default function MyPets() {
     finally { setBusy(false); }
   }
 
+  const waiting = removing?.openRequests ?? removing?.pendingRequests ?? 0;
   const COLS = 'col-12 col-md-6 col-lg-4';
   const empty = list && list.length === 0 && !paged.error;
   return (
     <div className="container pf-flow pf-toast-room">
-      <PageTitle title="Pets I listed" text="Pets you put up for rehoming.">
+      <PageTitle title="Pets I listed" text="Pets you gave for adoption.">
         {list && list.length > 0 && <NavLink to="/rehome" className="btn btn-primary">List another pet</NavLink>}
       </PageTitle>
       {!list ? <CardSkeleton count={3} cols={COLS} text="Loading your pets" />
         : paged.error && list.length === 0 ? <LoadError what="your pets" error={paged.error} onRetry={paged.reload} />
-        : empty ? <Empty icon="🏠" title="You have not listed any pet" text="Can't keep your pet? List it and we find it a loving home." linkTo="/rehome" linkText="Rehome a pet" /> : <>
+        : empty ? <Empty icon="🏠" title="You have not listed any pet" text="Can't keep your pet? List it and we find it a loving home." linkTo="/rehome" linkText="Give a pet" /> : <>
         <div className="row g-3">
           {list.map(p => {
             const asked = p.openRequests ?? p.pendingRequests ?? 0;
@@ -98,7 +98,7 @@ export default function MyPets() {
         <Pager list={paged} />
       </>}
       <ConfirmModal show={!!removing} title={'Remove ' + (removing?.name || '') + '?'}
-        text={'The listing is hidden from everyone' + ((removing?.openRequests ?? removing?.pendingRequests) > 0 ? ' and the ' + (removing.openRequests ?? removing.pendingRequests) + ' open request(s) are closed' : '') + '. This cannot be undone.'}
+        text={'The listing is hidden from everyone' + (waiting > 0 ? ' and ' + (waiting === 1 ? 'the open request is' : 'the ' + waiting + ' open requests are') + ' closed' : '') + '. This cannot be undone.'}
         confirmText={busy ? 'Removing...' : 'Remove listing'} busy={busy} danger onConfirm={remove} onCancel={() => !busy && setRemoving(null)}>
         {removeError && <div className="alert alert-danger small py-2 mb-0" role="alert">{removeError}</div>}
       </ConfirmModal>

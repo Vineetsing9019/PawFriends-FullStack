@@ -14,7 +14,7 @@ const FIELDS = ['message', 'homeType', 'experience', 'hasOtherPets', 'phone', 'a
 // The adoption request form for one pet
 export default function AdoptForm() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [pet, setPet] = useState(null);
@@ -62,7 +62,7 @@ export default function AdoptForm() {
       const r = await api('/requests', { method: 'POST', body: { ...form, phone: cleanPhone(form.phone), petId: Number(id), hasOtherPets: form.hasOtherPets === 'yes' } });
       sent.current = true;
       clearDraft(draftKey);
-      toast.show('Request sent! We emailed you a confirmation.');
+      toast.show('Request sent! You can follow it on this page.');
       navigate('/my-requests/' + r.id);
     } catch (e) {
       // the server sends { message, errors: { field: 'text' } }: show each one under its field
@@ -81,6 +81,9 @@ export default function AdoptForm() {
   if (error && !pet) return <NotFoundCard title="We couldn't find this pet" text="It may have found a home already. Many other pets are waiting for you." />;
   if (!pet || mine === null) return <Loading />;
 
+  // admins run the shelter: they answer requests, they do not send them (the pet page has no Adopt button for them either)
+  if (isAdmin) return <NotFoundCard title="Admins cannot send adoption requests" text="Log in with a member account to adopt a pet."
+    linkTo={'/pets/' + id} linkText={'Back to ' + pet.name} />;
   // cases where sending would only fail: say so now, with the right link
   if (mine) return <NotFoundCard icon="✅" title={'You already asked for ' + pet.name}
     text={mine.status === 'VISIT' ? 'Your visit is booked. You can see the date and place in your request.' : 'The shelter is checking your request. You do not need to send it again.'}
